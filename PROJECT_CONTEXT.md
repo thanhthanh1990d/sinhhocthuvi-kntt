@@ -12,7 +12,8 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261215-35ea6621` |
+| **Phiên bản mới nhất đã đóng gói** | `20261216-37d2600e` |
+| **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
 
@@ -21,13 +22,13 @@
 ### A. Lõi Nền Tảng (`js/core/`)
 - `version-guard.js` + `<script id="app-version-boot">` trong `index.html` + `netlify.toml`: Tự kiểm tra `version.json?t=...` (`no-store`), ép tải lại khi link cũ dính cache và tự xóa cờ `_cb` giữ nguyên `?gv=...&tpc=...&set=...&duel=...`.
 - `app-shell.js`: Điều phối giao diện chính (`TOPICS`, Header, Tour, Share/QR `openShareModal`, Challenge `finishChallengeRun`, Teacher Portal `openTeacherPortalModal`, Admin 500-Teacher Manager `openAdminModal`).
-- `cloud.js`: Firebase Auth + Firestore (`hub_teachers`, `hub_class_stats`, `hub_visits`, `hub_leaderboard`, `hub_daily_leaderboard`, `hub_duels`, `hub_review_sets`, `hub_vip_catalog`, `hub_settings`, `hub_qstats`).
+- `cloud.js`: Firebase Auth + Firestore (`hub_teachers`, `hub_class_stats`, `hub_visits`, `hub_leaderboard`, `hub_daily_leaderboard`, `hub_duels`, `hub_review_sets`, `hub_vip_catalog`, `hub_settings`, `hub_qstats`, `hub_exchange_logs`).
 - `analytics.js`: PIN mặc định (`122026`), GA4, Webhook, Export CSV, `DEFAULT_ADMIN`.
 - `student.js` & `challenge-engine.js` & `qr.js`: Nickname, XP, 12 danh hiệu, Top 10, Thách đấu theo `seed`, QR SVG offline ISO 18004.
 - `practice-session.js`:
   - `APP_PRACTICE`: Luyện tập theo số câu (`5/10/15/20/30/Tất cả`), nút `🏁 Kết thúc luyện tập`, lưu lịch sử làm bài & gợi ý làm tiếp câu chưa làm.
   - `APP_QSTATS`: Thống kê tần suất sử dụng câu hỏi (`practice`, `exam`, `export`), đồng bộ `hub_qstats/{teacherUid}__{topicId}`, panel `renderTeacherQStatsPanel` trong Cổng Giáo viên.
-- `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & VIP (3A), và hàm chuẩn hóa in/xuất câu hỏi `buildQuestionsWorksheetHtml` (PHẦN I, II, III, IV).
+- `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & Kho tài nguyên cấp cao (`openCuratorWorkbenchModal` duyệt đầy đủ từng câu), Trao đổi câu hỏi 1:1 (`openQuestionExchangeModal` / `evaluateAndExchangeQuestion`), và hàm chuẩn hóa in/xuất câu hỏi `buildQuestionsWorksheetHtml` (PHẦN I, II, III, IV).
 - `worksheet-export.js` & `docx-exporter.js`: Xuất phiếu chuẩn đề thi Bộ GD&ĐT (`Times New Roman`, header Sở/Trường/Tổ + Mã đề `101`, chân trang `Đề ... | Trang X / Y`, nhúng SVG → PNG vào `.docx`, in PDF A4).
 
 ### B. 7 Chuyên Đề (`js/modules/`)
@@ -44,12 +45,13 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành & đóng gói (`20261215-35ea6621`):**
+- **Đã hoàn thành, đóng gói (`20261216-37d2600e`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
   - Định dạng xuất phiếu / Word `.docx` / In PDF chuẩn đề kiểm tra 4 phần (header Sở/Trường/Tổ, mã đề `101`, bảng Đ/S 3 cột, chân trang số trang).
+  - Giao diện Admin xem đầy đủ & duyệt từng câu vào Kho Cơ bản / **Kho tài nguyên cấp cao**; sửa lỗi cuộn Entry Modal; tách lỗi phụ khi đăng ký GV lần đầu; bổ sung tính năng **Trao đổi câu hỏi 1:1** cho giáo viên.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
-  1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc mở xem thủ công tại `http://127.0.0.1:8828/`.
-  2. Khi triển khai lên Firebase: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats` và quy tắc Kho Cơ bản/VIP).
-  3. Đẩy code lên GitHub Pages / Netlify sau khi chạy `python scripts/build_dist.py`.
+  1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
+  2. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
+  3. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
