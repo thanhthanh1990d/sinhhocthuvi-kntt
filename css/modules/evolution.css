@@ -1,0 +1,82 @@
+/* Styles cho Chuyên đề 5: Tiến hóa */
+.evo-workspace {
+  max-width: 1220px;
+  margin: 16px auto 32px;
+  padding: 0 16px;
+}
+
+.evo-hero-head {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, #fefce8 0%, #f0fdf4 100%);
+}
+
+.evo-tab-panel {
+  display: none;
+  padding: 16px 20px;
+}
+
+.evo-tab-panel.active {
+  display: block;
+}
+
+.evo-svg-box {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px;
+  overflow-x: auto;
+}
+
+.evo-svg-box svg {
+  display: block;
+  width: 100%;
+  min-width: 500px;
+  height: auto;
+}
+
+.evo-table-wrap {
+  overflow-x: auto;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.evo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  min-width: 520px;
+}
+
+.evo-table th,
+.evo-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.evo-table th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.evo-sort-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 768px) {
+  .evo-workspace {
+    margin: 8px auto 24px;
+    padding: 0 8px;
+  }
+  .evo-tab-panel {
+    padding: 12px;
+  }
+}

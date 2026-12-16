@@ -1,0 +1,247 @@
+/* Styles cho Chuyên đề 1: Di truyền phân tử */
+.mol-workspace {
+  max-width: 1220px;
+  margin: 16px auto 32px;
+  padding: 0 16px;
+}
+
+.mol-hero-head {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 100%);
+}
+
+.mol-tab-panel {
+  display: none;
+  padding: 16px 20px;
+}
+
+.mol-tab-panel.active {
+  display: block;
+}
+
+/* Nucleotide & Amino Acid aligned tracks */
+.mol-track-scroll {
+  overflow-x: auto;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+}
+
+.mol-triplet-row {
+  display: inline-flex;
+  gap: 8px;
+  align-items: stretch;
+  min-width: max-content;
+}
+
+.mol-triplet-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  min-width: 102px;
+}
+
+.mol-triplet-col.has-mut {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+
+.mol-triplet-num {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.mol-base-row {
+  display: flex;
+  gap: 4px;
+}
+
+.mol-base-pill {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.mol-base-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.mol-base-pill.selected {
+  outline: 2.5px solid #0f172a;
+  outline-offset: 1px;
+}
+
+.mol-base-pill.mutated {
+  outline: 2.5px solid #dc2626;
+  outline-offset: 1px;
+}
+
+.mol-b-A { background: #dcfce7; color: #166534; border-color: #86efac; }
+.mol-b-T { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+.mol-b-U { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+.mol-b-G { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+.mol-b-C { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+
+.mol-track-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+.mol-aa-chip {
+  width: 100%;
+  text-align: center;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #bae6fd;
+}
+
+.mol-aa-chip.start { background: #dcfce7; color: #166534; border-color: #86efac; }
+.mol-aa-chip.stop { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.mol-aa-chip.changed { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+
+/* Stats cards */
+.mol-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mol-kpi {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.mol-kpi-label {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mol-kpi-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+/* 64-Codon Lookup Grid */
+.mol-codon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mol-codon-block {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.mol-codon-cell {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  min-height: 32px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.mol-codon-cell:hover {
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.mol-codon-cell.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+}
+
+.mol-codon-cell.grp-start { background: #dcfce7; border-color: #86efac; }
+.mol-codon-cell.grp-stop { background: #fee2e2; border-color: #fca5a5; }
+
+/* Operon lac panel */
+.mol-operon-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.mol-svg-wrap {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 10px;
+  overflow-x: auto;
+}
+
+.mol-svg-wrap svg {
+  display: block;
+  width: 100%;
+  min-width: 580px;
+  height: auto;
+}
+
+.mol-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 820px) {
+  .mol-codon-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mol-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .mol-workspace {
+    margin: 8px auto 24px;
+    padding: 0 8px;
+  }
+  .mol-tab-panel {
+    padding: 12px;
+  }
+  .mol-codon-grid {
+    grid-template-columns: 1fr;
+  }
+}

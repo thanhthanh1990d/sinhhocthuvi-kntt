@@ -1,0 +1,1716 @@
+/**
+ * Mô-đun Cloud (Firebase sinhhoc12ab) cho nền tảng Sinhhocthuvi-KNTT:
+ * - Thiết kế chịu tải quy mô 500 Giáo viên + 5.000 Học sinh/Khách:
+ *   + Tách collection hub_teachers (vòng đời 365 ngày, tạm khóa 7 ngày đối soát, khóa vĩnh viễn)
+ *   + Tách collection hub_class_stats (khóa ghép teacherUid_clientId_profileId, chống chồng chéo 100%)
+ *   + Gắn định danh liên kết (?gv=teacherCode) & gom lô đồng bộ (debounce + flush) tiết kiệm quota Spark
+ *   + Lưu cấu hình liên hệ gia hạn công khai tại hub_settings/platform
+ */
+window.APP_CLOUD = (function () {
+  const BUILTIN_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCMcutXJjjS0MbU2f5B0UuUHcyNeSblQIE",
+    authDomain: "sinhhoc12ab.firebaseapp.com",
+    projectId: "sinhhoc12ab",
+    storageBucket: "sinhhoc12ab.firebasestorage.app",
+    messagingSenderId: "621887603397",
+    appId: "1:621887603397:web:bffae432274982520366ac",
+    measurementId: "G-382LG1MS0T"
+  };
+
+  const COLLECTIONS = {
+    users: 'hub_users',
+    visits: 'hub_visits',
+    teachers: 'hub_teachers',
+    teacherBadges: 'hub_teacher_badges',
+    classStats: 'hub_class_stats',
+    settings: 'hub_settings',
+    vipCatalog: 'hub_vip_catalog',
+    qstats: 'hub_qstats',
+    leaderboard: 'hub_leaderboard',
+    dailyLeaderboard: 'hub_daily_leaderboard',
+    duels: 'hub_duels',
+    reviewSets: 'hub_review_sets'
+  };
+
+  const SUPER_ADMIN_EMAIL = 'lythanhthanh1990d@gmail.com';
+  const DEFAULT_DURATION_DAYS = 365;
+  const RENEWAL_WARN_DAYS = 30;
+  const LOCK_GRACE_DAYS = 7;
+
+  const CLIENT_ID_KEY = 'sh12_hub_device_client_id_v1';
+  const ACTIVE_TEACHER_REF_KEY = 'sh12_hub_active_teacher_ref_v1';
+  const VISIT_DAILY_MARK_KEY = 'sh12_hub_visit_daily_mark_v1';
+  const PLATFORM_SETTINGS_CACHE_KEY = 'sh12_hub_platform_settings_v1';
+
+  let fbApp = null;
+  let fbAuth = null;
+  let fbDb = null;
+  let currentUser = null;
+  let initPromise = null;
+  let authListeners = [];
+  let lastLoggedSessionKey = null;
+  let syncDebounceTimer = null;
+  let hasPendingSync = false;
+  let cachedTeacherRecord = null;
+  let cachedPlatformSettings = loadCachedPlatformSettings();
+
+  function getOrCreateClientId() {
+    try {
+      let id = localStorage.getItem(CLIENT_ID_KEY);
+      if (!id) {
+        id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(CLIENT_ID_KEY, id);
+      }
+      return id;
+    } catch (e) {
+      return 'dev_' + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function todayDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function isPermissionErr(e) {
+    const msg = String((e && (e.code || e.message)) || '').toLowerCase();
+    return msg.includes('permission') || msg.includes('missing or insufficient');
+  }
+
+  function loadCachedPlatformSettings() {
+    try {
+      const raw = localStorage.getItem(PLATFORM_SETTINGS_CACHE_KEY);
+      return raw ? JSON.parse(raw) : { renewalContact: 'Email Admin: lythanhthanh1990d@gmail.com' };
+    } catch (e) {
+      return { renewalContact: 'Email Admin: lythanhthanh1990d@gmail.com' };
+    }
+  }
+
+  function detectDeviceMeta() {
+    const ua = navigator.userAgent || '';
+    let os = 'Khác';
+    if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Macintosh|Mac OS/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+
+    const w = window.innerWidth || (screen && screen.width) || 0;
+    let formFactor = 'Máy tính';
+    if (/Mobi|Android.*Mobile|iPhone|iPod/i.test(ua) || (w > 0 && w <= 768)) {
+      formFactor = 'Điện thoại';
+    } else if (/iPad|Tablet/i.test(ua) || (w > 768 && w <= 1024)) {
+      formFactor = 'Máy tính bảng';
+    }
+
+    return {
+      os,
+      formFactor,
+      deviceLabel: `${os} (${formFactor})`,
+      screen: `${window.innerWidth || 0}x${window.innerHeight || 0}`
+    };
+  }
+
+  function parseFirebaseConfig(rawInput) {
+    if (BUILTIN_FIREBASE_CONFIG && BUILTIN_FIREBASE_CONFIG.apiKey && BUILTIN_FIREBASE_CONFIG.projectId) {
+      return BUILTIN_FIREBASE_CONFIG;
+    }
+    if (!rawInput) return null;
+    if (typeof rawInput === 'object' && rawInput.apiKey && rawInput.projectId) return rawInput;
+    const text = String(rawInput).trim();
+    if (!text) return null;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+    } catch (e) {
+      try {
+        const match = text.match(/\{[\s\S]*\}/);
+        if (match) {
+          const jsonified = match[0]
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*}/g, '}');
+          const parsed = JSON.parse(jsonified);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        }
+      } catch (e2) {}
+    }
+    return null;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        resolve();
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Không tải được ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  function onAuthChange(cb) {
+    if (typeof cb === 'function') authListeners.push(cb);
+  }
+
+  function notifyAuthChange(user) {
+    currentUser = user || null;
+    if (!currentUser) cachedTeacherRecord = null;
+    authListeners.forEach(cb => {
+      try { cb(currentUser); } catch (e) {}
+    });
+  }
+
+  /* ================= TEACHER CODE & LINK ATTRIBUTION (?gv=...) ================= */
+  function generateTeacherCode(fullName, uid) {
+    const cleanSlug = String(fullName || 'gv').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '')
+      .slice(0, 8) || 'gv';
+    const uidPart = String(uid || Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(-4);
+    return `gv_${cleanSlug}_${uidPart}`;
+  }
+
+  function getActiveTeacherRef() {
+    try {
+      const raw = localStorage.getItem(ACTIVE_TEACHER_REF_KEY);
+      if (!raw) return { teacherUid: 'organic', teacherCode: 'organic', teacherName: '', school: '' };
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.teacherUid || parsed.teacherCode)) {
+        return {
+          teacherUid: parsed.teacherUid || 'organic',
+          teacherCode: parsed.teacherCode || 'organic',
+          teacherName: parsed.teacherName || '',
+          school: parsed.school || '',
+          linkedAtMs: parsed.linkedAtMs || 0
+        };
+      }
+    } catch (e) {}
+    return { teacherUid: 'organic', teacherCode: 'organic', teacherName: '', school: '' };
+  }
+
+  function setActiveTeacherRef(refObj) {
+    if (!refObj || (!refObj.teacherUid && !refObj.teacherCode)) return;
+    try {
+      localStorage.setItem(ACTIVE_TEACHER_REF_KEY, JSON.stringify({
+        teacherUid: refObj.teacherUid || 'organic',
+        teacherCode: refObj.teacherCode || 'organic',
+        teacherName: String(refObj.teacherName || '').slice(0, 80),
+        school: String(refObj.school || '').slice(0, 120),
+        linkedAtMs: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function clearActiveTeacherRef() {
+    try {
+      localStorage.removeItem(ACTIVE_TEACHER_REF_KEY);
+    } catch (e) {}
+  }
+
+  function parseTeacherCodeFromUrl(searchStr) {
+    try {
+      const sp = new URLSearchParams(typeof searchStr === 'string' ? searchStr : window.location.search);
+      const gv = (sp.get('gv') || '').trim();
+      if (!gv || gv === 'organic') return '';
+      return gv.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function resolveTeacherFromUrl(searchStr) {
+    const code = parseTeacherCodeFromUrl(searchStr);
+    if (!code) return getActiveTeacherRef();
+
+    // Lưu trước mã tạm để không mất dấu vết ngay cả trước khi DB query hoàn tất
+    const cur = getActiveTeacherRef();
+    if (cur.teacherCode !== code) {
+      setActiveTeacherRef({ teacherUid: cur.teacherUid === 'organic' ? `code:${code}` : cur.teacherUid, teacherCode: code, teacherName: '' });
+    }
+    if (!fbDb) return getActiveTeacherRef();
+
+    try {
+      // Đọc thẻ công khai không chứa PII (chỉ uid, teacherCode, fullName, school)
+      const badgeDoc = await fbDb.collection(COLLECTIONS.teacherBadges).doc(code).get();
+      if (badgeDoc.exists) {
+        const d = badgeDoc.data();
+        const ref = {
+          teacherUid: d.uid || '',
+          teacherCode: d.teacherCode || code,
+          teacherName: d.fullName || 'Giáo viên',
+          school: d.school || ''
+        };
+        if (ref.teacherUid) {
+          setActiveTeacherRef(ref);
+          return ref;
+        }
+      }
+      const snap = await fbDb.collection(COLLECTIONS.teacherBadges)
+        .where('uid', '==', code)
+        .limit(1)
+        .get();
+      if (!snap.empty) {
+        const d = snap.docs[0].data();
+        const ref = {
+          teacherUid: d.uid || snap.docs[0].id,
+          teacherCode: d.teacherCode || code,
+          teacherName: d.fullName || 'Giáo viên',
+          school: d.school || ''
+        };
+        setActiveTeacherRef(ref);
+        return ref;
+      }
+    } catch (e) {}
+    return getActiveTeacherRef();
+  }
+
+  function appendTeacherParam(url, explicitCode) {
+    const tState = getCachedTeacherState();
+    const code = explicitCode || (tState && tState.teacherCode) || '';
+    if (!code || code === 'organic') return url;
+    try {
+      const u = new URL(url, window.location.href);
+      u.searchParams.set('gv', code);
+      return u.toString();
+    } catch (e) {
+      const sep = String(url).includes('?') ? '&' : '?';
+      return `${url}${sep}gv=${encodeURIComponent(code)}`;
+    }
+  }
+
+  /* ================= INIT & AUTH ================= */
+  async function init(rawConfig) {
+    const cfg = parseFirebaseConfig(rawConfig);
+    if (!cfg) return { enabled: false, reason: 'Chưa cấu hình Firebase' };
+    if (fbApp && fbAuth && fbDb) return { enabled: true, user: currentUser };
+    if (initPromise) return initPromise;
+
+    initPromise = (async () => {
+      const BASE = 'https://www.gstatic.com/firebasejs/10.14.1';
+      await loadScript(`${BASE}/firebase-app-compat.js`);
+      await loadScript(`${BASE}/firebase-auth-compat.js`);
+      await loadScript(`${BASE}/firebase-firestore-compat.js`);
+
+      if (!window.firebase) throw new Error('Firebase SDK chưa sẵn sàng');
+      fbApp = window.firebase.apps && window.firebase.apps.length
+        ? window.firebase.app()
+        : window.firebase.initializeApp(cfg);
+      fbAuth = window.firebase.auth();
+      fbDb = window.firebase.firestore();
+
+      await resolveTeacherFromUrl(window.location.search);
+      fetchPlatformSettings().catch(() => {});
+
+      await new Promise(resolve => {
+        let resolved = false;
+        fbAuth.onAuthStateChanged(user => {
+          notifyAuthChange(user);
+          logVisitAndProfile(user);
+          if (!resolved) {
+            resolved = true;
+            resolve();
+          }
+        });
+      });
+
+      return { enabled: true, user: currentUser };
+    })().catch(err => {
+      initPromise = null;
+      return { enabled: false, reason: err.message };
+    });
+
+    return initPromise;
+  }
+
+  function isReady() {
+    return Boolean(fbApp && fbAuth && fbDb);
+  }
+
+  function getCurrentUser() {
+    return currentUser;
+  }
+
+  function isSuperAdmin(userOverride) {
+    const u = userOverride !== undefined ? userOverride : currentUser;
+    return Boolean(u && u.email && u.email.toLowerCase() === SUPER_ADMIN_EMAIL);
+  }
+
+  async function signInWithGoogle() {
+    if (!fbAuth) return { ok: false, error: 'Chưa kết nối Firebase Auth trong mục Quản trị.' };
+    const provider = new window.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const res = await fbAuth.signInWithPopup(provider);
+      return { ok: true, user: res.user };
+    } catch (e) {
+      if (e && e.code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname || 'hiện tại';
+        return {
+          ok: false,
+          code: e.code,
+          error: `Tên miền "${host}" chưa được cấp quyền Google OAuth trong Firebase. Nếu đang thử nghiệm cục bộ hãy mở bằng "http://localhost:${window.location.port || '8822'}/", hoặc thêm "${host}" vào Firebase Console → Authentication → Settings → Authorized domains, hoặc dùng tab Đăng nhập/Đăng ký Email.`
+        };
+      }
+      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+        await fbAuth.signInWithRedirect(provider);
+        return { ok: true, redirecting: true };
+      }
+      return { ok: false, error: e.message || 'Đăng nhập Google thất bại.' };
+    }
+  }
+
+  async function registerWithEmail(email, password, displayName) {
+    if (!fbAuth) return { ok: false, error: 'Chưa kết nối Firebase Auth trong mục Quản trị.' };
+    try {
+      const cred = await fbAuth.createUserWithEmailAndPassword(String(email).trim(), String(password));
+      if (displayName && cred.user) {
+        await cred.user.updateProfile({ displayName: String(displayName).trim() });
+        notifyAuthChange(fbAuth.currentUser);
+      }
+      return { ok: true, user: fbAuth.currentUser };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Đăng ký tài khoản thất bại.' };
+    }
+  }
+
+  async function signInWithEmail(email, password) {
+    if (!fbAuth) return { ok: false, error: 'Chưa kết nối Firebase Auth.' };
+    try {
+      const cred = await fbAuth.signInWithEmailAndPassword(String(email).trim(), String(password));
+      return { ok: true, user: cred.user };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Sai email hoặc mật khẩu.' };
+    }
+  }
+
+  async function signOut() {
+    if (!fbAuth) return;
+    cachedTeacherRecord = null;
+    await fbAuth.signOut();
+    notifyAuthChange(null);
+  }
+
+  /* ================= QUOTA-SAFE VISITS & PER-TEACHER CLASS STATS ================= */
+  async function logVisitAndProfile(user) {
+    if (!fbDb) return;
+    const clientId = getOrCreateClientId();
+    const actorId = (user && user.uid) ? user.uid : clientId;
+    const ref = getActiveTeacherRef();
+    const tUid = ref.teacherUid || 'organic';
+    const today = todayDateKey();
+    const dailyMark = `${today}_${actorId}_${tUid}`;
+
+    let alreadyToday = false;
+    try {
+      alreadyToday = localStorage.getItem(VISIT_DAILY_MARK_KEY) === dailyMark;
+    } catch (e) {}
+
+    if (lastLoggedSessionKey !== dailyMark && !alreadyToday) {
+      lastLoggedSessionKey = dailyMark;
+      try { localStorage.setItem(VISIT_DAILY_MARK_KEY, dailyMark); } catch (e) {}
+      const dev = detectDeviceMeta();
+      const stu = window.APP_STUDENT ? window.APP_STUDENT.getActiveProfile() : null;
+      try {
+        await fbDb.collection(COLLECTIONS.visits).add({
+          clientId,
+          uid: actorId,
+          teacherUid: tUid,
+          teacherCode: ref.teacherCode || 'organic',
+          isAuthenticated: Boolean(user),
+          displayName: (user && user.displayName) || (stu && stu.nickname) || 'Khách',
+          os: dev.os,
+          formFactor: dev.formFactor,
+          deviceLabel: dev.deviceLabel,
+          screen: dev.screen,
+          dateKey: today,
+          tsMs: Date.now(),
+          createdAt: new Date().toISOString()
+        });
+      } catch (e) {}
+    }
+
+    await syncUserSnapshot(user);
+    await syncLeaderboardEntry({ skipIfZero: true });
+  }
+
+  async function syncLeaderboardEntry(extraStats = {}) {
+    if (!fbDb) return { ok: false, error: 'offline' };
+    const stu = window.APP_STUDENT ? window.APP_STUDENT.getActiveProfile() : null;
+    if (!stu || !stu.nickname) return { ok: false, error: 'no_profile' };
+    if (extraStats.skipIfZero && !(stu.xp > 0) && !(extraStats.duelWins > 0)) {
+      return { ok: false, error: 'zero_xp' };
+    }
+    const clientId = getOrCreateClientId();
+    const docId = stu.id ? `${clientId}_${stu.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : clientId;
+    const today = todayDateKey();
+    const dailyXp = stu.dailyDate === today ? (Number(stu.dailyXp) || 0) : 0;
+
+    const payload = {
+      docId,
+      clientId,
+      nickname: String(stu.nickname).slice(0, 28),
+      xp: Math.max(0, Math.min(500000, Number(stu.xp) || 0)),
+      dailyXp: Math.max(0, Math.min(50000, dailyXp)),
+      level: stu.rank ? Math.max(1, Math.min(12, Number(stu.rank.level) || 1)) : 1,
+      rankTitle: String((stu.rank && stu.rank.title) || 'Tập sự Sinh học').slice(0, 60),
+      rankBadge: String((stu.rank && stu.rank.icon) || '🌱').slice(0, 8),
+      completedCount: Array.isArray(stu.completedItems) ? stu.completedItems.length : 0,
+      correctActions: Number(stu.correctActions) || 0,
+      totalActions: Number(stu.totalActions) || 0,
+      updatedDate: today,
+      updatedMs: Date.now(),
+      updatedIso: new Date().toISOString()
+    };
+    if (typeof extraStats.duelWins === 'number') payload.duelWins = extraStats.duelWins;
+    if (typeof extraStats.bestChallengeScore === 'number') payload.bestChallengeScore = extraStats.bestChallengeScore;
+    if (typeof extraStats.bestChallengeTotal === 'number') payload.bestChallengeTotal = extraStats.bestChallengeTotal;
+    if (typeof extraStats.bestChallengeSec === 'number') payload.bestChallengeSec = extraStats.bestChallengeSec;
+
+    try {
+      await fbDb.collection(COLLECTIONS.leaderboard).doc(docId).set(payload, { merge: true });
+      if (dailyXp > 0) {
+        await fbDb.collection(COLLECTIONS.dailyLeaderboard).doc(today).collection('entries').doc(docId).set({
+          ...payload,
+          dateKey: today
+        }, { merge: true });
+      }
+      return { ok: true, entry: payload };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'sync_failed' };
+    }
+  }
+
+  async function fetchTop10Leaderboard(mode = 'daily') {
+    if (!fbDb) return { ok: false, items: [], isPermissionError: false, error: 'Chưa kết nối Firebase.' };
+    const today = todayDateKey();
+    try {
+      if (mode === 'daily') {
+        const snap = await fbDb
+          .collection(COLLECTIONS.dailyLeaderboard)
+          .doc(today)
+          .collection('entries')
+          .orderBy('dailyXp', 'desc')
+          .limit(10)
+          .get();
+        const items = [];
+        snap.forEach(doc => items.push(doc.data()));
+        return { ok: true, mode: 'daily', items, fetchedAtMs: Date.now() };
+      }
+      const snap = await fbDb
+        .collection(COLLECTIONS.leaderboard)
+        .orderBy('xp', 'desc')
+        .limit(10)
+        .get();
+      const items = [];
+      snap.forEach(doc => items.push(doc.data()));
+      return { ok: true, mode: 'total', items, fetchedAtMs: Date.now() };
+    } catch (e) {
+      return {
+        ok: false,
+        mode,
+        items: [],
+        isPermissionError: isPermissionErr(e),
+        error: e.message || 'Không thể tải Bảng xếp hạng Cloud.'
+      };
+    }
+  }
+
+  function encodeDuelUrl(baseUrl, duelMeta) {
+    const cleanBase = String(baseUrl || window.location.href).split('#')[0].split('?')[0];
+    const params = new URLSearchParams();
+    params.set('duel', duelMeta.duelId || duelMeta.seed || '');
+    params.set('seed', duelMeta.seed || duelMeta.duelId || '');
+    params.set('tpc', String(duelMeta.topicId || 'all'));
+    params.set('cnt', String(duelMeta.count || 6));
+    params.set('scp', String(duelMeta.scopeId || duelMeta.scopeCaseId || 'all'));
+    if (duelMeta.setId) params.set('set', String(duelMeta.setId));
+    const tState = getCachedTeacherState();
+    const gvCode = duelMeta.teacherCode || (tState && tState.teacherCode) || '';
+    if (gvCode && gvCode !== 'organic') params.set('gv', String(gvCode));
+    if (duelMeta.creatorName) params.set('from', String(duelMeta.creatorName).slice(0, 28));
+    if (typeof duelMeta.creatorScore === 'number') params.set('sc', String(duelMeta.creatorScore));
+    if (typeof duelMeta.creatorTotal === 'number') params.set('tot', String(duelMeta.creatorTotal));
+    if (typeof duelMeta.creatorSec === 'number') params.set('sec', String(duelMeta.creatorSec));
+    return `${cleanBase}?${params.toString()}`;
+  }
+
+  function parseDuelFromUrl(searchStr) {
+    try {
+      const sp = new URLSearchParams(typeof searchStr === 'string' ? searchStr : window.location.search);
+      const duelId = sp.get('duel');
+      if (!duelId) return null;
+      const seed = sp.get('seed') || duelId;
+      const topicId = sp.get('tpc') || 'all';
+      const count = Math.max(4, Math.min(15, parseInt(sp.get('cnt') || '6', 10) || 6));
+      const scopeId = sp.get('scp') || 'all';
+      const setId = sp.get('set') || '';
+      const creatorName = sp.get('from') || '';
+      const creatorScore = sp.has('sc') ? parseInt(sp.get('sc'), 10) : null;
+      const creatorTotal = sp.has('tot') ? parseInt(sp.get('tot'), 10) : null;
+      const creatorSec = sp.has('sec') ? parseInt(sp.get('sec'), 10) : null;
+      return {
+        duelId,
+        seed,
+        topicId,
+        count,
+        scopeId,
+        setId,
+        creatorName,
+        creatorScore: Number.isFinite(creatorScore) ? creatorScore : null,
+        creatorTotal: Number.isFinite(creatorTotal) ? creatorTotal : null,
+        creatorSec: Number.isFinite(creatorSec) ? creatorSec : null
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveDuelRoom(duelMeta, creatorEntry) {
+    if (!fbDb || !duelMeta || !duelMeta.duelId) return { ok: false };
+    const cleanId = String(duelMeta.duelId).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!cleanId) return { ok: false };
+    const docData = {
+      duelId: cleanId,
+      seed: String(duelMeta.seed || cleanId),
+      topicId: String(duelMeta.topicId || 'all'),
+      count: Number(duelMeta.count) || 6,
+      scopeId: String(duelMeta.scopeId || duelMeta.scopeCaseId || 'all'),
+      creatorName: String(duelMeta.creatorName || 'Người thách đấu').slice(0, 28),
+      createdDate: todayDateKey(),
+      createdMs: Date.now()
+    };
+    if (creatorEntry) docData.entries = [creatorEntry];
+    try {
+      await fbDb.collection(COLLECTIONS.duels).doc(cleanId).set(docData, { merge: true });
+      return { ok: true, room: docData };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e) };
+    }
+  }
+
+  async function fetchDuelRoom(duelId) {
+    if (!fbDb || !duelId) return { ok: false };
+    const cleanId = String(duelId).replace(/[^a-zA-Z0-9_-]/g, '');
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.duels).doc(cleanId).get();
+      if (!snap.exists) return { ok: false, notFound: true };
+      return { ok: true, room: snap.data() };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e) };
+    }
+  }
+
+  async function submitDuelEntry(duelMeta, entry) {
+    if (!fbDb || !duelMeta || !duelMeta.duelId || !entry) return { ok: false };
+    const cleanId = String(duelMeta.duelId).replace(/[^a-zA-Z0-9_-]/g, '');
+    try {
+      const ref = fbDb.collection(COLLECTIONS.duels).doc(cleanId);
+      const snap = await ref.get();
+      const existing = snap.exists ? snap.data() : {
+        duelId: cleanId,
+        seed: String(duelMeta.seed || cleanId),
+        topicId: String(duelMeta.topicId || 'all'),
+        count: Number(duelMeta.count) || 6,
+        scopeId: String(duelMeta.scopeId || 'all'),
+        creatorName: String(duelMeta.creatorName || entry.nickname || '').slice(0, 28),
+        createdDate: todayDateKey(),
+        createdMs: Date.now(),
+        entries: []
+      };
+      const entries = Array.isArray(existing.entries) ? existing.entries.slice() : [];
+      const key = entry.playerKey || entry.nickname;
+      const idx = entries.findIndex(item => (item.playerKey || item.nickname) === key);
+      if (idx >= 0) {
+        const prev = entries[idx];
+        const better = entry.score > prev.score || (entry.score === prev.score && entry.elapsedSec < prev.elapsedSec);
+        if (better) entries[idx] = entry;
+      } else {
+        entries.push(entry);
+      }
+      entries.sort((a, b) => (b.score - a.score) || (a.elapsedSec - b.elapsedSec));
+      await ref.set({ ...existing, entries, updatedMs: Date.now() }, { merge: true });
+      return { ok: true, entries };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e) };
+    }
+  }
+
+  async function syncUserSnapshot(userOverride) {
+    const user = userOverride !== undefined ? userOverride : currentUser;
+    if (!fbDb) return;
+    hasPendingSync = false;
+    const clientId = getOrCreateClientId();
+    const docId = (user && user.uid) ? user.uid : clientId;
+    const dev = detectDeviceMeta();
+    const stu = window.APP_STUDENT ? window.APP_STUDENT.getActiveProfile() : null;
+    const st = window.APP_ANALYTICS ? window.APP_ANALYTICS.getStats() : null;
+    const tRef = getActiveTeacherRef();
+    const today = todayDateKey();
+
+    try {
+      await fbDb.collection(COLLECTIONS.users).doc(docId).set({
+        docId,
+        clientId,
+        uid: (user && user.uid) || '',
+        isAuthenticated: Boolean(user),
+        email: (user && user.email) || '',
+        displayName: (user && user.displayName) || (stu && stu.nickname) || (user && user.email) || 'Khách (Thiết bị)',
+        teacherUid: tRef.teacherUid || 'organic',
+        teacherCode: tRef.teacherCode || 'organic',
+        xp: stu ? (stu.xp || 0) : 0,
+        dailyXp: stu ? (stu.dailyDate === today ? (stu.dailyXp || 0) : 0) : 0,
+        level: stu ? stu.rank.level : 1,
+        rankTitle: stu ? stu.rank.title : 'Tập sự Sinh học',
+        completedCount: stu ? (stu.completedItems || []).length : 0,
+        correctActions: stu ? (stu.correctActions || 0) : 0,
+        totalActions: stu ? (stu.totalActions || 0) : 0,
+        localSessions: st ? (st.sessions || 1) : 1,
+        lastDevice: dev.deviceLabel,
+        lastSeenMs: Date.now(),
+        lastSeenIso: new Date().toISOString()
+      }, { merge: true });
+
+      // Ghi tách riêng vào hub_class_stats theo cặp (teacherUid + clientId + profileId) để không chồng chéo giữa các GV
+      if (tRef.teacherUid && tRef.teacherUid !== 'organic' && !String(tRef.teacherUid).startsWith('code:')) {
+        const profilePart = stu && stu.id ? stu.id : 'guest';
+        const classDocId = `${tRef.teacherUid}_${clientId}_${profilePart}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 96);
+        await fbDb.collection(COLLECTIONS.classStats).doc(classDocId).set({
+          docId: classDocId,
+          teacherUid: tRef.teacherUid,
+          teacherCode: tRef.teacherCode || '',
+          clientId,
+          profileId: profilePart,
+          nickname: String((stu && stu.nickname) || (user && user.displayName) || 'Học sinh').slice(0, 48),
+          xp: stu ? (stu.xp || 0) : 0,
+          dailyXp: stu ? (stu.dailyDate === today ? (stu.dailyXp || 0) : 0) : 0,
+          level: stu ? stu.rank.level : 1,
+          rankTitle: stu ? stu.rank.title : 'Tập sự Sinh học',
+          completedCount: stu ? (stu.completedItems || []).length : 0,
+          correctActions: stu ? (stu.correctActions || 0) : 0,
+          totalActions: stu ? (stu.totalActions || 0) : 0,
+          localSessions: st ? (st.sessions || 1) : 1,
+          lastDevice: dev.deviceLabel,
+          updatedDate: today,
+          lastSeenMs: Date.now(),
+          lastSeenIso: new Date().toISOString()
+        }, { merge: true });
+      }
+    } catch (e) {}
+  }
+
+  function scheduleUserSync(delayMs = 20000) {
+    hasPendingSync = true;
+    if (syncDebounceTimer) return;
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      syncUserSnapshot();
+    }, delayMs);
+  }
+
+  function flushSyncNow() {
+    if (syncDebounceTimer) {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = null;
+    }
+    if (hasPendingSync && fbDb) {
+      syncUserSnapshot();
+    }
+  }
+
+  /* ================= PLATFORM SETTINGS (ADMIN CONTACT INFO) ================= */
+  async function fetchPlatformSettings() {
+    if (!fbDb) return cachedPlatformSettings;
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.settings).doc('platform').get();
+      if (snap.exists) {
+        cachedPlatformSettings = { ...cachedPlatformSettings, ...snap.data() };
+        try { localStorage.setItem(PLATFORM_SETTINGS_CACHE_KEY, JSON.stringify(cachedPlatformSettings)); } catch (e) {}
+      }
+    } catch (e) {}
+    return cachedPlatformSettings;
+  }
+
+  function getCachedPlatformSettings() {
+    return cachedPlatformSettings;
+  }
+
+  async function savePlatformSettings(settingsObj) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase.' };
+    if (!isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới được chỉnh thông tin hệ thống.' };
+    const clean = {
+      renewalContact: String(settingsObj.renewalContact || '').trim().slice(0, 300),
+      updatedMs: Date.now(),
+      updatedIso: new Date().toISOString()
+    };
+    try {
+      await fbDb.collection(COLLECTIONS.settings).doc('platform').set(clean, { merge: true });
+      cachedPlatformSettings = { ...cachedPlatformSettings, ...clean };
+      try { localStorage.setItem(PLATFORM_SETTINGS_CACHE_KEY, JSON.stringify(cachedPlatformSettings)); } catch (e) {}
+      return { ok: true, settings: cachedPlatformSettings };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message };
+    }
+  }
+
+  /* ================= TEACHER LIFECYCLE, 365-DAY EXPIRY & 7-DAY LOCK APPEAL ================= */
+  function evaluateTeacherAccountState(docData, userOverride) {
+    const user = userOverride !== undefined ? userOverride : currentUser;
+    const adminFlag = isSuperAdmin(user);
+    if (adminFlag) {
+      return {
+        exists: true,
+        isAdmin: true,
+        isLocked: false,
+        isPermanentlyLocked: false,
+        inLockGrace: false,
+        lockGraceDaysLeft: 0,
+        isExpired: false,
+        daysRemaining: 9999,
+        showRenewalWarning: false,
+        canUseTeacherTools: true,
+        isVipActive: true,
+        vipRequested: false,
+        vipIsExpired: false,
+        vipDaysRemaining: 9999,
+        vipExpiresAtMs: 0,
+        vipStatusLabel: '👑 Toàn quyền Kho VIP (Admin)',
+        teacherCode: (docData && docData.teacherCode) || 'gv_admin',
+        statusLabel: '👑 Quản trị viên Cấp cao',
+        badgeColor: 'purple',
+        record: docData || null
+      };
+    }
+
+    if (!docData || !docData.fullName) {
+      return {
+        exists: false,
+        isAdmin: false,
+        canUseTeacherTools: false,
+        isVipActive: false,
+        vipRequested: false,
+        vipIsExpired: false,
+        vipDaysRemaining: 0,
+        vipExpiresAtMs: 0,
+        vipStatusLabel: 'Chưa khai báo',
+        teacherCode: '',
+        statusLabel: 'Chưa khai báo hồ sơ Giáo viên',
+        badgeColor: 'amber',
+        record: null
+      };
+    }
+
+    const now = Date.now();
+    const isLocked = Boolean(docData.isLocked);
+    const permLockedFlag = Boolean(docData.permLocked || docData.status === 'perm_locked');
+    const lockGraceUntilMs = Number(docData.lockGraceUntilMs) || 0;
+    const expiresAtMs = Number(docData.expiresAtMs) || 0;
+    const vipEnabled = Boolean(docData.vipEnabled);
+    const vipExpiresAtMs = Number(docData.vipExpiresAtMs) || 0;
+    const vipRequested = Boolean(docData.vipRequested);
+    const vipIsExpired = vipEnabled && vipExpiresAtMs > 0 && now > vipExpiresAtMs;
+    const vipActiveRaw = vipEnabled && vipExpiresAtMs > now;
+    const vipDaysRemaining = vipActiveRaw ? Math.max(1, Math.ceil((vipExpiresAtMs - now) / 86400000)) : 0;
+    const vipStatusLabel = vipActiveRaw
+      ? `👑 Kho VIP đang mở (còn ${vipDaysRemaining} ngày)`
+      : (vipIsExpired
+        ? '⏰ Kho VIP đã hết hạn'
+        : (vipRequested ? '⏳ Đang chờ Admin duyệt VIP' : '🌐 Đang dùng Kho Cơ bản (Chưa kích hoạt VIP)'));
+
+    if (isLocked) {
+      const graceExpired = lockGraceUntilMs > 0 && now > lockGraceUntilMs;
+      const isPermanentlyLocked = permLockedFlag || graceExpired || lockGraceUntilMs === 0;
+      const inLockGrace = !isPermanentlyLocked && lockGraceUntilMs > now;
+      const lockGraceDaysLeft = inLockGrace ? Math.max(1, Math.ceil((lockGraceUntilMs - now) / 86400000)) : 0;
+      return {
+        exists: true,
+        isAdmin: false,
+        isLocked: true,
+        isPermanentlyLocked,
+        inLockGrace,
+        lockGraceDaysLeft,
+        isExpired: false,
+        daysRemaining: 0,
+        showRenewalWarning: false,
+        expiresAtMs,
+        lockedAtMs: Number(docData.lockedAtMs) || 0,
+        lockGraceUntilMs,
+        canUseTeacherTools: false,
+        isVipActive: false,
+        vipRequested,
+        vipIsExpired,
+        vipDaysRemaining: 0,
+        vipExpiresAtMs,
+        vipStatusLabel: '🔒 Đã khóa quyền VIP',
+        teacherCode: docData.teacherCode || '',
+        statusLabel: isPermanentlyLocked
+          ? '⛔ Đã khóa vĩnh viễn'
+          : `🔒 Đang tạm khóa (còn ${lockGraceDaysLeft} ngày phản hồi)`,
+        badgeColor: 'red',
+        record: docData
+      };
+    }
+
+    const isExpired = expiresAtMs > 0 && now > expiresAtMs;
+    const daysRemaining = expiresAtMs > 0
+      ? Math.max(0, Math.ceil((expiresAtMs - now) / 86400000))
+      : DEFAULT_DURATION_DAYS;
+    const showRenewalWarning = !isExpired && daysRemaining <= RENEWAL_WARN_DAYS;
+    const isVipActive = !isExpired && vipActiveRaw;
+
+    return {
+      exists: true,
+      isAdmin: false,
+      isLocked: false,
+      isPermanentlyLocked: false,
+      inLockGrace: false,
+      lockGraceDaysLeft: 0,
+      isExpired,
+      daysRemaining,
+      showRenewalWarning,
+      expiresAtMs,
+      canUseTeacherTools: !isExpired,
+      isVipActive,
+      vipRequested,
+      vipIsExpired,
+      vipDaysRemaining,
+      vipExpiresAtMs,
+      vipStatusLabel,
+      teacherCode: docData.teacherCode || '',
+      statusLabel: isExpired
+        ? '⏰ Hết hạn sử dụng'
+        : (showRenewalWarning ? `⏳ Sắp hết hạn (còn ${daysRemaining} ngày)` : `✅ Đang hoạt động (còn ${daysRemaining} ngày)`),
+      badgeColor: isExpired ? 'red' : (showRenewalWarning ? 'amber' : 'green'),
+      record: docData
+    };
+  }
+
+  function getCachedTeacherState() {
+    return evaluateTeacherAccountState(cachedTeacherRecord, currentUser);
+  }
+
+  function getLocalTeacherProfile(uid) {
+    if (!uid) return null;
+    try {
+      const raw = localStorage.getItem(`sh12_hub_teacher_profile_${uid}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setLocalTeacherProfile(uid, profile) {
+    if (!uid || !profile) return;
+    try {
+      localStorage.setItem(`sh12_hub_teacher_profile_${uid}`, JSON.stringify(profile));
+    } catch (e) {}
+  }
+
+  async function getTeacherAccountRecord(userOverride, forceRefresh = false) {
+    const user = userOverride || currentUser;
+    if (!user || !user.uid) return null;
+    if (!forceRefresh && cachedTeacherRecord && cachedTeacherRecord.uid === user.uid) {
+      return cachedTeacherRecord;
+    }
+    if (fbDb) {
+      try {
+        const doc = await fbDb.collection(COLLECTIONS.teachers).doc(user.uid).get();
+        if (doc.exists) {
+          cachedTeacherRecord = doc.data();
+          setLocalTeacherProfile(user.uid, cachedTeacherRecord);
+          return cachedTeacherRecord;
+        }
+        // Fallback di trú từ hub_users cũ nếu trước đây GV đã đăng ký
+        const legacyDoc = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+        if (legacyDoc.exists) {
+          const ld = legacyDoc.data();
+          if (ld && ld.teacherProfile && ld.teacherProfile.fullName) {
+            const now = Date.now();
+            const migrated = {
+              uid: user.uid,
+              email: user.email || ld.email || '',
+              fullName: ld.teacherProfile.fullName,
+              school: ld.teacherProfile.school || '',
+              province: ld.teacherProfile.province || '',
+              subject: ld.teacherProfile.subject || 'Sinh học 12 — KNTT',
+              phone: ld.teacherProfile.phone || '',
+              teacherCode: generateTeacherCode(ld.teacherProfile.fullName, user.uid),
+              status: 'active',
+              isLocked: false,
+              permLocked: false,
+              createdAtMs: now,
+              expiresAtMs: now + DEFAULT_DURATION_DAYS * 86400000,
+              updatedMs: now
+            };
+            await fbDb.collection(COLLECTIONS.teachers).doc(user.uid).set(migrated);
+            cachedTeacherRecord = migrated;
+            setLocalTeacherProfile(user.uid, migrated);
+            return migrated;
+          }
+        }
+      } catch (e) {}
+    }
+    const local = getLocalTeacherProfile(user.uid);
+    if (local && local.fullName) {
+      cachedTeacherRecord = local;
+      return local;
+    }
+    return null;
+  }
+
+  async function getTeacherProfile(userOverride) {
+    return getTeacherAccountRecord(userOverride, false);
+  }
+
+  async function saveTeacherProfile(profileData) {
+    const user = currentUser;
+    if (!user || !user.uid) return { ok: false, error: 'Chưa đăng nhập tài khoản.' };
+    const now = Date.now();
+    const stu = window.APP_STUDENT ? window.APP_STUDENT.getActiveProfile() : null;
+    const hadPriorStudentXp = Boolean(stu && Number(stu.xp) > 0 && !isSuperAdmin(user));
+
+    const cleanFields = {
+      fullName: String(profileData.fullName || '').trim().slice(0, 80),
+      school: String(profileData.school || '').trim().slice(0, 140),
+      province: String(profileData.province || '').trim().slice(0, 80),
+      subject: String(profileData.subject || 'Sinh học 12 — KNTT').trim().slice(0, 100),
+      phone: String(profileData.phone || '').trim().slice(0, 30),
+      email: user.email || ''
+    };
+    if (!cleanFields.fullName || !cleanFields.school || !cleanFields.province) {
+      return { ok: false, error: 'Vui lòng điền đầy đủ Họ tên, Trường/Đơn vị và Tỉnh/Thành phố.' };
+    }
+
+    try {
+      if (user.updateProfile) {
+        await user.updateProfile({ displayName: cleanFields.fullName });
+      }
+    } catch (e) {}
+
+    let savedRecord = null;
+    if (fbDb) {
+      const dev = detectDeviceMeta();
+      const clientId = getOrCreateClientId();
+      try {
+        const ref = fbDb.collection(COLLECTIONS.teachers).doc(user.uid);
+        const snap = await ref.get();
+        if (snap.exists) {
+          // Chỉ cập nhật thông tin cá nhân, KHÔNG đụng tới expiresAtMs/isLocked/teacherCode để khớp Firestore Rules
+          const updateData = {
+            ...cleanFields,
+            lastDevice: dev.deviceLabel,
+            updatedMs: now
+          };
+          await ref.update(updateData);
+          savedRecord = { ...snap.data(), ...updateData };
+        } else {
+          const initialRecord = {
+            uid: user.uid,
+            ...cleanFields,
+            teacherCode: generateTeacherCode(cleanFields.fullName, user.uid),
+            status: 'active',
+            isLocked: false,
+            permLocked: false,
+            lockedAtMs: 0,
+            lockGraceUntilMs: 0,
+            vipEnabled: false,
+            vipRequested: false,
+            vipExpiresAtMs: 0,
+            vipNote: '',
+            hadPriorStudentXp,
+            clientId,
+            lastDevice: dev.deviceLabel,
+            createdAtMs: now,
+            expiresAtMs: now + DEFAULT_DURATION_DAYS * 86400000,
+            updatedMs: now,
+            registeredAt: new Date().toISOString()
+          };
+          await ref.set(initialRecord);
+          savedRecord = initialRecord;
+        }
+
+        await fbDb.collection(COLLECTIONS.users).doc(user.uid).set({
+          docId: user.uid,
+          clientId,
+          uid: user.uid,
+          isAuthenticated: true,
+          isTeacher: true,
+          email: user.email || '',
+          displayName: cleanFields.fullName,
+          lastDevice: dev.deviceLabel,
+          lastSeenMs: now,
+          lastSeenIso: new Date().toISOString()
+        }, { merge: true });
+
+        if (savedRecord && savedRecord.teacherCode) {
+          await fbDb.collection(COLLECTIONS.teacherBadges).doc(savedRecord.teacherCode).set({
+            teacherCode: savedRecord.teacherCode,
+            uid: user.uid,
+            fullName: cleanFields.fullName,
+            school: cleanFields.school,
+            updatedMs: now
+          }, { merge: true });
+        }
+      } catch (e) {
+        return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không lưu được hồ sơ lên Firebase.' };
+      }
+    } else {
+      savedRecord = {
+        uid: user.uid,
+        ...cleanFields,
+        teacherCode: generateTeacherCode(cleanFields.fullName, user.uid),
+        status: 'active',
+        isLocked: false,
+        permLocked: false,
+        createdAtMs: now,
+        expiresAtMs: now + DEFAULT_DURATION_DAYS * 86400000
+      };
+    }
+
+    cachedTeacherRecord = savedRecord;
+    setLocalTeacherProfile(user.uid, savedRecord);
+    return { ok: true, profile: savedRecord };
+  }
+
+  async function requestTeacherRenewal(note = '') {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, error: 'Chưa đăng nhập.' };
+    try {
+      const patch = {
+        renewalRequested: true,
+        renewalRequestedAtMs: Date.now(),
+        renewalNote: String(note || 'Xin gia hạn thêm 1 năm sử dụng').trim().slice(0, 240),
+        updatedMs: Date.now()
+      };
+      await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).update(patch);
+      if (cachedTeacherRecord) cachedTeacherRecord = { ...cachedTeacherRecord, ...patch };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không gửi được yêu cầu gia hạn.' };
+    }
+  }
+
+  async function submitTeacherLockAppeal(message) {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, error: 'Chưa đăng nhập.' };
+    const clean = String(message || '').trim();
+    if (clean.length < 10) return { ok: false, error: 'Vui lòng nhập nội dung chứng minh (ít nhất 10 ký tự, VD: tên trường, SĐT, email công tác...).' };
+    try {
+      const patch = {
+        appealStatus: 'submitted',
+        appealMessage: clean.slice(0, 500),
+        appealSentAtMs: Date.now(),
+        updatedMs: Date.now()
+      };
+      await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).update(patch);
+      if (cachedTeacherRecord) cachedTeacherRecord = { ...cachedTeacherRecord, ...patch };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không gửi được phản hồi (có thể đã quá hạn 7 ngày).' };
+    }
+  }
+
+  async function requestVipAccess(note = '') {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên trước.' };
+    try {
+      const patch = {
+        vipRequested: true,
+        vipRequestedAtMs: Date.now(),
+        vipNote: String(note || 'Xin kích hoạt quyền Kho dữ liệu VIP (1 năm)').trim().slice(0, 300),
+        updatedMs: Date.now()
+      };
+      await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).update(patch);
+      if (cachedTeacherRecord) cachedTeacherRecord = { ...cachedTeacherRecord, ...patch };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không gửi được yêu cầu kích hoạt VIP.' };
+    }
+  }
+
+  /* ================= QUERIES FOR TEACHER CLASS STATS & ADMIN PANEL ================= */
+  async function fetchMyClassReport() {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên.' };
+    const tUid = currentUser.uid;
+    try {
+      const [statsSnap, visitsSnap] = await Promise.all([
+        fbDb.collection(COLLECTIONS.classStats).where('teacherUid', '==', tUid).limit(600).get(),
+        fbDb.collection(COLLECTIONS.visits).where('teacherUid', '==', tUid).limit(600).get()
+      ]);
+
+      const students = [];
+      statsSnap.forEach(doc => students.push(doc.data()));
+      students.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+
+      const visits = [];
+      const deviceCounts = {};
+      const osCounts = {};
+      visitsSnap.forEach(doc => {
+        const d = doc.data();
+        visits.push(d);
+        const ff = d.formFactor || 'Khác';
+        deviceCounts[ff] = (deviceCounts[ff] || 0) + 1;
+        const os = d.os || 'Khác';
+        osCounts[os] = (osCounts[os] || 0) + 1;
+      });
+      visits.sort((a, b) => (b.tsMs || 0) - (a.tsMs || 0));
+
+      return {
+        ok: true,
+        teacherUid: tUid,
+        totalVisits: visits.length,
+        uniqueUsers: students.length,
+        deviceCounts,
+        osCounts,
+        users: students,
+        recentVisits: visits.slice(0, 25)
+      };
+    } catch (e) {
+      const permErr = isPermissionErr(e);
+      return {
+        ok: false,
+        isPermissionError: permErr,
+        error: permErr
+          ? `Firebase (sinhhoc12ab) chưa cập nhật Firestore Rules mới cho hub_class_stats / hub_visits. Admin hãy mở "🔐 Quản trị → 🌐 Thống kê Toàn hệ thống → 📋 Sao chép Rules" và Publish lên Firebase Console.`
+          : (e.message || 'Không thể tải thống kê lớp học.')
+      };
+    }
+  }
+
+  async function fetchAllTeachersAdmin() {
+    if (!fbDb) return { ok: false, items: [], error: 'Chưa kết nối Firebase.' };
+    if (!isSuperAdmin()) return { ok: false, items: [], error: 'Chỉ Admin mới có quyền quản lý danh sách Giáo viên.' };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.teachers).limit(1000).get();
+      const items = [];
+      snap.forEach(doc => items.push(doc.data()));
+      items.sort((a, b) => (b.updatedMs || b.createdAtMs || 0) - (a.updatedMs || a.createdAtMs || 0));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], isPermissionError: isPermissionErr(e), error: e.message };
+    }
+  }
+
+  async function adminUpdateTeacherLifecycle(targetUid, action, payload = {}) {
+    if (!fbDb || !targetUid) return { ok: false, error: 'Thiếu dữ liệu.' };
+    if (!isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới có quyền này.' };
+    const now = Date.now();
+    const ref = fbDb.collection(COLLECTIONS.teachers).doc(targetUid);
+    try {
+      const snap = await ref.get();
+      if (!snap.exists) return { ok: false, error: 'Không tìm thấy hồ sơ giáo viên.' };
+      const cur = snap.data();
+      let patch = { updatedMs: now };
+
+      if (action === 'extend_365') {
+        const base = Math.max(now, Number(cur.expiresAtMs) || now);
+        patch = {
+          ...patch,
+          expiresAtMs: base + DEFAULT_DURATION_DAYS * 86400000,
+          renewalRequested: false,
+          status: cur.isLocked ? cur.status : 'active'
+        };
+      } else if (action === 'set_days') {
+        const days = Math.max(1, Math.min(3650, Number(payload.days) || 365));
+        patch = {
+          ...patch,
+          expiresAtMs: now + days * 86400000,
+          renewalRequested: false,
+          status: cur.isLocked ? cur.status : 'active'
+        };
+      } else if (action === 'temp_lock') {
+        patch = {
+          ...patch,
+          isLocked: true,
+          permLocked: false,
+          status: 'temp_locked',
+          lockedAtMs: now,
+          lockGraceUntilMs: now + LOCK_GRACE_DAYS * 86400000,
+          lockReason: String(payload.reason || 'Tạm khóa để đối soát thông tin Giáo viên').slice(0, 240),
+          appealStatus: 'pending',
+          appealMessage: '',
+          appealSentAtMs: 0
+        };
+      } else if (action === 'unlock') {
+        const curExp = Number(cur.expiresAtMs) || 0;
+        patch = {
+          ...patch,
+          isLocked: false,
+          permLocked: false,
+          status: 'active',
+          lockedAtMs: 0,
+          lockGraceUntilMs: 0,
+          lockReason: '',
+          appealStatus: 'resolved',
+          expiresAtMs: curExp > now ? curExp : (now + DEFAULT_DURATION_DAYS * 86400000)
+        };
+      } else if (action === 'perm_lock') {
+        patch = {
+          ...patch,
+          isLocked: true,
+          permLocked: true,
+          status: 'perm_locked',
+          lockedAtMs: cur.lockedAtMs || now,
+          lockGraceUntilMs: cur.lockGraceUntilMs || now,
+          lockReason: String(payload.reason || cur.lockReason || 'Khóa vĩnh viễn do không xác minh đúng đối tượng Giáo viên').slice(0, 240)
+        };
+      } else if (action === 'grant_vip' || action === 'set_vip_days') {
+        const days = Math.max(1, Math.min(3650, Number(payload.days) || DEFAULT_DURATION_DAYS));
+        const curVipExp = Number(cur.vipExpiresAtMs) || 0;
+        const base = action === 'grant_vip' ? Math.max(now, curVipExp) : now;
+        patch = {
+          ...patch,
+          vipEnabled: true,
+          vipRequested: false,
+          vipGrantedAtMs: cur.vipGrantedAtMs || now,
+          vipExpiresAtMs: base + days * 86400000
+        };
+      } else if (action === 'revoke_vip') {
+        patch = {
+          ...patch,
+          vipEnabled: false,
+          vipRequested: false,
+          vipExpiresAtMs: 0
+        };
+      }
+
+      await ref.update(patch);
+      return { ok: true, teacher: { ...cur, ...patch } };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Thao tác thất bại.' };
+    }
+  }
+
+  async function fetchCrossDeviceReport({ teacherUid = 'all' } = {}) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase.' };
+    if (!currentUser) return { ok: false, error: 'Vui lòng đăng nhập tài khoản trước khi tải báo cáo.' };
+    if (!isSuperAdmin()) {
+      return fetchMyClassReport();
+    }
+
+    try {
+      let visits = [];
+      let users = [];
+
+      if (teacherUid && teacherUid !== 'all' && teacherUid !== 'organic') {
+        const [vSnap, sSnap] = await Promise.all([
+          fbDb.collection(COLLECTIONS.visits).where('teacherUid', '==', teacherUid).limit(1200).get(),
+          fbDb.collection(COLLECTIONS.classStats).where('teacherUid', '==', teacherUid).limit(1200).get()
+        ]);
+        vSnap.forEach(doc => visits.push(doc.data()));
+        sSnap.forEach(doc => users.push(doc.data()));
+      } else {
+        const [vSnap, uSnap] = await Promise.all([
+          fbDb.collection(COLLECTIONS.visits).orderBy('tsMs', 'desc').limit(1500).get(),
+          fbDb.collection(COLLECTIONS.users).orderBy('xp', 'desc').limit(1500).get()
+        ]);
+        vSnap.forEach(doc => visits.push(doc.data()));
+        uSnap.forEach(doc => users.push(doc.data()));
+
+        if (teacherUid === 'organic') {
+          visits = visits.filter(v => !v.teacherUid || v.teacherUid === 'organic');
+          users = users.filter(u => !u.teacherUid || u.teacherUid === 'organic');
+        }
+      }
+
+      visits.sort((a, b) => (b.tsMs || 0) - (a.tsMs || 0));
+      users.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+
+      const deviceCounts = {};
+      const osCounts = {};
+      visits.forEach(d => {
+        const ff = d.formFactor || 'Khác';
+        deviceCounts[ff] = (deviceCounts[ff] || 0) + 1;
+        const os = d.os || 'Khác';
+        osCounts[os] = (osCounts[os] || 0) + 1;
+      });
+
+      return {
+        ok: true,
+        scopeTeacherUid: teacherUid,
+        totalVisits: visits.length,
+        uniqueUsers: users.length,
+        deviceCounts,
+        osCounts,
+        users,
+        recentVisits: visits.slice(0, 25)
+      };
+    } catch (e) {
+      return {
+        ok: false,
+        error: `${e.message || 'Không có quyền đọc báo cáo.'} Hãy kiểm tra Firestore Rules trên Firebase sinhhoc12ab.`
+      };
+    }
+  }
+
+  function exportCloudReportCsv(rep, filenamePrefix = 'bao-cao-da-thiet-bi-sinhhocthuvi') {
+    if (!rep || !rep.ok) return;
+    const lines = [
+      ['Báo cáo Thống kê Đa Thiết Bị — Sinhhocthuvi-KNTT (Sinh học 12)'],
+      ['Thời điểm xuất', new Date().toLocaleString('vi-VN')],
+      ['Tổng lượt truy cập (Cloud)', rep.totalVisits, 'Số học sinh / thiết bị ghi nhận', rep.uniqueUsers],
+      ['Phân bố thiết bị', Object.entries(rep.deviceCounts || {}).map(([k, v]) => `${k}: ${v}`).join(' | ')],
+      ['Hệ điều hành', Object.entries(rep.osCounts || {}).map(([k, v]) => `${k}: ${v}`).join(' | ')],
+      [],
+      ['Họ tên / Nickname', 'Email (nếu có)', 'Mã GV liên kết', 'Cấp độ', 'Danh hiệu', 'Tổng XP', 'XP hôm nay', 'Bài hoàn thành', 'Lượt đúng/Tổng', 'Thiết bị gần nhất', 'Hoạt động gần nhất']
+    ];
+    (rep.users || []).forEach(u => {
+      lines.push([
+        u.nickname || u.displayName || '',
+        u.email || '',
+        u.teacherCode || u.teacherUid || 'organic',
+        `Lv.${u.level || 1}`,
+        u.rankTitle || '',
+        u.xp || 0,
+        u.dailyXp || 0,
+        u.completedCount || 0,
+        `${u.correctActions || 0}/${u.totalActions || 0}`,
+        u.lastDevice || '',
+        u.lastSeenIso || ''
+      ]);
+    });
+    const csvText = '\uFEFF' + lines.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ================= REVIEW SETS (CLOUD LIBRARY) ================= */
+  function sanitizeForFirestore(value) {
+    if (value === undefined) return undefined;
+    if (value === null) return null;
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (Array.isArray(value)) {
+      return value
+        .map(v => sanitizeForFirestore(v))
+        .map(v => (v === undefined ? null : v));
+    }
+    if (typeof value === 'object') {
+      const out = {};
+      Object.keys(value).forEach(k => {
+        const cleaned = sanitizeForFirestore(value[k]);
+        if (cleaned !== undefined) out[k] = cleaned;
+      });
+      return out;
+    }
+    return value;
+  }
+
+  async function saveReviewSet(setData) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên để lưu lên Cloud.' };
+    const cleanId = String(setData.id || `set_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const rawQuestions = Array.isArray(setData.questions) ? setData.questions : [];
+    const tCode = (cachedTeacherRecord && cachedTeacherRecord.teacherCode) || '';
+    const payload = sanitizeForFirestore({
+      id: cleanId,
+      title: String(setData.title || 'Bộ đề Ôn tập').slice(0, 120),
+      description: String(setData.description || '').slice(0, 280),
+      topicId: String(setData.topicId || 'review-hk1'),
+      grade: Number(setData.grade) || 12,
+      examConfig: setData.examConfig && typeof setData.examConfig === 'object' ? setData.examConfig : null,
+      ownerUid: currentUser.uid,
+      ownerEmail: currentUser.email || '',
+      ownerName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+      teacherCode: tCode,
+      poolTier: isSuperAdmin() && setData.isCuratedPool
+        ? (setData.poolTier === 'vip' ? 'vip' : 'basic')
+        : (setData.fromVipPoolId ? 'class_assign' : 'private'),
+      fromVipPoolId: String(setData.fromVipPoolId || ''),
+      isPublicShare: setData.isCuratedPool && setData.poolTier === 'vip'
+        ? false
+        : Boolean(setData.isPublicShare !== false),
+      isCuratedPool: isSuperAdmin() ? Boolean(setData.isCuratedPool) : false,
+      questions: rawQuestions,
+      questionCount: rawQuestions.length,
+      createdMs: Number(setData.createdMs) || Date.now(),
+      updatedMs: Date.now(),
+      updatedIso: new Date().toISOString()
+    });
+    try {
+      await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).set(payload, { merge: true });
+      if (isSuperAdmin() && payload.isCuratedPool && payload.poolTier === 'vip') {
+        await fbDb.collection(COLLECTIONS.vipCatalog).doc(cleanId).set({
+          id: cleanId,
+          title: payload.title,
+          description: payload.description || 'Bộ câu hỏi Vận dụng & Vận dụng cao chọn lọc dành riêng cho Giáo viên VIP',
+          topicId: payload.topicId,
+          grade: payload.grade,
+          questionCount: payload.questionCount,
+          updatedMs: payload.updatedMs
+        }, { merge: true });
+      }
+      return { ok: true, set: payload };
+    } catch (e) {
+      const permErr = isPermissionErr(e);
+      let msg = e.message || 'Không thể lưu bộ đề lên Cloud.';
+      if (permErr) {
+        msg = isSuperAdmin()
+          ? `Firebase chưa cập nhật Firestore Rules mới cho "${COLLECTIONS.reviewSets}". Mở Quản trị → Thống kê trực tuyến để sao chép Rules.`
+          : `Tài khoản chưa đủ quyền ghi Cloud (có thể đang tạm khóa/hết hạn hoặc Quản trị viên chưa Publish Rules mới trên sinhhoc12ab).`;
+      }
+      return { ok: false, isPermissionError: permErr, error: msg };
+    }
+  }
+
+  async function fetchMyReviewSets() {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, items: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets).where('ownerUid', '==', currentUser.uid).get();
+      const items = [];
+      snap.forEach(doc => items.push(doc.data()));
+      items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], isPermissionError: isPermissionErr(e), error: e.message };
+    }
+  }
+
+  async function fetchBasicPoolSets(topicId = '') {
+    if (!fbDb) return { ok: false, items: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets).where('poolTier', '==', 'basic').get();
+      const items = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (!topicId || (d.topicId || 'review-hk1') === topicId) items.push(d);
+      });
+      items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], isPermissionError: isPermissionErr(e), error: e.message };
+    }
+  }
+
+  async function fetchVipPoolSets(topicId = '') {
+    const tState = getCachedTeacherState();
+    if (!fbDb) return { ok: false, items: [] };
+    if (!tState.isAdmin && !tState.isVipActive) {
+      return { ok: false, items: [], locked: true, error: 'Yêu cầu tài khoản Giáo viên VIP đang hoạt động.' };
+    }
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets).where('poolTier', '==', 'vip').get();
+      const items = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (!topicId || (d.topicId || 'review-hk1') === topicId) items.push(d);
+      });
+      items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], isPermissionError: isPermissionErr(e), error: e.message };
+    }
+  }
+
+  async function fetchVipCatalog(topicId = '') {
+    if (!fbDb) return { ok: false, items: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.vipCatalog).limit(200).get();
+      const items = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (!topicId || (d.topicId || 'review-hk1') === topicId) items.push({ ...d, isVipCatalogPreview: true, poolTier: 'vip' });
+      });
+      items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], error: e.message };
+    }
+  }
+
+  async function fetchSharedPoolSets(topicId = '') {
+    if (!fbDb) return { ok: false, items: [], basicItems: [], vipItems: [], vipCatalog: [] };
+    const tState = getCachedTeacherState();
+    const canVip = Boolean(tState.isAdmin || tState.isVipActive);
+    const [basicRes, vipRes, catRes] = await Promise.all([
+      fetchBasicPoolSets(topicId),
+      canVip ? fetchVipPoolSets(topicId) : Promise.resolve({ ok: false, items: [] }),
+      fetchVipCatalog(topicId)
+    ]);
+    const basicItems = basicRes.ok ? (basicRes.items || []) : [];
+    const vipItems = vipRes.ok ? (vipRes.items || []) : [];
+    const vipCatalog = catRes.ok ? (catRes.items || []) : [];
+    const items = [...vipItems, ...basicItems].sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+    return { ok: basicRes.ok || vipRes.ok, items, basicItems, vipItems, vipCatalog };
+  }
+
+  async function assignVipSetForClass(vipSetObj, customTitle = '') {
+    if (!fbDb || !currentUser || !currentUser.uid) {
+      return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên VIP.' };
+    }
+    const tState = getCachedTeacherState();
+    if (!tState.isAdmin && !tState.isVipActive) {
+      return { ok: false, error: 'Chỉ Giáo viên đã kích hoạt VIP mới có thể giao bộ đề VIP cho lớp.' };
+    }
+    if (!vipSetObj || !Array.isArray(vipSetObj.questions) || !vipSetObj.questions.length) {
+      return { ok: false, error: 'Bộ đề VIP không có câu hỏi.' };
+    }
+    return saveReviewSet({
+      title: (customTitle || `[Giao lớp] ${vipSetObj.title}`).slice(0, 120),
+      description: `Bài tập giao lớp từ Kho VIP • ${vipSetObj.title}`,
+      topicId: vipSetObj.topicId || 'review-hk1',
+      grade: Number(vipSetObj.grade) || 12,
+      examConfig: vipSetObj.examConfig || null,
+      questions: vipSetObj.questions,
+      isPublicShare: true,
+      isCuratedPool: false,
+      fromVipPoolId: vipSetObj.id
+    });
+  }
+
+  async function fetchAllTeacherReviewSets() {
+    if (!fbDb) return { ok: false, items: [], error: 'Chưa kết nối Firebase.' };
+    if (!isSuperAdmin()) return { ok: false, items: [], error: `Chỉ tài khoản quản trị (${SUPER_ADMIN_EMAIL}) mới có quyền truy xuất nguồn từ mọi giáo viên.` };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets).limit(500).get();
+      const items = [];
+      snap.forEach(doc => items.push(doc.data()));
+      items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], isPermissionError: isPermissionErr(e), error: e.message || 'Không thể tải kho giáo viên.' };
+    }
+  }
+
+  async function fetchReviewSetById(setId) {
+    if (!fbDb || !setId) return { ok: false, error: 'Thiếu mã bộ đề.' };
+    const cleanId = String(setId).replace(/[^a-zA-Z0-9_-]/g, '');
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).get();
+      if (!snap.exists) return { ok: false, notFound: true, error: 'Không tìm thấy bộ đề trên Cloud.' };
+      return { ok: true, set: snap.data() };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message };
+    }
+  }
+
+  async function deleteReviewSet(setId) {
+    if (!fbDb || !setId || !currentUser) return { ok: false };
+    const cleanId = String(setId).replace(/[^a-zA-Z0-9_-]/g, '');
+    try {
+      await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).delete();
+      if (isSuperAdmin()) {
+        await fbDb.collection(COLLECTIONS.vipCatalog).doc(cleanId).delete().catch(() => {});
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  /* ================= QUESTION FREQUENCY STATS PER TEACHER ================= */
+  async function syncTopicQuestionStats(topicId, countsMap) {
+    if (!fbDb || !topicId || !countsMap || typeof countsMap !== 'object') return { ok: false };
+    const tRef = getActiveTeacherRef();
+    // Nếu đang đăng nhập tài khoản Giáo viên thì ghi về chính uid của GV đó; nếu HS học qua ?gv= thì ghi về teacherUid của GV đó
+    const targetTeacherUid = (currentUser && currentUser.uid && cachedTeacherRecord && cachedTeacherRecord.teacherCode)
+      ? currentUser.uid
+      : (tRef && tRef.teacherUid && tRef.teacherUid !== 'organic' && !String(tRef.teacherUid).startsWith('code:') ? tRef.teacherUid : (isSuperAdmin() && currentUser ? currentUser.uid : ''));
+    if (!targetTeacherUid) return { ok: false, reason: 'no_teacher_scope' };
+
+    const cleanTopic = String(topicId).replace(/[^a-zA-Z0-9_-]/g, '');
+    const docId = `${targetTeacherUid}__${cleanTopic}`.slice(0, 96);
+    try {
+      await fbDb.collection(COLLECTIONS.qstats).doc(docId).set({
+        docId,
+        teacherUid: targetTeacherUid,
+        topicId: cleanTopic,
+        counts: sanitizeForFirestore(countsMap),
+        updatedMs: Date.now()
+      }, { merge: true });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e) };
+    }
+  }
+
+  async function fetchTopicQuestionStats() {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, items: [], error: 'Vui lòng đăng nhập tài khoản Giáo viên.' };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.qstats)
+        .where('teacherUid', '==', currentUser.uid)
+        .limit(30)
+        .get();
+      const items = [];
+      snap.forEach(doc => items.push(doc.data()));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], isPermissionError: isPermissionErr(e), error: e.message || 'Chưa tải được thống kê câu hỏi.' };
+    }
+  }
+
+  return {
+    COLLECTIONS,
+    SUPER_ADMIN_EMAIL,
+    DEFAULT_DURATION_DAYS,
+    RENEWAL_WARN_DAYS,
+    LOCK_GRACE_DAYS,
+    isSuperAdmin,
+    todayDateKey,
+    detectDeviceMeta,
+    parseFirebaseConfig,
+    init,
+    isReady,
+    getCurrentUser,
+    onAuthChange,
+    signInWithGoogle,
+    registerWithEmail,
+    signInWithEmail,
+    signOut,
+    getActiveTeacherRef,
+    setActiveTeacherRef,
+    clearActiveTeacherRef,
+    parseTeacherCodeFromUrl,
+    resolveTeacherFromUrl,
+    appendTeacherParam,
+    syncUserSnapshot,
+    scheduleUserSync,
+    flushSyncNow,
+    syncLeaderboardEntry,
+    fetchTop10Leaderboard,
+    encodeDuelUrl,
+    parseDuelFromUrl,
+    saveDuelRoom,
+    fetchDuelRoom,
+    submitDuelEntry,
+    fetchPlatformSettings,
+    getCachedPlatformSettings,
+    savePlatformSettings,
+    evaluateTeacherAccountState,
+    getCachedTeacherState,
+    getTeacherAccountRecord,
+    getTeacherProfile,
+    saveTeacherProfile,
+    requestTeacherRenewal,
+    submitTeacherLockAppeal,
+    requestVipAccess,
+    fetchMyClassReport,
+    fetchAllTeachersAdmin,
+    adminUpdateTeacherLifecycle,
+    fetchCrossDeviceReport,
+    exportCloudReportCsv,
+    saveReviewSet,
+    fetchMyReviewSets,
+    fetchBasicPoolSets,
+    fetchVipPoolSets,
+    fetchVipCatalog,
+    fetchSharedPoolSets,
+    assignVipSetForClass,
+    fetchAllTeacherReviewSets,
+    fetchReviewSetById,
+    deleteReviewSet,
+    syncTopicQuestionStats,
+    fetchTopicQuestionStats
+  };
+})();

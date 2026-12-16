@@ -1,0 +1,3637 @@
+/**
+ * App Shell trung tâm (Sinhhocthuvi-KNTT):
+ * Điều phối Trang Tổng quan (Hub Dashboard), Thanh chuyên đề, Vai trò HS/GV,
+ * Thử thách & Thách đấu đa chuyên đề, Top 10 (Hôm nay & Tổng XP), Hồ sơ 12 danh hiệu,
+ * Quản trị PIN/Google Auth/Firebase & Xuất phiếu.
+ */
+window.APP_SHELL = (function () {
+  const TOPICS = window.APP_TOPICS;
+  const STUDENT = window.APP_STUDENT;
+  const CLOUD = window.APP_CLOUD;
+  const ANALYTICS = window.APP_ANALYTICS;
+  const CHALLENGE = window.APP_CHALLENGE;
+  const EXPORT = window.APP_EXPORT;
+
+  const $ = id => document.getElementById(id);
+
+  let xpToastTimer = null;
+  let audioCtx = null;
+  let mountedTopicId = null;
+
+  const state = {
+    activeTopicId: 'home', // 'home' | topicId
+    userRole: 'student',   // 'student' | 'teacher'
+    appMode: 'practice',   // 'practice' | 'challenge'
+    teacherMode: false,
+    projectorMode: false,
+    fullscreenActive: false,
+    soundEnabled: true,
+    pendingDuel: null,
+    pendingTopicId: '',
+    pendingSetId: '',
+    top10Mode: 'daily',    // 'daily' | 'total'
+    challenge: {
+      phase: 'setup',      // 'setup' | 'running' | 'finished'
+      topicId: 'all',      // 'all' | ready topicId
+      scopeId: 'all',      // 'all' | sub-item id
+      count: 6,
+      seed: '',
+      duel: null,
+      duelOutcome: null,
+      secsUsed: 0,
+      questions: [],
+      currentIndex: 0,
+      answers: {},
+      timeLeft: 0,
+      timerId: null,
+      startedAt: 0,
+      finishedAt: 0,
+      results: [],
+      xpEarned: 0
+    }
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function playAnswerEffect(isCorrect, targetEl) {
+    if (targetEl) {
+      targetEl.classList.remove('fx-correct', 'fx-wrong');
+      void targetEl.offsetWidth;
+      targetEl.classList.add(isCorrect ? 'fx-correct' : 'fx-wrong');
+    }
+    if (!state.soundEnabled) return;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!audioCtx) audioCtx = new AudioCtor();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      const notes = isCorrect ? [523.25, 659.25, 783.99] : [261.63, 220];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isCorrect ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.08, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.2);
+      });
+    } catch (e) {}
+  }
+
+  function updateSoundUI() {
+    const btn = $('btn-sound-toggle');
+    const icon = $('sound-icon');
+    if (!btn || !icon) return;
+    icon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    btn.classList.toggle('active', state.soundEnabled);
+  }
+
+  function showXpToast(res) {
+    const toast = $('xp-toast');
+    if (!toast || !res || !res.awarded) return;
+    clearTimeout(xpToastTimer);
+    if (res.leveledUp && res.newRank) {
+      toast.className = 'xp-toast level-up';
+      toast.innerHTML = `
+        <div style="font-size:1rem">🎉 <strong>THĂNG CẤP! Đạt Lv.${res.newRank.level}</strong></div>
+        <div>${res.newRank.icon} Danh hiệu mới: <strong>${escapeHtml(res.newRank.title)}</strong> (+${res.xpAdded} XP)</div>
+      `;
+    } else {
+      toast.className = 'xp-toast';
+      toast.innerHTML = `⚡ <strong>+${res.xpAdded} XP</strong> • ${escapeHtml(res.reason || 'Chính xác!')}`;
+    }
+    toast.classList.remove('hidden');
+    xpToastTimer = setTimeout(() => {
+      toast.classList.add('hidden');
+    }, res.leveledUp ? 4200 : 2500);
+    syncLeaderboardSilent();
+  }
+
+  function syncLeaderboardSilent(extraStats = {}) {
+    if (CLOUD && CLOUD.isReady()) {
+      CLOUD.syncLeaderboardEntry({ skipIfZero: true, ...extraStats });
+    }
+  }
+
+  function renderStudentPill() {
+    if (!STUDENT) return;
+    const p = STUDENT.getActiveProfile();
+    const btn = $('btn-student-profile');
+    const iconEl = $('stu-pill-icon');
+    const textEl = $('stu-pill-text');
+    if (!btn || !iconEl || !textEl) return;
+
+    iconEl.textContent = p.rank.icon;
+    btn.classList.toggle('has-name', !p.isGuest);
+    if (p.isGuest) {
+      textEl.textContent = `Đặt Nickname • Lv.${p.rank.level} (${p.xp} XP)`;
+    } else {
+      textEl.textContent = `${p.nickname} • Lv.${p.rank.level} (${p.xp} XP)`;
+    }
+  }
+
+  function renderFooter() {
+    if (!ANALYTICS) return;
+    const cfg = ANALYTICS.getAdminConfig();
+    const stats = ANALYTICS.getStats();
+    const el = $('app-footer');
+    if (!el) return;
+    const parts = [];
+    if (cfg.teacherName) parts.push(`<strong>${escapeHtml(cfg.teacherName)}</strong>`);
+    if (cfg.schoolName) parts.push(escapeHtml(cfg.schoolName));
+    if (cfg.footerNote) parts.push(escapeHtml(cfg.footerNote));
+    parts.push(`Lượt truy cập trên thiết bị: <strong>${stats.sessions}</strong>`);
+    el.innerHTML = parts.join(' • ');
+  }
+
+  function updateFullscreenUI() {
+    const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const active = isNativeFs || state.fullscreenActive;
+    document.body.classList.toggle('fullscreen-active', active);
+    const btn = $('btn-fullscreen');
+    if (btn) {
+      btn.classList.toggle('active', active);
+      const lbl = btn.querySelector('span:last-child');
+      if (lbl) lbl.textContent = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+    }
+  }
+
+  function createTopicContext() {
+    return {
+      escapeHtml,
+      getRole: () => state.userRole,
+      isTeacherMode: () => state.teacherMode,
+      isExamMode: () => Boolean(ANALYTICS && ANALYTICS.getAdminConfig().examMode),
+      getAdminConfig: () => (ANALYTICS ? ANALYTICS.getAdminConfig() : {}),
+      ensureTeacherGate,
+      ensureAdminGate,
+      isSuperAdmin: () => Boolean(CLOUD && CLOUD.isSuperAdmin()),
+      getShareBaseUrl: getShareUrl,
+      openShareCustom: opts => openShareModal(opts),
+      getPendingSetId: () => state.pendingSetId,
+      clearPendingSetId: () => { state.pendingSetId = ''; },
+      playAnswerEffect,
+      trackView: (topicId, itemId, variantIndex, itemLabel) => {
+        if (ANALYTICS) ANALYTICS.trackView(topicId, itemId, variantIndex, itemLabel);
+      },
+      trackCustomEdit: topicId => {
+        if (ANALYTICS) ANALYTICS.trackCustomEdit(topicId);
+      },
+      recordOutcome: ({ topicId, area, itemId, itemLabel, detailKey, xpAmount, reason, isCorrect, completedTag, targetEl }) => {
+        playAnswerEffect(isCorrect, targetEl);
+        if (ANALYTICS) ANALYTICS.trackAttempt(topicId, area, itemId, isCorrect, itemLabel);
+        if (!STUDENT || state.teacherMode) return null;
+        const res = STUDENT.recordProgress({
+          rewardKey: detailKey,
+          xpAmount: xpAmount || 5,
+          isCorrect,
+          reason: reason || 'Chính xác!',
+          completedTag
+        });
+        renderStudentPill();
+        if (res.awarded) showXpToast(res);
+        if (state.activeTopicId === 'home') renderHubDashboard();
+        return res;
+      },
+      openChallengeForTopic: (topicId, scopeId) => {
+        state.challenge.topicId = topicId || 'all';
+        state.challenge.scopeId = scopeId || 'all';
+        state.challenge.phase = 'setup';
+        state.challenge.duel = null;
+        setAppMode('challenge');
+      }
+    };
+  }
+
+  function closeMobileMenus() {
+    const navBtn = $('btn-nav-toggle');
+    const navMenu = $('topbar-menu');
+    if (navMenu) navMenu.classList.remove('open');
+    if (navBtn) navBtn.setAttribute('aria-expanded', 'false');
+
+    const topBtn = $('btn-topic-toggle');
+    const topTabs = $('topic-tabs');
+    if (topTabs) topTabs.classList.remove('open');
+    if (topBtn) topBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function renderTopicBar() {
+    const wrap = $('topic-tabs');
+    const nameEl = $('topic-toggle-name');
+    if (!wrap || !TOPICS) return;
+
+    const roadmap = TOPICS.listRoadmap();
+    const activeMeta = state.activeTopicId === 'home' ? null : TOPICS.get(state.activeTopicId);
+    if (nameEl) {
+      nameEl.textContent = activeMeta
+        ? `${activeMeta.icon} ${activeMeta.title}`
+        : '🏠 Tổng quan Sinh học 12';
+    }
+
+    wrap.innerHTML = `
+      <button type="button" class="topic-tab ${state.activeTopicId === 'home' ? 'active' : ''}" data-topic-nav="home">
+        <span>🏠 Tổng quan</span>
+      </button>
+      ${roadmap.map(t => {
+        const ready = TOPICS.isReady(t.id);
+        const isActive = state.activeTopicId === t.id;
+        return `
+          <button type="button" class="topic-tab ${isActive ? 'active' : ''} ${ready ? '' : 'is-upcoming'}" data-topic-nav="${escapeHtml(t.id)}">
+            <span>${t.icon} ${escapeHtml(t.shortTitle || t.title)}</span>
+            <span class="topic-dot ${ready ? 'ready' : 'soon'}" title="${ready ? 'Sẵn sàng' : 'Sắp ra mắt'}"></span>
+          </button>
+        `;
+      }).join('')}
+    `;
+
+    wrap.querySelectorAll('[data-topic-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.topicNav;
+        closeMobileMenus();
+        if (targetId === 'home') {
+          openHomeDashboard();
+        } else if (TOPICS.isReady(targetId)) {
+          openTopic(targetId);
+        } else {
+          openUpcomingTopicModal(targetId);
+        }
+      });
+    });
+  }
+
+  function openUpcomingTopicModal(topicId) {
+    const modal = $('upcoming-topic-modal');
+    const titleEl = $('upcoming-topic-title');
+    const body = $('upcoming-topic-body');
+    const t = TOPICS ? TOPICS.get(topicId) : null;
+    if (!modal || !body || !t) return;
+
+    if (titleEl) titleEl.textContent = `${t.icon} ${t.title}`;
+    body.innerHTML = `
+      <div class="feedback-box info" style="margin-bottom:12px">
+        <strong>🚧 Chuyên đề đang được phát triển (Giai đoạn tiếp theo)</strong><br/>
+        <span style="font-size:0.86rem">${escapeHtml(t.sgkUnit || '')}</span>
+      </div>
+      <p style="margin:0 0 10px;line-height:1.5;color:#334155">${escapeHtml(t.summary || '')}</p>
+      <div class="section-box" style="margin-bottom:14px">
+        <strong>✨ Các mô hình tương tác dự kiến:</strong>
+        <ul style="margin:6px 0 0;padding-left:20px;font-size:0.9rem;color:#334155">
+          ${(t.plannedFeatures || []).map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+        </ul>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" id="btn-upc-go-pedigree" class="ctrl-btn export-primary">🩺 Vào học Chuyên đề Phả hệ ngay</button>
+        <button type="button" id="btn-upc-ok" class="small-btn">Đóng</button>
+      </div>
+    `;
+    $('btn-upc-ok').onclick = () => modal.classList.add('hidden');
+    $('btn-upc-go-pedigree').onclick = () => {
+      modal.classList.add('hidden');
+      openTopic('pedigree');
+    };
+    modal.classList.remove('hidden');
+  }
+
+  function unmountActiveTopic() {
+    if (mountedTopicId && TOPICS) {
+      const prev = TOPICS.get(mountedTopicId);
+      if (prev && typeof prev.unmount === 'function') {
+        prev.unmount();
+      }
+    }
+    mountedTopicId = null;
+    const mountEl = $('topic-mount');
+    if (mountEl) mountEl.innerHTML = '';
+  }
+
+  function openHomeDashboard() {
+    if (state.appMode !== 'practice') {
+      setAppMode('practice');
+    }
+    unmountActiveTopic();
+    state.activeTopicId = 'home';
+    $('hub-dashboard').classList.remove('hidden');
+    $('topic-mount').classList.add('hidden');
+    renderTopicBar();
+    renderTeacherRefBanner();
+    renderHubDashboard();
+  }
+
+  function renderTeacherRefBanner() {
+    const bar = $('teacher-ref-bar');
+    if (!bar || !CLOUD || !CLOUD.getActiveTeacherRef) return;
+    if (state.userRole === 'teacher') {
+      bar.classList.add('hidden');
+      return;
+    }
+    const ref = CLOUD.getActiveTeacherRef();
+    if (!ref || !ref.teacherUid || ref.teacherUid === 'organic') {
+      bar.classList.add('hidden');
+      return;
+    }
+    const labelName = ref.teacherName
+      ? `${escapeHtml(ref.teacherName)}${ref.school ? ` (${escapeHtml(ref.school)})` : ''}`
+      : `Mã giáo viên ${escapeHtml(ref.teacherCode)}`;
+    bar.innerHTML = `
+      <span>🏫 Đang học theo link giảng dạy của: <strong>${labelName}</strong> • Mã liên kết: <code>${escapeHtml(ref.teacherCode)}</code></span>
+      <button type="button" id="btn-clear-teacher-ref" class="small-btn">✕ Thoát liên kết lớp</button>
+    `;
+    bar.classList.remove('hidden');
+    if ($('btn-clear-teacher-ref')) {
+      $('btn-clear-teacher-ref').onclick = () => {
+        CLOUD.clearActiveTeacherRef();
+        renderTeacherRefBanner();
+      };
+    }
+  }
+
+  function openTopic(topicId) {
+    if (!TOPICS || !TOPICS.isReady(topicId)) {
+      openUpcomingTopicModal(topicId);
+      return;
+    }
+    if (state.appMode !== 'practice') {
+      state.appMode = 'practice';
+      stopChallengeTimer();
+      document.body.classList.remove('mode-challenge');
+      const chWrap = $('challenge-workspace');
+      if (chWrap) chWrap.classList.add('hidden');
+      document.querySelectorAll('[data-appmode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.appmode === 'practice');
+      });
+    }
+
+    if (mountedTopicId !== topicId) {
+      unmountActiveTopic();
+    }
+    state.activeTopicId = topicId;
+    $('hub-dashboard').classList.add('hidden');
+    const mountEl = $('topic-mount');
+    mountEl.classList.remove('hidden');
+
+    if (mountedTopicId !== topicId) {
+      const mod = TOPICS.get(topicId);
+      mod.mount(mountEl, createTopicContext());
+      mountedTopicId = topicId;
+    } else {
+      const mod = TOPICS.get(topicId);
+      if (typeof mod.onShellStateChange === 'function') {
+        mod.onShellStateChange(createTopicContext());
+      }
+    }
+    renderTopicBar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderHubDashboard() {
+    const wrap = $('hub-dashboard');
+    if (!wrap || !TOPICS) return;
+    const stu = STUDENT ? STUDENT.getActiveProfile() : null;
+    const rank = stu ? stu.rank : { level: 1, icon: '🌱', title: 'Tập sự Sinh học', progressPct: 0, xpToNext: 40 };
+    const roadmap = TOPICS.listRoadmap();
+    const readyTopics = TOPICS.getReadyTopics();
+
+    const tState = (state.userRole === 'teacher' && CLOUD && CLOUD.getCachedTeacherState)
+      ? CLOUD.getCachedTeacherState()
+      : null;
+
+    wrap.innerHTML = `
+      ${tState && tState.showRenewalWarning && !tState.isAdmin ? `
+        <div class="feedback-box error" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <strong>⏳ Nhắc gia hạn tài khoản Giáo viên:</strong> Tài khoản (mã <code>${escapeHtml(tState.teacherCode)}</code>) chỉ còn <strong>${tState.daysRemaining} ngày</strong> sử dụng!
+            <div style="font-size:0.82rem;margin-top:2px">Liên hệ Admin: <strong>${escapeHtml((CLOUD.getCachedPlatformSettings().renewalContact) || (ANALYTICS.getAdminConfig().renewalContact) || 'lythanhthanh1990d@gmail.com')}</strong></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-hub-req-renew" class="small-btn primary-outline">📩 Xin gia hạn ngay</button>
+            <button type="button" id="btn-hub-open-portal" class="small-btn">📊 Lớp & Link GV</button>
+          </div>
+        </div>
+      ` : ''}
+      <section class="hub-hero-card">
+        <div class="hub-hero-main">
+          <div class="hub-hero-badge">📚 Sinh học 12 • Bộ sách Kết nối tri thức với cuộc sống</div>
+          <h2>Xin chào${stu && !stu.isGuest ? `, ${escapeHtml(stu.nickname)}` : ''}! Sẵn sàng chinh phục Sinh học 12?</h2>
+          <p>Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.</p>
+          <div class="hub-hero-actions">
+            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary">🩺 Vào học Phả hệ (40 sơ đồ)</button>
+            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)">📝 Ôn tập cuối kỳ I</button>
+            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⏱️ Thi Thử thách ngay</button>
+            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)">🏆 Top 10 hôm nay</button>
+          </div>
+        </div>
+        <div class="hub-hero-stats">
+          <div class="hub-stat-head">
+            <span class="hub-stat-avatar">${rank.icon}</span>
+            <div>
+              <div style="font-weight:800;font-size:1rem">Lv.${rank.level} • ${escapeHtml(rank.title)}</div>
+              <div style="font-size:0.8rem;color:#bae6fd">${stu ? `${stu.xp} XP tổng • Hôm nay: +${stu.dailyXp || 0} XP` : '0 XP'}</div>
+            </div>
+          </div>
+          <div class="xp-bar-track" style="margin:10px 0 6px"><div class="xp-bar-fill" style="width:${rank.progressPct}%"></div></div>
+          <div style="font-size:0.78rem;color:#e0f2fe;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span>${rank.next ? `Còn ${rank.xpToNext} XP lên Lv.${rank.next.level}` : 'Đã đạt đỉnh Lv.12!'}</span>
+            <span>Chuỗi đúng: ${stu ? (stu.streak || 0) : 0} 🔥</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="hub-section">
+        <div class="section-title-row" style="margin-bottom:12px">
+          <div>
+            <h3 style="margin:0;font-size:1.15rem">🗺️ Lộ trình 6 Chuyên đề Sinh học 12 (KNTT)</h3>
+            <p class="helper-text" style="margin:2px 0 0">Hiện đã mở khóa ${readyTopics.length}/${roadmap.length} chuyên đề tương tác hoàn chỉnh. Các chuyên đề tiếp theo đang được cập nhật lần lượt.</p>
+          </div>
+          ${state.userRole === 'teacher' ? ((CLOUD && CLOUD.isSuperAdmin()) ? '<span class="badge purple">👑 Admin: lythanhthanh1990d@gmail.com</span>' : `<span class="badge ${(tState && tState.badgeColor) || 'green'}">${escapeHtml((tState && tState.statusLabel) || '👩‍🏫 Đang ở chế độ Giáo viên')}</span>`) : ''}
+        </div>
+
+        <div class="hub-topic-grid">
+          ${roadmap.map(t => {
+            const ready = TOPICS.isReady(t.id);
+            const progInfo = ready && typeof t.getProgressSummary === 'function'
+              ? t.getProgressSummary(STUDENT)
+              : null;
+            return `
+              <article class="hub-topic-card ${ready ? 'is-ready' : 'is-soon'}">
+                <div class="hub-topic-top">
+                  <div class="hub-topic-icon">${t.icon}</div>
+                  <span class="badge ${ready ? 'green' : 'amber'}">${ready ? '🟢 Sẵn sàng' : '🚧 Sắp ra mắt'}</span>
+                </div>
+                <div class="hub-topic-unit">${escapeHtml(t.sgkUnit || '')}</div>
+                <h4 class="hub-topic-title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
+                <p class="hub-topic-desc">${escapeHtml(t.summary || '')}</p>
+                ${progInfo ? `
+                  <div class="hub-topic-progress">
+                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px">
+                      <span>${escapeHtml(progInfo.label)}</span>
+                      <strong>${progInfo.done}/${progInfo.total}</strong>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${progInfo.pct}%"></div></div>
+                  </div>
+                ` : `
+                  <div class="hub-topic-tags">
+                    ${(t.plannedFeatures || []).slice(0, 2).map(f => `<span class="pill">${escapeHtml(f)}</span>`).join('')}
+                  </div>
+                `}
+                <div class="hub-topic-foot">
+                  <button type="button" class="${ready ? 'ctrl-btn export-primary' : 'small-btn'}" data-hub-open="${escapeHtml(t.id)}" style="width:100%;justify-content:center">
+                    ${ready ? '🚀 Mở chuyên đề ngay' : '👀 Xem lộ trình dự kiến'}
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+
+    if ($('btn-hub-req-renew') && CLOUD) {
+      $('btn-hub-req-renew').onclick = async () => {
+        const res = await CLOUD.requestTeacherRenewal('Yêu cầu gia hạn từ thông báo nhắc hạn');
+        if (res.ok) {
+          $('btn-hub-req-renew').textContent = '✅ Đã gửi yêu cầu gia hạn';
+          $('btn-hub-req-renew').disabled = true;
+        }
+      };
+    }
+    if ($('btn-hub-open-portal')) {
+      $('btn-hub-open-portal').onclick = () => ensureTeacherGate(openTeacherPortalModal);
+    }
+    $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
+    if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
+    $('btn-hub-quick-challenge').onclick = () => {
+      state.challenge.topicId = 'all';
+      state.challenge.scopeId = 'all';
+      state.challenge.phase = 'setup';
+      setAppMode('challenge');
+    };
+    $('btn-hub-quick-top10').onclick = openLeaderboardModal;
+
+    wrap.querySelectorAll('[data-hub-open]').forEach(btn => {
+      btn.onclick = () => {
+        const tid = btn.dataset.hubOpen;
+        if (TOPICS.isReady(tid)) openTopic(tid);
+        else openUpcomingTopicModal(tid);
+      };
+    });
+  }
+
+  function setUserRole(role) {
+    state.userRole = role === 'teacher' ? 'teacher' : 'student';
+    const isAdminUser = state.userRole === 'teacher' && Boolean(CLOUD && CLOUD.isSuperAdmin());
+    document.body.classList.toggle('role-student', state.userRole === 'student');
+    document.body.classList.toggle('role-teacher', state.userRole === 'teacher');
+    document.body.classList.toggle('role-admin', isAdminUser);
+    const lbl = $('role-switch-label');
+    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Giao diện HS' : 'Giáo viên';
+
+    if (state.userRole === 'student') {
+      state.teacherMode = false;
+      if ($('btn-teacher')) $('btn-teacher').classList.remove('active');
+    } else {
+      setAppMode('practice');
+    }
+
+    if (mountedTopicId && TOPICS) {
+      const mod = TOPICS.get(mountedTopicId);
+      if (mod && typeof mod.onShellStateChange === 'function') {
+        mod.onShellStateChange(createTopicContext());
+      }
+    }
+    if (state.activeTopicId === 'home') renderHubDashboard();
+    renderTeacherRefBanner();
+  }
+
+  function stopChallengeTimer() {
+    if (state.challenge.timerId) {
+      clearInterval(state.challenge.timerId);
+      state.challenge.timerId = null;
+    }
+  }
+
+  function setAppMode(mode) {
+    state.appMode = mode === 'challenge' ? 'challenge' : 'practice';
+    if (state.appMode !== 'challenge') {
+      stopChallengeTimer();
+    }
+    document.body.classList.toggle('mode-challenge', state.appMode === 'challenge');
+    const chWrap = $('challenge-workspace');
+    if (chWrap) chWrap.classList.toggle('hidden', state.appMode !== 'challenge');
+
+    const hubEl = $('hub-dashboard');
+    const mountEl = $('topic-mount');
+    if (state.appMode === 'challenge') {
+      if (hubEl) hubEl.classList.add('hidden');
+      if (mountEl) mountEl.classList.add('hidden');
+      if (mountedTopicId && TOPICS) {
+        const mod = TOPICS.get(mountedTopicId);
+        if (mod && typeof mod.onEnterChallenge === 'function') mod.onEnterChallenge();
+      }
+      renderChallengeView();
+    } else {
+      if (state.activeTopicId === 'home') {
+        if (hubEl) hubEl.classList.remove('hidden');
+        if (mountEl) mountEl.classList.add('hidden');
+        renderHubDashboard();
+      } else {
+        if (hubEl) hubEl.classList.add('hidden');
+        if (mountEl) mountEl.classList.remove('hidden');
+      }
+    }
+
+    document.querySelectorAll('[data-appmode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.appmode === state.appMode);
+    });
+  }
+
+  /* ================= TOP 10 LEADERBOARD (HÔM NAY + TỔNG XP) ================= */
+  async function fetchMergedTop10(mode = state.top10Mode) {
+    const active = STUDENT ? STUDENT.getActiveProfile() : null;
+    const today = STUDENT ? STUDENT.todayDateKey() : '';
+    if (CLOUD && CLOUD.isReady()) {
+      await CLOUD.syncLeaderboardEntry({ skipIfZero: true });
+    }
+    const cloudRes = (CLOUD && CLOUD.isReady())
+      ? await CLOUD.fetchTop10Leaderboard(mode)
+      : { ok: false, items: [], isPermissionError: false };
+
+    const map = new Map();
+    const scoreField = mode === 'daily' ? 'dailyXp' : 'xp';
+
+    const putItem = item => {
+      const nameKey = String(item.nickname || '').trim().toLowerCase();
+      if (!nameKey) return;
+      const val = Number(item[scoreField]) || 0;
+      if (mode === 'daily' && val <= 0) return;
+      const existing = map.get(nameKey);
+      if (!existing || val > (Number(existing[scoreField]) || 0)) {
+        map.set(nameKey, item);
+      }
+    };
+
+    if (cloudRes.ok && Array.isArray(cloudRes.items)) {
+      cloudRes.items.forEach(d => putItem({
+        docId: d.docId || d.nickname,
+        nickname: d.nickname || 'Học sinh',
+        xp: Number(d.xp) || 0,
+        dailyXp: Number(d.dailyXp) || 0,
+        level: Number(d.level) || 1,
+        rankTitle: d.rankTitle || 'Tập sự Sinh học',
+        rankBadge: d.rankBadge || '🌱',
+        completedCount: Number(d.completedCount) || 0,
+        duelWins: Number(d.duelWins) || 0,
+        bestChallengeScore: typeof d.bestChallengeScore === 'number' ? d.bestChallengeScore : null,
+        bestChallengeTotal: typeof d.bestChallengeTotal === 'number' ? d.bestChallengeTotal : null,
+        bestChallengeSec: typeof d.bestChallengeSec === 'number' ? d.bestChallengeSec : null,
+        updatedDate: d.updatedDate || '',
+        updatedMs: Number(d.updatedMs) || 0,
+        isCloud: true
+      }));
+    }
+
+    if (STUDENT) {
+      STUDENT.getAllProfiles().forEach(p => {
+        if (p.isGuest && !(p.xp > 0)) return;
+        const pDaily = p.dailyDate === today ? (Number(p.dailyXp) || 0) : 0;
+        putItem({
+          docId: `local_${p.id}`,
+          nickname: p.displayName,
+          xp: Number(p.xp) || 0,
+          dailyXp: pDaily,
+          level: p.rank ? p.rank.level : 1,
+          rankTitle: p.rank ? p.rank.title : 'Tập sự Sinh học',
+          rankBadge: p.rank ? (p.rank.icon || '🌱') : '🌱',
+          completedCount: Array.isArray(p.completedItems) ? p.completedItems.length : 0,
+          duelWins: Number(p.duelWins) || 0,
+          bestChallengeScore: typeof p.bestChallengeScore === 'number' ? p.bestChallengeScore : null,
+          bestChallengeTotal: typeof p.bestChallengeTotal === 'number' ? p.bestChallengeTotal : null,
+          bestChallengeSec: typeof p.bestChallengeSec === 'number' ? p.bestChallengeSec : null,
+          updatedDate: (p.updatedAt || '').slice(0, 10),
+          updatedMs: p.updatedAt ? new Date(p.updatedAt).getTime() : 0,
+          isCloud: false
+        });
+      });
+    }
+
+    const activeName = active && !active.isGuest ? String(active.displayName || '').trim().toLowerCase() : '';
+    const items = Array.from(map.values())
+      .map(it => ({
+        ...it,
+        isMe: Boolean(activeName && String(it.nickname || '').trim().toLowerCase() === activeName)
+      }))
+      .sort((a, b) => ((b[scoreField] || 0) - (a[scoreField] || 0)) || (b.duelWins - a.duelWins) || (b.updatedMs - a.updatedMs))
+      .slice(0, 10);
+
+    return {
+      mode,
+      items,
+      source: cloudRes.ok ? 'cloud' : 'local',
+      isPermissionError: Boolean(cloudRes.isPermissionError),
+      todayLabel: new Date().toLocaleDateString('vi-VN')
+    };
+  }
+
+  function renderTop10PanelInto(containerEl, data, { compact = false, onDuelStarted = null } = {}) {
+    if (!containerEl) return;
+    const { mode, items, source, isPermissionError, todayLabel } = data;
+    const medals = ['🥇', '🥈', '🥉'];
+
+    const sourceBadge = source === 'cloud'
+      ? `<span class="badge green">☁️ Toàn cầu • ${mode === 'daily' ? `Hôm nay (${escapeHtml(todayLabel)})` : 'Tích lũy'}</span>`
+      : `<span class="badge amber">${isPermissionError ? '📱 Trên thiết bị (chờ GV bật Rules Cloud)' : '📱 Trên thiết bị'}</span>`;
+
+    containerEl.innerHTML = `
+      <div class="top10-panel" ${compact ? '' : 'style="margin-top:0;border:none;padding:0;box-shadow:none"'}>
+        <div class="top10-head">
+          <h3>🏆 Bảng Xếp Hạng Top 10</h3>
+          <div class="top10-meta">
+            ${sourceBadge}
+            <button type="button" class="small-btn" data-top10-refresh="1">🔄 Làm mới</button>
+          </div>
+        </div>
+
+        <div class="admin-subtabs" style="margin-bottom:10px">
+          <button type="button" class="admin-tab ${mode === 'daily' ? 'active' : ''}" data-top10-tab="daily">📅 Top 10 Hôm nay (${escapeHtml(todayLabel)})</button>
+          <button type="button" class="admin-tab ${mode === 'total' ? 'active' : ''}" data-top10-tab="total">🏆 Top 10 Tổng XP</button>
+        </div>
+
+        ${items.length ? `
+          <div class="top10-list">
+            ${items.map((item, idx) => {
+              const posHtml = idx < 3 ? medals[idx] : `#${idx + 1}`;
+              const bestTxt = item.bestChallengeScore !== null && item.bestChallengeTotal
+                ? ` • Kỷ lục: ${item.bestChallengeScore}/${item.bestChallengeTotal}`
+                : '';
+              const duelTxt = item.duelWins > 0 ? ` • ⚔️ ${item.duelWins} thắng` : '';
+              const shownXp = mode === 'daily' ? (item.dailyXp || 0) : (item.xp || 0);
+              return `
+                <div class="top10-row ${idx < 3 ? `rank-${idx + 1}` : ''} ${item.isMe ? 'is-me' : ''}">
+                  <div class="top10-pos">${posHtml}</div>
+                  <div class="top10-user">
+                    <div class="top10-name">
+                      ${escapeHtml(item.nickname)} ${item.isMe ? '<span class="badge blue">Bạn</span>' : ''}
+                    </div>
+                    <div class="top10-sub">
+                      <span>${escapeHtml(item.rankBadge || '🌱')} Lv.${item.level} ${escapeHtml(item.rankTitle)}</span>
+                      <span>${escapeHtml(bestTxt)}${escapeHtml(duelTxt)}</span>
+                    </div>
+                  </div>
+                  <div class="top10-xp">
+                    ${shownXp} XP
+                    ${mode === 'daily' ? `<div style="font-size:0.72rem;font-weight:600;color:#64748b">Tổng: ${item.xp}</div>` : ''}
+                  </div>
+                  ${!item.isMe ? `
+                    <button type="button" class="duel-btn" data-duel-idx="${idx}" title="Thi Thử thách để phá kỷ lục của ${escapeHtml(item.nickname)}">
+                      ⚔️ Thách đấu
+                    </button>
+                  ` : '<span class="pill top10-me-pill">Hạng của bạn</span>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `
+          <div class="section-box" style="text-align:center;color:#475569">
+            ${mode === 'daily'
+              ? `Hôm nay (${escapeHtml(todayLabel)}) chưa có học sinh ghi điểm XP. Hãy làm bài ngay để đứng Top 1 hôm nay!`
+              : 'Chưa có học sinh nào ghi điểm XP. Hãy bắt đầu luyện tập hoặc thi ⏱️ Thử thách!'}
+          </div>
+        `}
+      </div>
+    `;
+
+    containerEl.querySelectorAll('[data-top10-tab]').forEach(btn => {
+      btn.onclick = async () => {
+        state.top10Mode = btn.dataset.top10Tab === 'total' ? 'total' : 'daily';
+        const fresh = await fetchMergedTop10(state.top10Mode);
+        renderTop10PanelInto(containerEl, fresh, { compact, onDuelStarted });
+      };
+    });
+
+    const refreshBtn = containerEl.querySelector('[data-top10-refresh]');
+    if (refreshBtn) {
+      refreshBtn.onclick = async () => {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = '⏳ Đang tải...';
+        const fresh = await fetchMergedTop10(state.top10Mode);
+        renderTop10PanelInto(containerEl, fresh, { compact, onDuelStarted });
+      };
+    }
+
+    containerEl.querySelectorAll('[data-duel-idx]').forEach(btn => {
+      btn.onclick = () => {
+        const target = items[Number(btn.dataset.duelIdx)];
+        if (!target) return;
+        if (onDuelStarted) onDuelStarted();
+        startTop10Duel(target);
+      };
+    });
+  }
+
+  async function openLeaderboardModal() {
+    const modal = $('leaderboard-modal');
+    const body = $('leaderboard-modal-body');
+    const closeBtn = $('btn-close-leaderboard');
+    if (!modal || !body) return;
+
+    const closeModal = () => modal.classList.add('hidden');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+    body.innerHTML = '<div class="section-box" style="text-align:center">⏳ Đang đồng bộ Bảng xếp hạng Top 10...</div>';
+    modal.classList.remove('hidden');
+
+    const data = await fetchMergedTop10(state.top10Mode);
+    renderTop10PanelInto(body, data, {
+      compact: false,
+      onDuelStarted: closeModal
+    });
+  }
+
+  /* ================= CHALLENGE & DUEL WORKSPACE ================= */
+  function applyIncomingDuel(duelInfo) {
+    if (!duelInfo || !duelInfo.seed) return;
+    const ch = state.challenge;
+    ch.phase = 'setup';
+    ch.topicId = duelInfo.topicId || 'all';
+    ch.scopeId = duelInfo.scopeId || 'all';
+    ch.count = duelInfo.count || 6;
+    ch.seed = duelInfo.seed;
+    ch.duel = {
+      type: 'link',
+      duelId: duelInfo.duelId || duelInfo.seed,
+      seed: duelInfo.seed,
+      topicId: ch.topicId,
+      count: ch.count,
+      scopeId: ch.scopeId,
+      targetName: duelInfo.creatorName || 'Người thách đấu',
+      creatorScore: duelInfo.creatorScore,
+      creatorTotal: duelInfo.creatorTotal,
+      creatorSec: duelInfo.creatorSec,
+      roomEntries: null
+    };
+    if (CLOUD && CLOUD.isReady() && duelInfo.duelId) {
+      CLOUD.fetchDuelRoom(duelInfo.duelId).then(res => {
+        if (res.ok && res.room && ch.duel && ch.duel.duelId === duelInfo.duelId) {
+          ch.duel.roomEntries = res.room.entries || [];
+          if (state.appMode === 'challenge' && ch.phase === 'setup') {
+            renderChallengeView();
+          }
+        }
+      });
+    }
+  }
+
+  function startTop10Duel(target) {
+    const ch = state.challenge;
+    const seed = CHALLENGE ? CHALLENGE.makeDuelSeed() : `SH12-${Date.now().toString(36)}`;
+    const count = ch.count || 6;
+    const targetPct = target.bestChallengeScore !== null && target.bestChallengeTotal
+      ? Math.round((target.bestChallengeScore / target.bestChallengeTotal) * 100)
+      : Math.min(85, Math.max(67, 60 + Math.floor((target.level || 1) * 3)));
+    ch.seed = seed;
+    ch.duel = {
+      type: 'top10',
+      duelId: seed,
+      seed,
+      topicId: ch.topicId || 'all',
+      count,
+      scopeId: ch.scopeId || 'all',
+      targetName: target.nickname,
+      targetXp: target.xp,
+      targetLevel: target.level,
+      targetBadge: target.rankBadge || '🌱',
+      targetRankTitle: target.rankTitle || '',
+      targetPct,
+      creatorScore: target.bestChallengeScore,
+      creatorTotal: target.bestChallengeTotal,
+      creatorSec: target.bestChallengeSec
+    };
+    setAppMode('challenge');
+    startChallengeRun();
+  }
+
+  function startChallengeRun() {
+    if (!CHALLENGE) return;
+    const ch = state.challenge;
+    if (!ch.seed) {
+      ch.seed = CHALLENGE.makeDuelSeed();
+    }
+    ch.duelOutcome = null;
+    ch.questions = CHALLENGE.generateChallengeSet({
+      topicId: ch.topicId,
+      scopeId: ch.scopeId,
+      count: ch.count,
+      seed: ch.seed
+    });
+    if (!ch.questions.length) return;
+    ch.currentIndex = 0;
+    ch.answers = {};
+    ch.results = [];
+    ch.phase = 'running';
+    ch.startedAt = Date.now();
+    startChallengeQuestionTimer();
+    renderChallengeView();
+  }
+
+  function startChallengeQuestionTimer() {
+    stopChallengeTimer();
+    const ch = state.challenge;
+    const q = ch.questions[ch.currentIndex];
+    if (!q) return;
+    ch.timeLeft = q.timeLimit || 45;
+    ch.timerId = setInterval(() => {
+      ch.timeLeft -= 1;
+      const clockEl = $('ch-timer-pill');
+      const fillEl = $('ch-timer-fill');
+      if (clockEl) {
+        clockEl.textContent = `⏱️ ${formatClock(ch.timeLeft)}`;
+        clockEl.classList.toggle('warning', ch.timeLeft <= 15 && ch.timeLeft > 8);
+        clockEl.classList.toggle('danger', ch.timeLeft <= 8);
+      }
+      if (fillEl) {
+        const pct = Math.max(0, Math.round((ch.timeLeft / (q.timeLimit || 45)) * 100));
+        fillEl.style.width = `${pct}%`;
+        fillEl.classList.toggle('danger', ch.timeLeft <= 8);
+      }
+      if (ch.timeLeft <= 0) {
+        advanceChallengeQuestion();
+      }
+    }, 1000);
+  }
+
+  function advanceChallengeQuestion() {
+    stopChallengeTimer();
+    const ch = state.challenge;
+    if (ch.currentIndex < ch.questions.length - 1) {
+      ch.currentIndex += 1;
+      startChallengeQuestionTimer();
+      renderChallengeView();
+    } else {
+      finishChallengeRun();
+    }
+  }
+
+  async function finishChallengeRun() {
+    stopChallengeTimer();
+    const ch = state.challenge;
+    ch.finishedAt = Date.now();
+    ch.phase = 'finished';
+    ch.results = ch.questions.map((q, idx) => {
+      const graded = CHALLENGE.gradeQuestion(q, ch.answers[idx]);
+      return { q, ...graded };
+    });
+
+    const correctCount = ch.results.filter(r => r.isCorrect).length;
+    const total = ch.results.length || 1;
+    const pct = Math.round((correctCount / total) * 100);
+    const secsUsed = Math.max(1, Math.round((ch.finishedAt - ch.startedAt) / 1000));
+    ch.secsUsed = secsUsed;
+
+    let duelBonus = 0;
+    let duelOutcome = null;
+    if (ch.duel) {
+      if (ch.duel.type === 'top10') {
+        const targetPct = ch.duel.targetPct || 70;
+        const won = pct > targetPct || (pct === targetPct && (!ch.duel.creatorSec || secsUsed <= ch.duel.creatorSec));
+        const tied = !won && pct === targetPct;
+        duelBonus = won ? 30 : (tied ? 15 : 0);
+        duelOutcome = {
+          won,
+          tied,
+          targetPct,
+          label: won
+            ? `🏆 CHIẾN THẮNG! Bạn vượt qua kèo của ${ch.duel.targetName} (+30 XP)`
+            : (tied ? `🤝 HÒA KÈO với ${ch.duel.targetName} (+15 XP)` : `💪 Chưa vượt mốc ${targetPct}% của ${ch.duel.targetName} — hãy thử lại!`)
+        };
+      } else if (ch.duel.type === 'link') {
+        if (typeof ch.duel.creatorScore === 'number') {
+          const oppTotal = ch.duel.creatorTotal || total;
+          const oppPct = Math.round((ch.duel.creatorScore / oppTotal) * 100);
+          const oppSec = ch.duel.creatorSec || 9999;
+          const won = pct > oppPct || (pct === oppPct && secsUsed < oppSec);
+          const tied = pct === oppPct && secsUsed === oppSec;
+          duelBonus = won ? 30 : (tied ? 15 : 0);
+          duelOutcome = {
+            won,
+            tied,
+            targetPct: oppPct,
+            label: won
+              ? `🏆 CHIẾN THẮNG! Bạn đánh bại ${ch.duel.targetName} (${correctCount}/${total} vs ${ch.duel.creatorScore}/${oppTotal}) (+30 XP)`
+              : (tied ? `🤝 HÒA CHÍNH XÁC với ${ch.duel.targetName} (+15 XP)` : `💪 ${ch.duel.targetName} đang dẫn trước (${ch.duel.creatorScore}/${oppTotal} • ${formatClock(oppSec)}) — thử lại nhé!`)
+          };
+        } else {
+          duelBonus = 10;
+          duelOutcome = {
+            won: true,
+            tied: false,
+            targetPct: pct,
+            label: `⚔️ Đã lập kỷ lục phòng #${ch.duel.seed}: ${correctCount}/${total} (${formatClock(secsUsed)}) — gửi link cho bạn bè cùng phá!`
+          };
+        }
+      }
+    }
+
+    const xpGain = correctCount * 12 + (pct >= 80 ? 25 : 0) + duelBonus;
+    ch.xpEarned = xpGain;
+    ch.duelOutcome = duelOutcome;
+
+    playAnswerEffect(pct >= 50, $('challenge-container'));
+    if (ANALYTICS) ANALYTICS.trackChallengeResult(correctCount, total, ch.topicId, ch.scopeId);
+    if (window.APP_QSTATS && Array.isArray(ch.questions)) {
+      const byTopic = {};
+      ch.questions.forEach(q => {
+        const tid = q.topicId || ch.topicId;
+        const qId = q.qId || q.sourceId || q.id;
+        if (tid && qId) {
+          if (!byTopic[tid]) byTopic[tid] = [];
+          byTopic[tid].push(q);
+        }
+      });
+      Object.entries(byTopic).forEach(([tid, qs]) => {
+        window.APP_QSTATS.recordUsage(tid, qs, 'exam');
+      });
+    }
+
+    let updatedProfile = null;
+    if (STUDENT) {
+      const res = STUDENT.recordChallengeBonus(
+        xpGain,
+        ch.duel ? `Hoàn thành Thách đấu ${correctCount}/${total} câu` : `Hoàn thành Thử thách ${correctCount}/${total} câu (${pct}%)`,
+        {
+          score: correctCount,
+          total,
+          secsUsed,
+          duelWon: Boolean(duelOutcome && duelOutcome.won && ch.duel && (ch.duel.type === 'top10' || typeof ch.duel.creatorScore === 'number'))
+        }
+      );
+      updatedProfile = res.profile;
+      renderStudentPill();
+      if (res.awarded) showXpToast(res);
+    }
+
+    if (CLOUD && CLOUD.isReady()) {
+      if (CLOUD.flushSyncNow) CLOUD.flushSyncNow();
+      syncLeaderboardSilent({
+        duelWins: updatedProfile ? (updatedProfile.duelWins || 0) : 0,
+        bestChallengeScore: updatedProfile && typeof updatedProfile.bestChallengeScore === 'number' ? updatedProfile.bestChallengeScore : correctCount,
+        bestChallengeTotal: updatedProfile && typeof updatedProfile.bestChallengeTotal === 'number' ? updatedProfile.bestChallengeTotal : total,
+        bestChallengeSec: updatedProfile && typeof updatedProfile.bestChallengeSec === 'number' ? updatedProfile.bestChallengeSec : secsUsed
+      });
+      if (ch.duel && ch.duel.type === 'link' && ch.duel.duelId) {
+        const nick = updatedProfile ? updatedProfile.displayName : 'Khách';
+        const roomRes = await CLOUD.submitDuelEntry(ch.duel, {
+          playerKey: updatedProfile ? updatedProfile.id : `guest_${nick}`,
+          nickname: nick,
+          score: correctCount,
+          total,
+          pct,
+          elapsedSec: secsUsed,
+          finishedMs: Date.now()
+        });
+        if (roomRes.ok && Array.isArray(roomRes.entries)) {
+          ch.duel.roomEntries = roomRes.entries;
+        }
+      }
+    }
+    renderChallengeView();
+  }
+
+  function renderChallengeView() {
+    const container = $('challenge-container');
+    if (!container || !CHALLENGE || !TOPICS) return;
+    const ch = state.challenge;
+    const readyTopics = TOPICS.getReadyTopics();
+
+    if (ch.phase === 'setup') {
+      const activeDuel = ch.duel;
+      const selectedTopic = ch.topicId !== 'all' ? readyTopics.find(t => t.id === ch.topicId) : null;
+      const scopes = selectedTopic && typeof selectedTopic.getChallengeScopes === 'function'
+        ? selectedTopic.getChallengeScopes()
+        : [{ id: 'all', label: '🎲 Tổng hợp tất cả nội dung' }];
+
+      container.innerHTML = `
+        <div class="ch-setup-card" style="max-width:940px">
+          ${activeDuel ? `
+            <div class="duel-banner">
+              <div class="duel-banner-head">
+                <div>
+                  <div style="font-weight:800;color:#9a3412;font-size:1rem">⚔️ Sẵn sàng Thách Đấu: Đối thủ ${escapeHtml(activeDuel.targetName)}</div>
+                  <div style="font-size:0.84rem;color:#7c2d12;margin-top:3px">
+                    Mã đề đồng bộ: <strong>#${escapeHtml(activeDuel.seed)}</strong> • <strong>${ch.count} câu hỏi</strong>
+                    ${activeDuel.creatorScore !== null && activeDuel.creatorScore !== undefined ? ` • Thành tích đối thủ: <strong>${activeDuel.creatorScore}/${activeDuel.creatorTotal || ch.count}</strong> (${formatClock(activeDuel.creatorSec || 0)})` : ''}
+                  </div>
+                </div>
+                <button type="button" id="btn-ch-cancel-duel" class="small-btn">✕ Đổi chế độ thường</button>
+              </div>
+            </div>
+          ` : ''}
+          <div class="title-row" style="margin-bottom:8px">
+            <h2 style="margin:0">⏱️ Chế độ Thử thách — Kiểm tra & Thách đấu</h2>
+            <span class="badge purple">Không hiện đáp án trước khi nộp bài</span>
+          </div>
+          <p class="helper-text">Mỗi câu hỏi có giới hạn thời gian riêng (<strong>45–75 giây</strong>). Chọn thi theo <strong>từng chuyên đề</strong> hoặc <strong>đề tổng hợp Sinh học 12</strong>, hoàn thành để nhận XP và so tài Top 10!</p>
+
+          <div class="ch-setup-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <label class="export-field">
+              <span>Chuyên đề thi:</span>
+              <select id="ch-topic-sel" class="compact-select" ${activeDuel && activeDuel.type === 'link' ? 'disabled' : ''}>
+                <option value="all" ${ch.topicId === 'all' ? 'selected' : ''}>🎲 Tổng hợp các chuyên đề đã mở (${readyTopics.length})</option>
+                ${readyTopics.map(t => `<option value="${escapeHtml(t.id)}" ${ch.topicId === t.id ? 'selected' : ''}>${t.icon} ${escapeHtml(t.title)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="export-field">
+              <span>Phạm vi nội dung:</span>
+              <select id="ch-scope-sel" class="compact-select" ${activeDuel && activeDuel.type === 'link' ? 'disabled' : ''}>
+                ${scopes.map(s => `<option value="${escapeHtml(s.id)}" ${ch.scopeId === s.id ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="export-field">
+              <span>Số lượng câu hỏi:</span>
+              <select id="ch-count-sel" class="compact-select" ${activeDuel && activeDuel.type === 'link' ? 'disabled' : ''}>
+                <option value="5" ${ch.count === 5 ? 'selected' : ''}>5 câu (Nhanh ~4 phút)</option>
+                <option value="6" ${ch.count === 6 ? 'selected' : ''}>6 câu (Tiêu chuẩn ~5 phút)</option>
+                <option value="8" ${ch.count === 8 ? 'selected' : ''}>8 câu (Nâng cao ~7 phút)</option>
+                <option value="10" ${ch.count === 10 ? 'selected' : ''}>10 câu (Tổng ôn ~9 phút)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="section-box" style="margin-bottom:14px">
+            <strong>📋 Quy tắc Thử thách & Thách đấu:</strong>
+            <ul style="margin:6px 0 0;padding-left:20px;font-size:0.88rem;color:#334155">
+              <li>Khi chọn đáp án, hệ thống chỉ ghi nhận lựa chọn (chưa báo Đúng/Sai ngay).</li>
+              <li><strong>+12 XP</strong> mỗi câu đúng (+<strong>25 XP</strong> thưởng khi đạt ≥80% • +<strong>30 XP</strong> khi thắng kèo ⚔️ Thách đấu!).</li>
+              <li>Bấm <strong>⚔️ Tạo kèo gửi bạn</strong> để tạo link/QR cùng bộ câu hỏi giống hệt nhau và so tài với bạn bè.</li>
+            </ul>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" id="btn-ch-start" class="ctrl-btn export-primary">${activeDuel ? '⚔️ Bắt đầu trận Thách đấu ngay' : '🚀 Bắt đầu làm bài Thử thách'}</button>
+            <button type="button" id="btn-ch-create-duel" class="small-btn accent-outline">⚔️ Tạo kèo gửi bạn</button>
+            <button type="button" id="btn-ch-export-setup" class="small-btn primary-outline">🖨️ Tải đề (Word / PDF)</button>
+            <button type="button" id="btn-ch-back-practice" class="small-btn">📘 Quay lại Luyện tập</button>
+          </div>
+
+          <div id="ch-top10-wrap">
+            <div class="top10-panel" style="text-align:center;color:#475569">⏳ Đang tải Bảng xếp hạng Top 10...</div>
+          </div>
+        </div>
+      `;
+
+      $('ch-topic-sel').onchange = e => {
+        ch.topicId = e.target.value || 'all';
+        ch.scopeId = 'all';
+        renderChallengeView();
+      };
+      $('ch-scope-sel').onchange = e => { ch.scopeId = e.target.value || 'all'; };
+      $('ch-count-sel').onchange = e => { ch.count = Number(e.target.value) || 6; };
+
+      if ($('btn-ch-cancel-duel')) {
+        $('btn-ch-cancel-duel').onclick = () => {
+          ch.duel = null;
+          ch.seed = '';
+          renderChallengeView();
+        };
+      }
+      $('btn-ch-start').onclick = () => {
+        if (!ch.duel) ch.seed = CHALLENGE.makeDuelSeed();
+        startChallengeRun();
+      };
+      $('btn-ch-create-duel').onclick = () => {
+        const seed = CHALLENGE.makeDuelSeed();
+        const stu = STUDENT ? STUDENT.getActiveProfile() : null;
+        const duelMeta = {
+          duelId: seed,
+          seed,
+          topicId: ch.topicId || 'all',
+          count: ch.count || 6,
+          scopeId: ch.scopeId || 'all',
+          creatorName: stu && !stu.isGuest ? stu.displayName : 'Bạn cùng lớp'
+        };
+        if (CLOUD && CLOUD.isReady()) {
+          CLOUD.saveDuelRoom(duelMeta);
+        }
+        ch.seed = seed;
+        ch.duel = { type: 'link', ...duelMeta, targetName: 'Phòng bạn tạo' };
+        openShareModal(duelMeta);
+      };
+      if ($('btn-ch-export-setup') && EXPORT && EXPORT.openDirectSheet && window.APP_TEACHER_BANK) {
+        $('btn-ch-export-setup').onclick = () => {
+          const previewSeed = ch.seed || CHALLENGE.makeDuelSeed();
+          const qs = CHALLENGE.generateChallengeSet({ topicId: ch.topicId, scopeId: ch.scopeId, count: ch.count, seed: previewSeed });
+          EXPORT.openDirectSheet({
+            title: `ĐỀ THỬ THÁCH SINH HỌC 12 (MÃ #${previewSeed})`,
+            subtitle: `Chuyên đề: ${ch.topicId === 'all' ? 'Tổng hợp đa chuyên đề' : (TOPICS && TOPICS.get(ch.topicId) ? TOPICS.get(ch.topicId).title : ch.topicId)} • ${qs.length} câu`,
+            fileBaseName: `de-thu-thach-${previewSeed}`,
+            renderBody: isTeacherKey => {
+              let out = '';
+              qs.forEach((qItem, qi) => {
+                const vis = CHALLENGE.renderVisualHtml(qItem);
+                if (vis) out += `<div class="ws-svg-box">${vis}</div>`;
+                out += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml([qItem], { isTeacherKey }).replace('<strong>Câu 1', `<strong>Câu ${qi + 1}`);
+              });
+              return out;
+            }
+          });
+        };
+      }
+      $('btn-ch-back-practice').onclick = () => setAppMode('practice');
+
+      const top10Wrap = $('ch-top10-wrap');
+      fetchMergedTop10(state.top10Mode).then(data => {
+        if (document.body.contains(top10Wrap)) {
+          renderTop10PanelInto(top10Wrap, data, { compact: true });
+        }
+      });
+      return;
+    }
+
+    if (ch.phase === 'running') {
+      const q = ch.questions[ch.currentIndex];
+      const curAns = ch.answers[ch.currentIndex];
+      const pct = Math.max(0, Math.round((ch.timeLeft / (q.timeLimit || 45)) * 100));
+      const isLast = ch.currentIndex === ch.questions.length - 1;
+      const visualHtml = CHALLENGE.renderVisualHtml(q);
+
+      container.innerHTML = `
+        ${ch.duel ? `
+          <div class="duel-banner" style="margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong>⚔️ Đang thách đấu: ${escapeHtml(ch.duel.targetName)}</strong>
+              <span class="pill">Mã đề #${escapeHtml(ch.seed)}</span>
+            </div>
+          </div>
+        ` : ''}
+        <div class="ch-header-bar">
+          <div class="ch-header-top">
+            <div class="title-row">
+              <span class="badge purple">Câu ${ch.currentIndex + 1}/${ch.questions.length}</span>
+              <span class="pill">${escapeHtml(q.kindLabel)}</span>
+              ${q.topicTitle ? `<span class="badge blue">${escapeHtml(q.topicTitle)}</span>` : ''}
+            </div>
+            <div id="ch-timer-pill" class="ch-timer-pill ${ch.timeLeft <= 8 ? 'danger' : (ch.timeLeft <= 15 ? 'warning' : '')}">
+              ⏱️ ${formatClock(ch.timeLeft)}
+            </div>
+          </div>
+          <div class="ch-timer-track">
+            <div id="ch-timer-fill" class="ch-timer-fill ${ch.timeLeft <= 8 ? 'danger' : ''}" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        <div class="ch-stage-grid" ${visualHtml ? '' : 'style="grid-template-columns:1fr"'}>
+          ${visualHtml ? `<div class="ch-svg-card">${visualHtml}</div>` : ''}
+
+          <div class="ch-qa-card">
+            <div style="font-size:0.98rem;font-weight:700;margin-bottom:12px;line-height:1.5">${q.prompt}</div>
+            ${q.inputType === 'prob' || q.inputType === 'short_answer' ? `
+              <div class="practice-input-row" style="margin-bottom:12px">
+                <input type="text" id="ch-prob-input" class="practice-input ${String(curAns || '').trim() ? 'selected-pending' : ''}" value="${escapeHtml(curAns || '')}" placeholder="${escapeHtml(q.placeholder || 'Nhập phân số (VD: 1/4) hoặc % (VD: 25%)')}" autocomplete="off" />
+              </div>
+              <p class="helper-text">Đáp án của bạn được lưu tự động và sẽ chấm điểm khi nộp bài.</p>
+            ` : `
+              <div>
+                ${(q.options || []).map(opt => `
+                  <button type="button" class="ch-option-btn ${String(curAns) === String(opt.value) ? 'selected-pending' : ''}" data-ch-opt="${escapeHtml(opt.value)}">
+                    ${escapeHtml(opt.label)}
+                  </button>
+                `).join('')}
+              </div>
+            `}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+              <button type="button" id="btn-ch-quit" class="small-btn danger-outline">✕ Hủy bài</button>
+              <button type="button" id="btn-ch-next" class="ctrl-btn export-primary">
+                ${isLast ? '🏁 Nộp bài & Xem đáp án' : 'Câu tiếp theo →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (q.inputType === 'prob' || q.inputType === 'short_answer') {
+        const inp = $('ch-prob-input');
+        inp.addEventListener('input', () => {
+          ch.answers[ch.currentIndex] = inp.value;
+          inp.classList.toggle('selected-pending', Boolean(inp.value.trim()));
+        });
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); advanceChallengeQuestion(); }
+        });
+        setTimeout(() => inp.focus(), 40);
+      } else {
+        container.querySelectorAll('[data-ch-opt]').forEach(btn => {
+          btn.onclick = () => {
+            ch.answers[ch.currentIndex] = btn.dataset.chOpt;
+            container.querySelectorAll('[data-ch-opt]').forEach(b => b.classList.toggle('selected-pending', b === btn));
+          };
+        });
+      }
+
+      $('btn-ch-next').onclick = advanceChallengeQuestion;
+      $('btn-ch-quit').onclick = () => {
+        stopChallengeTimer();
+        ch.phase = 'setup';
+        renderChallengeView();
+      };
+      return;
+    }
+
+    // Finished phase
+    const correctCount = ch.results.filter(r => r.isCorrect).length;
+    const total = ch.results.length || 1;
+    const pct = Math.round((correctCount / total) * 100);
+    const secsUsed = ch.secsUsed || Math.max(1, Math.round((ch.finishedAt - ch.startedAt) / 1000));
+    const stuActive = STUDENT ? STUDENT.getActiveProfile() : null;
+    const myNick = stuActive && !stuActive.isGuest ? stuActive.displayName : 'Bạn';
+    const hasOppScore = Boolean(ch.duel && typeof ch.duel.creatorScore === 'number');
+    const oppTotal = ch.duel ? (ch.duel.creatorTotal || total) : total;
+    const roomEntries = (ch.duel && Array.isArray(ch.duel.roomEntries)) ? ch.duel.roomEntries : [];
+
+    container.innerHTML = `
+      <div class="ch-setup-card" style="max-width:940px">
+        <div class="student-rank-hero" style="margin-bottom:16px">
+          <div class="student-hero-top">
+            <div>
+              <div style="font-size:1.25rem;font-weight:800">🏁 Kết quả Thử thách: ${correctCount}/${total} câu đúng (${pct}%)</div>
+              <div style="font-size:0.88rem;color:#bae6fd;margin-top:4px">Thời gian làm bài: ${formatClock(secsUsed)} • Thưởng: <strong>+${ch.xpEarned} XP</strong></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" id="btn-ch-export-finish" class="ctrl-btn primary-outline" style="background:#fff;color:#0369a1">🖨️ Tải đề này (Word/PDF)</button>
+              <button type="button" id="btn-ch-share-duel" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⚔️ Thách bạn thi lại đề này</button>
+              <button type="button" id="btn-ch-retry" class="ctrl-btn export-primary">🔄 Thử thách mới</button>
+              <button type="button" id="btn-ch-to-practice" class="ctrl-btn" style="background:rgba(255,255,255,0.2)">📘 Về Luyện tập</button>
+            </div>
+          </div>
+        </div>
+
+        ${ch.duelOutcome ? `
+          <div class="duel-banner">
+            <div style="font-weight:800;font-size:1rem;color:#9a3412">${escapeHtml(ch.duelOutcome.label)}</div>
+            <div class="duel-vs-grid">
+              <div class="duel-side-card ${ch.duelOutcome.won ? 'winner' : ''}">
+                <div style="font-size:0.8rem;color:#475569">Người chơi hiện tại</div>
+                <div style="font-weight:800;font-size:1rem;margin:2px 0">${escapeHtml(myNick)}</div>
+                <div style="font-weight:800;color:#1d4ed8;font-size:1.1rem">${correctCount}/${total} (${pct}%)</div>
+                <div style="font-size:0.8rem;color:#475569">⏱️ ${formatClock(secsUsed)}</div>
+              </div>
+              <div class="duel-vs-badge">VS</div>
+              <div class="duel-side-card ${!ch.duelOutcome.won && !ch.duelOutcome.tied ? 'winner' : ''}">
+                <div style="font-size:0.8rem;color:#475569">Đối thủ thách đấu</div>
+                <div style="font-weight:800;font-size:1rem;margin:2px 0">${escapeHtml(ch.duel.targetName)}</div>
+                <div style="font-weight:800;color:#dc2626;font-size:1.1rem">${hasOppScore ? `${ch.duel.creatorScore}/${oppTotal} (${Math.round((ch.duel.creatorScore / oppTotal) * 100)}%)` : `Mốc ${ch.duelOutcome.targetPct}%`}</div>
+                <div style="font-size:0.8rem;color:#475569">${ch.duel.creatorSec ? `⏱️ ${formatClock(ch.duel.creatorSec)}` : `🏆 ${ch.duel.targetXp || 0} XP`}</div>
+              </div>
+            </div>
+            ${roomEntries.length > 1 ? `
+              <div class="section-box" style="margin-top:8px;background:#fff">
+                <strong style="font-size:0.86rem">📊 Bảng xếp hạng Phòng Thách đấu #${escapeHtml(ch.duel.seed)}:</strong>
+                <div style="margin-top:6px;display:grid;gap:4px">
+                  ${roomEntries.slice(0, 6).map((e, idx) => `
+                    <div style="display:flex;justify-content:space-between;font-size:0.84rem;padding:4px 8px;background:#f8fafc;border-radius:6px">
+                      <span><strong>#${idx + 1} ${escapeHtml(e.nickname)}</strong></span>
+                      <span>${e.score}/${e.total} (${e.pct}%) • ⏱️ ${formatClock(e.elapsedSec)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <h3 style="margin:0 0 12px">🔑 Đáp án đúng & Giải thích chi tiết từng câu</h3>
+        ${ch.results.map((r, idx) => `
+          <div class="ch-review-item ${r.isCorrect ? 'ok' : 'bad'}">
+            <div class="section-title-row" style="margin-bottom:6px">
+              <strong>Câu ${idx + 1}: ${escapeHtml(r.q.kindLabel)} (${escapeHtml(r.q.caseName || r.q.topicTitle || '')})</strong>
+              <span class="badge ${r.isCorrect ? 'green' : 'amber'}">${r.isCorrect ? '✅ Chính xác' : (r.timedOutOrEmpty ? '⌛ Chưa trả lời / Hết giờ' : '❌ Chưa đúng')}</span>
+            </div>
+            <div style="font-size:0.9rem;margin-bottom:6px">${r.q.prompt}</div>
+            <div style="font-size:0.86rem;margin-bottom:4px">
+              • Bạn chọn: <strong>${escapeHtml(r.userDisplay)}</strong> &nbsp;|&nbsp; Đáp án đúng: <strong style="color:#15803d">${escapeHtml(r.q.correctLabel)}</strong>
+            </div>
+            <div style="font-size:0.85rem;color:#334155"><strong>💡 Giải thích:</strong> ${r.q.explain}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    $('btn-ch-share-duel').onclick = () => {
+      const seed = ch.seed || CHALLENGE.makeDuelSeed();
+      const duelMeta = {
+        duelId: seed,
+        seed,
+        topicId: ch.topicId || 'all',
+        count: total,
+        scopeId: ch.scopeId || 'all',
+        creatorName: myNick,
+        creatorScore: correctCount,
+        creatorTotal: total,
+        creatorSec: secsUsed
+      };
+      if (CLOUD && CLOUD.isReady()) {
+        CLOUD.saveDuelRoom(duelMeta, {
+          playerKey: stuActive ? stuActive.id : `guest_${myNick}`,
+          nickname: myNick,
+          score: correctCount,
+          total,
+          pct,
+          elapsedSec: secsUsed,
+          finishedMs: Date.now()
+        });
+      }
+      openShareModal(duelMeta);
+    };
+    if ($('btn-ch-export-finish') && EXPORT && EXPORT.openDirectSheet && window.APP_TEACHER_BANK) {
+      $('btn-ch-export-finish').onclick = () => {
+        const qs = ch.results.map(r => r.q);
+        EXPORT.openDirectSheet({
+          title: `ĐỀ THỬ THÁCH SINH HỌC 12 (MÃ #${ch.seed || 'CHALLENGE'})`,
+          subtitle: `${qs.length} câu hỏi chuẩn bị in / ôn tập`,
+          fileBaseName: `de-thu-thach-${ch.seed || 'on-tap'}`,
+          renderBody: isTeacherKey => {
+            let out = '';
+            qs.forEach((qItem, qi) => {
+              const vis = CHALLENGE.renderVisualHtml(qItem);
+              if (vis) out += `<div class="ws-svg-box">${vis}</div>`;
+              out += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml([qItem], { isTeacherKey }).replace('<strong>Câu 1', `<strong>Câu ${qi + 1}`);
+            });
+            return out;
+          }
+        });
+      };
+    }
+    $('btn-ch-retry').onclick = () => {
+      ch.phase = 'setup';
+      ch.duel = null;
+      ch.seed = '';
+      renderChallengeView();
+    };
+    $('btn-ch-to-practice').onclick = () => {
+      ch.phase = 'setup';
+      ch.duel = null;
+      ch.seed = '';
+      setAppMode('practice');
+    };
+  }
+
+  /* ================= SHARE & QR MODAL ================= */
+  function getShareUrl() {
+    if (window.location.protocol === 'https:' && !/localhost|127\.0\.0\.1/i.test(window.location.hostname)) {
+      return window.location.origin + window.location.pathname;
+    }
+    return 'https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/';
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function openShareModal(duelMeta) {
+    const isCustomShare = Boolean(duelMeta && duelMeta.customUrl);
+    const isDuelShare = !isCustomShare && Boolean(duelMeta && (duelMeta.duelId || duelMeta.seed));
+    const modal = $('share-modal');
+    const titleEl = $('share-modal-title');
+    const body = $('share-modal-body');
+    const closeBtn = $('btn-close-share');
+    if (!modal || !body) return;
+
+    const closeModal = () => modal.classList.add('hidden');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+    const baseUrl = getShareUrl();
+    const stu = STUDENT ? STUDENT.getActiveProfile() : null;
+    const myName = stu && !stu.isGuest ? stu.displayName : 'Bạn cùng lớp';
+    const shouldTagGv = state.userRole === 'teacher' && CLOUD && CLOUD.appendTeacherParam;
+
+    let url = baseUrl;
+    let inviteText = '';
+    if (isCustomShare) {
+      if (titleEl) titleEl.textContent = duelMeta.customTitle || '📤 Chia sẻ Bộ đề Ôn tập';
+      url = shouldTagGv ? CLOUD.appendTeacherParam(duelMeta.customUrl) : duelMeta.customUrl;
+      inviteText = duelMeta.customInviteText || `📝 Mời các em làm bộ đề ôn tập Sinh học 12 tại: ${url}`;
+    } else if (isDuelShare) {
+      if (titleEl) titleEl.textContent = '⚔️ Gửi Kèo Thách Đấu Sinhhocthuvi-KNTT';
+      const tState = (state.userRole === 'teacher' && CLOUD && CLOUD.getCachedTeacherState) ? CLOUD.getCachedTeacherState() : null;
+      const normalizedDuel = {
+        duelId: duelMeta.duelId || duelMeta.seed,
+        seed: duelMeta.seed || duelMeta.duelId,
+        topicId: duelMeta.topicId || 'all',
+        count: duelMeta.count || 6,
+        scopeId: duelMeta.scopeId || 'all',
+        teacherCode: (tState && tState.teacherCode) || '',
+        creatorName: duelMeta.creatorName || myName,
+        creatorScore: typeof duelMeta.creatorScore === 'number' ? duelMeta.creatorScore : undefined,
+        creatorTotal: typeof duelMeta.creatorTotal === 'number' ? duelMeta.creatorTotal : undefined,
+        creatorSec: typeof duelMeta.creatorSec === 'number' ? duelMeta.creatorSec : undefined
+      };
+      url = CLOUD && CLOUD.encodeDuelUrl ? CLOUD.encodeDuelUrl(baseUrl, normalizedDuel) : baseUrl;
+      const scorePart = typeof normalizedDuel.creatorScore === 'number'
+        ? `Mình vừa đạt ${normalizedDuel.creatorScore}/${normalizedDuel.creatorTotal || normalizedDuel.count} câu (${formatClock(normalizedDuel.creatorSec || 0)}) ở đề #${normalizedDuel.seed}! `
+        : `Mình tạo kèo ${normalizedDuel.count} câu hỏi Sinh học 12 (mã #${normalizedDuel.seed})! `;
+      inviteText = `⚔️ THÁCH ĐẤU SINH HỌC 12 từ ${normalizedDuel.creatorName}: ${scorePart}Bấm vào link để làm CÙNG ĐỀ và so tài ngay: ${url}`;
+    } else {
+      if (titleEl) titleEl.textContent = state.userRole === 'teacher' ? '👩‍🏫 Chia sẻ Link Giảng dạy Riêng (Kèm mã GV)' : '📤 Chia sẻ Sinhhocthuvi-KNTT';
+      url = shouldTagGv ? CLOUD.appendTeacherParam(baseUrl) : baseUrl;
+      const hasXp = Boolean(stu && stu.xp > 0);
+      inviteText = state.userRole === 'teacher'
+        ? `📚 Thầy/cô gửi các em link luyện tập Sinh học 12 — KNTT (hệ thống tự ghi nhận kết quả về lớp): ${url}`
+        : (hasXp
+          ? `🧬 Mình đang đạt ${stu.rank.icon} Lv.${stu.rank.level} (${stu.rank.title} • ${stu.xp} XP) trên Sinhhocthuvi-KNTT! Cùng vào luyện tập Sinh học 12 ngay tại: ${url}`
+          : `🧬 Mời bạn cùng luyện tập mô hình tương tác Sinh học 12 (Kết nối tri thức với cuộc sống) tại Sinhhocthuvi-KNTT: ${url}`);
+    }
+
+    const isLocalHost = window.location.protocol === 'file:' || /localhost|127\.0\.0\.1/i.test(window.location.hostname);
+    let localPreviewUrl = '';
+    if (isLocalHost && url.startsWith(baseUrl)) {
+      const currentOriginBase = window.location.protocol === 'file:'
+        ? window.location.href.split('?')[0]
+        : (window.location.origin + window.location.pathname);
+      localPreviewUrl = currentOriginBase + url.slice(baseUrl.length);
+    }
+
+    const qrSvg = window.APP_QR ? window.APP_QR.toSvg(url, 144) : '';
+    const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+    const mailUrl = `mailto:?subject=${encodeURIComponent(isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT — Sinh học 12 Tương tác')}&body=${encodeURIComponent(inviteText)}`;
+
+    const showTeacherPinTip = state.userRole === 'teacher' && !(CLOUD && CLOUD.isSuperAdmin()) && ANALYTICS && !ANALYTICS.hasTeacherLocalPin();
+
+    body.innerHTML = `
+      ${localPreviewUrl ? `
+        <div class="feedback-box info" style="margin-top:0;margin-bottom:10px">
+          <div><strong>🧪 Đang chạy thử trên máy cục bộ:</strong> Đường dẫn bên dưới trỏ tới địa chỉ xuất bản <code>thanhthanh1990d.github.io/sinhhocthuvi-kntt/</code> (chỉ hoạt động sau khi thầy/cô đẩy code lên GitHub Pages hoặc Netlify). Để kiểm tra ngay tại máy này:</div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <a href="${escapeHtml(localPreviewUrl)}" target="_blank" rel="noopener noreferrer" class="small-btn primary-outline">🚀 Mở thử ngay trên localhost</a>
+            <button type="button" id="btn-share-copy-local" class="small-btn accent-outline">📋 Copy link localhost</button>
+          </div>
+        </div>
+      ` : ''}
+      ${showTeacherPinTip ? `
+        <div class="feedback-box info" style="margin-top:0;margin-bottom:10px">
+          <div><strong>💡 Gợi ý bảo mật lớp học:</strong> Thầy/cô chưa đặt <strong>Mã PIN riêng cho máy này</strong>. Khi chia sẻ link hoặc chiếu trên lớp, thầy/cô nên đặt một PIN riêng để khóa nút <em>Chế độ Giáo viên</em> (tránh học sinh tự mở xem đáp án).</div>
+          <button type="button" id="btn-share-setup-local-pin" class="small-btn primary-outline" style="margin-top:8px">🔑 Đặt PIN riêng cho máy này</button>
+        </div>
+      ` : ''}
+      ${isDuelShare ? `
+        <div class="duel-banner" style="margin-bottom:10px">
+          <strong>⚔️ Mã đề đối kháng: #${escapeHtml(duelMeta.seed)}</strong>
+          <div style="font-size:0.82rem;color:#7c2d12;margin-top:3px">
+            Bạn bè mở link hoặc quét QR này sẽ làm <strong>chính xác bộ ${duelMeta.count || 6} câu hỏi giống hệt bạn</strong> để so điểm và thời gian!
+          </div>
+        </div>
+      ` : '<p class="helper-text" style="margin-top:0;margin-bottom:8px">Gửi nhanh đường dẫn hoặc mã QR để bạn bè, học sinh cùng mở luyện tập:</p>'}
+
+      <button type="button" id="btn-share-native" class="ctrl-btn export-primary" style="width:100%;justify-content:center;margin-bottom:10px">
+        📲 Chia sẻ nhanh qua Zalo / Messenger / Thiết bị...
+      </button>
+
+      <div class="section-box" style="margin-bottom:10px">
+        <strong style="display:block;margin-bottom:6px">${isDuelShare ? '🔗 Link phòng Thách đấu:' : '🔗 Đường dẫn trang web:'}</strong>
+        <div class="practice-input-row">
+          <input id="share-url-input" type="text" class="practice-input" value="${escapeHtml(url)}" readonly />
+          <button type="button" id="btn-share-copy-url" class="small-btn primary-outline">📋 Sao chép link</button>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="btn-share-copy-invite" class="small-btn accent-outline">💬 Sao chép lời mời${isDuelShare ? ' thách đấu' : (stu && stu.xp > 0 ? ' kèm thành tích' : '')}</button>
+          <a href="${fbShareUrl}" target="_blank" rel="noopener noreferrer" id="btn-share-fb" class="small-btn share-link-btn">📘 Facebook</a>
+          <a href="${mailUrl}" id="btn-share-email" class="small-btn share-link-btn">📧 Email</a>
+        </div>
+        <div id="share-feedback" class="feedback-box success hidden" style="margin-top:8px"></div>
+      </div>
+
+      ${qrSvg ? `
+        <div class="share-qr-card">
+          <div id="share-qr-svg-wrap" class="share-qr-svg-wrap">${qrSvg}</div>
+          <div>
+            <strong>📱 Quét mã QR bằng Camera</strong>
+            <p class="helper-text" style="margin:4px 0 0">${isDuelShare ? 'Bạn bè ngồi cạnh chỉ cần giơ camera quét mã QR là vào ngay đúng kèo thách đấu này!' : 'Đưa điện thoại quét trực tiếp mã QR này để mở ngay không cần gõ địa chỉ web.'}</p>
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    const showShareFeedback = msg => {
+      const fb = $('share-feedback');
+      if (!fb) return;
+      fb.textContent = msg;
+      fb.classList.remove('hidden');
+    };
+
+    if ($('btn-share-setup-local-pin')) {
+      $('btn-share-setup-local-pin').onclick = () => {
+        closeModal();
+        openTeacherLocalPinSetupModal();
+      };
+    }
+    if ($('btn-share-copy-local') && localPreviewUrl) {
+      $('btn-share-copy-local').onclick = async () => {
+        const ok = await copyTextToClipboard(localPreviewUrl);
+        showShareFeedback(ok ? `✅ Đã sao chép link chạy thử: ${localPreviewUrl}` : `Hãy copy thủ công: ${localPreviewUrl}`);
+      };
+    }
+
+    $('btn-share-native').onclick = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT — Sinh học 12',
+            text: inviteText,
+            url
+          });
+          if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_web_share' : 'web_share_api');
+          showShareFeedback('✅ Đã mở bảng chia sẻ hệ thống!');
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      const ok = await copyTextToClipboard(inviteText);
+      if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_clipboard' : 'clipboard_fallback');
+      showShareFeedback(ok
+        ? '✅ Trình duyệt chưa hỗ trợ chia sẻ trực tiếp — đã sao chép sẵn lời mời & link để bạn dán vào Zalo/Messenger!'
+        : '⚠️ Vui lòng nhấn giữ ô link phía trên để sao chép.');
+    };
+
+    $('btn-share-copy-url').onclick = async () => {
+      const inp = $('share-url-input');
+      if (inp) inp.select();
+      const ok = await copyTextToClipboard(url);
+      if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_copy_url' : 'copy_url');
+      showShareFeedback(ok ? '✅ Đã sao chép đường dẫn!' : '⚠️ Vui lòng sao chép thủ công từ ô phía trên.');
+    };
+
+    $('btn-share-copy-invite').onclick = async () => {
+      const ok = await copyTextToClipboard(inviteText);
+      if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_copy_invite' : 'copy_invite');
+      showShareFeedback(ok ? '✅ Đã sao chép lời mời kèm link — bạn chỉ cần dán gửi bạn bè!' : '⚠️ Không thể tự sao chép.');
+    };
+
+    $('btn-share-fb').onclick = () => ANALYTICS && ANALYTICS.trackShare('facebook');
+    $('btn-share-email').onclick = () => ANALYTICS && ANALYTICS.trackShare('email');
+
+    modal.classList.remove('hidden');
+  }
+
+  /* ================= 3-TIER GATE (STUDENT / TEACHER / SUPER ADMIN) ================= */
+  async function ensureTeacherGate(onVerified) {
+    if (CLOUD) {
+      if (!CLOUD.isReady()) {
+        await CLOUD.init(ANALYTICS.getAdminConfig().firebaseConfigJson);
+      }
+      const user = CLOUD.isReady() ? CLOUD.getCurrentUser() : null;
+      const teacherRec = user ? await CLOUD.getTeacherAccountRecord(user, true) : null;
+      const tState = CLOUD.evaluateTeacherAccountState(teacherRec, user);
+      if (!user || !tState.exists || !tState.canUseTeacherTools) {
+        openTeacherAuthModal(() => ensureTeacherGate(onVerified));
+        return;
+      }
+    }
+    // Giáo viên thường: chỉ kiểm tra PIN cục bộ nếu chính thầy/cô đó đã đặt trên máy
+    if (CLOUD && !CLOUD.isSuperAdmin() && ANALYTICS && ANALYTICS.hasTeacherLocalPin() && !ANALYTICS.isTeacherLocalPinAuthorized()) {
+      openPinModal('teacher_local', onVerified);
+      return;
+    }
+    if (typeof onVerified === 'function') onVerified();
+  }
+
+  async function ensureAdminGate(onVerified) {
+    if (CLOUD) {
+      if (!CLOUD.isReady()) {
+        await CLOUD.init(ANALYTICS.getAdminConfig().firebaseConfigJson);
+      }
+      if (!CLOUD.isSuperAdmin()) {
+        openTeacherAuthModal(() => ensureAdminGate(onVerified), {
+          requireAdminEmail: true
+        });
+        return;
+      }
+    }
+    if (ANALYTICS && !ANALYTICS.isAdminAuthorized()) {
+      openPinModal('admin', onVerified);
+      return;
+    }
+    if (typeof onVerified === 'function') onVerified();
+  }
+
+  function openTeacherAuthModal(onComplete, opts = {}) {
+    const modal = $('teacher-auth-modal');
+    const body = $('teacher-auth-body');
+    const closeBtn = $('btn-close-teacher-auth');
+    if (!modal || !body) return;
+
+    const requireAdminEmail = Boolean(opts.requireAdminEmail);
+    const closeModal = () => modal.classList.add('hidden');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+    let authTab = 'google'; // 'google' | 'email_login' | 'register'
+
+    const renderBody = async () => {
+      const cloudReady = Boolean(CLOUD && CLOUD.isReady());
+      const curUser = cloudReady ? CLOUD.getCurrentUser() : null;
+
+      if (!cloudReady) {
+        body.innerHTML = `
+          <div class="feedback-box error" style="margin-bottom:12px">
+            ⚠️ Chức năng dành cho Giáo viên yêu cầu kết nối Internet để xác thực Tài khoản Google / Email qua Firebase.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-ta-retry" class="ctrl-btn export-primary">🔄 Thử kết nối lại</button>
+            <button type="button" id="btn-ta-cancel" class="small-btn">Hủy</button>
+          </div>
+        `;
+        $('btn-ta-retry').onclick = async () => {
+          if (CLOUD) await CLOUD.init(ANALYTICS.getAdminConfig().firebaseConfigJson);
+          renderBody();
+        };
+        $('btn-ta-cancel').onclick = closeModal;
+        return;
+      }
+
+      if (curUser && requireAdminEmail && !CLOUD.isSuperAdmin()) {
+        body.innerHTML = `
+          <div class="feedback-box error" style="margin-bottom:12px">
+            🔒 Bạn đang đăng nhập bằng tài khoản <strong>${escapeHtml(curUser.email || '')}</strong> (Chế độ Giáo viên).<br/>
+            Tính năng <strong>Quản trị cốt lõi & Kho Nguồn Chung</strong> chỉ dành riêng cho tài khoản chủ sở hữu <code>${escapeHtml(CLOUD.SUPER_ADMIN_EMAIL)}</code>.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-ta-switch-admin" class="ctrl-btn export-primary">🌐 Đăng nhập bằng ${escapeHtml(CLOUD.SUPER_ADMIN_EMAIL)}</button>
+            <button type="button" id="btn-ta-cancel" class="small-btn">Đóng</button>
+          </div>
+        `;
+        $('btn-ta-switch-admin').onclick = async () => {
+          await CLOUD.signOut();
+          renderBody();
+        };
+        $('btn-ta-cancel').onclick = closeModal;
+        return;
+      }
+
+      if (curUser) {
+        const rec = await CLOUD.getTeacherAccountRecord(curUser, true);
+        const tState = CLOUD.evaluateTeacherAccountState(rec, curUser);
+        const adminContact = (CLOUD.getCachedPlatformSettings && CLOUD.getCachedPlatformSettings().renewalContact)
+          || (ANALYTICS.getAdminConfig().renewalContact)
+          || CLOUD.SUPER_ADMIN_EMAIL;
+
+        if (tState.exists && !tState.canUseTeacherTools) {
+          const isPerm = tState.isPermanentlyLocked;
+          const isGrace = tState.inLockGrace;
+          const isExp = tState.isExpired;
+          const alreadyAppealed = rec && rec.appealStatus === 'submitted';
+
+          body.innerHTML = `
+            <div class="feedback-box error" style="margin-bottom:12px">
+              <strong style="font-size:1rem">${escapeHtml(tState.statusLabel)}</strong>
+              <div style="margin-top:6px;font-size:0.86rem">
+                ${isPerm
+                  ? '⛔ Tài khoản này đã bị <strong>khóa vĩnh viễn</strong> do quá thời hạn 7 ngày đối soát hoặc không đáp ứng điều kiện Giáo viên.'
+                  : (isGrace
+                    ? `🔒 Tài khoản đang bị Quản trị viên tạm khóa để xác minh. Thầy/cô còn <strong>${tState.lockGraceDaysLeft} ngày</strong> (trước khi tự động khóa vĩnh viễn) để gửi thông tin chứng minh là Giáo viên.${rec && rec.lockReason ? `<br/><em>Lý do: ${escapeHtml(rec.lockReason)}</em>` : ''}`
+                    : '⏰ Tài khoản Giáo viên đã <strong>hết thời hạn sử dụng (365 ngày)</strong>. Vui lòng gửi yêu cầu gia hạn hoặc liên hệ Quản trị viên.')}
+              </div>
+            </div>
+
+            ${isGrace ? `
+              <div class="section-box" style="margin-bottom:10px">
+                <strong style="display:block;margin-bottom:6px">📨 Phản hồi chứng minh Giáo viên (trong thời hạn 7 ngày):</strong>
+                ${alreadyAppealed ? `<div class="feedback-box info" style="margin-bottom:8px">✅ Đã gửi phản hồi lúc ${new Date(rec.appealSentAtMs || Date.now()).toLocaleString('vi-VN')}: <em>"${escapeHtml(rec.appealMessage)}"</em>. Có thể cập nhật lại bên dưới nếu cần bổ sung.</div>` : ''}
+                <textarea id="ta-appeal-msg" rows="3" class="practice-input" style="width:100%;resize:vertical" placeholder="Nhập thông tin chứng minh (VD: Tên trường THPT, Tổ chuyên môn, SĐT/Zalo công tác, đường dẫn hồ sơ giáo viên...)">${escapeHtml((rec && rec.appealMessage) || '')}</textarea>
+                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" id="btn-ta-send-appeal" class="ctrl-btn export-primary">📨 Gửi phản hồi xác minh cho Admin</button>
+                </div>
+                <div id="ta-appeal-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+              </div>
+            ` : ''}
+
+            ${isExp ? `
+              <div class="section-box" style="margin-bottom:10px">
+                <button type="button" id="btn-ta-req-renew" class="ctrl-btn export-primary" style="width:100%;justify-content:center" ${rec && rec.renewalRequested ? 'disabled' : ''}>
+                  ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn (+1 năm) lên Admin'}
+                </button>
+                <div id="ta-renew-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+              </div>
+            ` : ''}
+
+            <div class="feedback-box info" style="margin-bottom:12px">
+              <strong>📞 Liên hệ Admin hỗ trợ / gia hạn:</strong> ${escapeHtml(adminContact)}
+            </div>
+
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <button type="button" id="btn-ta-signout" class="small-btn">🔄 Đăng xuất / Đổi tài khoản khác</button>
+              <button type="button" id="btn-ta-cancel-lock" class="small-btn">Đóng</button>
+            </div>
+          `;
+
+          if ($('btn-ta-send-appeal')) {
+            $('btn-ta-send-appeal').onclick = async () => {
+              const res = await CLOUD.submitTeacherLockAppeal($('ta-appeal-msg').value);
+              const fb = $('ta-appeal-fb');
+              fb.classList.remove('hidden');
+              if (res.ok) {
+                fb.className = 'feedback-box success';
+                fb.textContent = '✅ Đã gửi phản hồi xác minh lên Admin! Vui lòng chờ Admin kiểm tra và thu hồi lệnh khóa.';
+              } else {
+                fb.className = 'feedback-box error';
+                fb.textContent = `❌ ${res.error}`;
+              }
+            };
+          }
+          if ($('btn-ta-req-renew')) {
+            $('btn-ta-req-renew').onclick = async () => {
+              const res = await CLOUD.requestTeacherRenewal('Xin gia hạn tài khoản đã hết hạn 365 ngày');
+              const fb = $('ta-renew-fb');
+              fb.classList.remove('hidden');
+              if (res.ok) {
+                fb.className = 'feedback-box success';
+                fb.textContent = '✅ Đã gửi yêu cầu gia hạn lên Admin!';
+                $('btn-ta-req-renew').disabled = true;
+              } else {
+                fb.className = 'feedback-box error';
+                fb.textContent = `❌ ${res.error}`;
+              }
+            };
+          }
+          $('btn-ta-signout').onclick = async () => {
+            await CLOUD.signOut();
+            renderBody();
+          };
+          $('btn-ta-cancel-lock').onclick = closeModal;
+          return;
+        }
+
+        body.innerHTML = `
+          <div class="feedback-box success" style="margin-bottom:10px">
+            ✅ Đã xác thực tài khoản: <strong>${escapeHtml(curUser.displayName || curUser.email)}</strong> (${escapeHtml(curUser.email || '')})
+          </div>
+          <p class="helper-text" style="margin-top:0">Vui lòng khai báo thông tin giáo viên lần đầu để hoàn tất quyền truy cập:</p>
+          <div class="admin-form-grid" style="margin-bottom:10px">
+            <label class="export-field">
+              <span>Họ và tên Giáo viên (*):</span>
+              <input type="text" id="ta-prof-name" value="${escapeHtml(curUser.displayName || '')}" placeholder="VD: Cô Lý Thanh Thanh" />
+            </label>
+            <label class="export-field">
+              <span>Trường / Đơn vị công tác (*):</span>
+              <input type="text" id="ta-prof-school" placeholder="VD: Trường THPT..." />
+            </label>
+            <label class="export-field">
+              <span>Tỉnh / Thành phố (*):</span>
+              <input type="text" id="ta-prof-province" placeholder="VD: TP. Hồ Chí Minh / Hà Nội..." />
+            </label>
+            <label class="export-field">
+              <span>Bộ môn / Khối giảng dạy:</span>
+              <input type="text" id="ta-prof-subject" value="Sinh học 12 — KNTT" />
+            </label>
+            <label class="export-field">
+              <span>Số điện thoại / Zalo (tuỳ chọn):</span>
+              <input type="text" id="ta-prof-phone" placeholder="Không bắt buộc" />
+            </label>
+          </div>
+          <div id="ta-prof-err" class="feedback-box error hidden" style="margin-bottom:8px"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-ta-signout" class="small-btn">Đổi tài khoản khác</button>
+            <button type="button" id="btn-ta-save-prof" class="ctrl-btn export-primary">💾 Hoàn tất & Vào chế độ Giáo viên</button>
+          </div>
+        `;
+
+        $('btn-ta-signout').onclick = async () => {
+          await CLOUD.signOut();
+          renderBody();
+        };
+        $('btn-ta-save-prof').onclick = async () => {
+          const res = await CLOUD.saveTeacherProfile({
+            fullName: $('ta-prof-name').value,
+            school: $('ta-prof-school').value,
+            province: $('ta-prof-province').value,
+            subject: $('ta-prof-subject').value,
+            phone: $('ta-prof-phone').value
+          });
+          if (!res.ok) {
+            const err = $('ta-prof-err');
+            err.textContent = `❌ ${res.error}`;
+            err.classList.remove('hidden');
+            return;
+          }
+          const cfg = ANALYTICS.getAdminConfig();
+          if (!cfg.teacherName) {
+            await ANALYTICS.updateAdminConfig({
+              teacherName: res.profile.fullName,
+              schoolName: res.profile.school
+            });
+            renderFooter();
+          }
+          closeModal();
+          if (typeof onComplete === 'function') onComplete();
+        };
+        return;
+      }
+
+      body.innerHTML = `
+        <p class="helper-text" style="margin-top:0">
+          ${requireAdminEmail
+            ? `Vui lòng đăng nhập đúng Google Admin <strong>${escapeHtml(CLOUD.SUPER_ADMIN_EMAIL)}</strong> để mở khóa Quản trị cốt lõi.`
+            : 'Chức năng Giáo viên yêu cầu <strong>đăng nhập Google</strong> hoặc <strong>Email giáo viên</strong> (không cần mã PIN của Admin).'}
+        </p>
+        <div class="admin-subtabs" style="margin-bottom:12px">
+          <button type="button" class="admin-tab ${authTab === 'google' ? 'active' : ''}" data-tatab="google">🌐 Đăng nhập Google</button>
+          ${requireAdminEmail ? '' : `
+            <button type="button" class="admin-tab ${authTab === 'email_login' ? 'active' : ''}" data-tatab="email_login">🔑 Đăng nhập Email</button>
+            <button type="button" class="admin-tab ${authTab === 'register' ? 'active' : ''}" data-tatab="register">📝 Đăng ký mới</button>
+          `}
+        </div>
+
+        ${authTab === 'google' ? `
+          <div class="section-box">
+            <button type="button" id="btn-ta-google" class="ctrl-btn export-primary" style="width:100%;justify-content:center;min-height:46px">
+              🌐 Đăng nhập bằng Tài khoản Google
+            </button>
+            <p class="helper-text" style="margin:8px 0 0">${requireAdminEmail ? 'Chọn đúng tài khoản Google quản trị viên để tiếp tục.' : 'Nếu trường chặn đăng nhập Google hoặc chưa có tài khoản, thầy/cô có thể dùng tab <strong>🔑 Đăng nhập Email</strong> hoặc <strong>📝 Đăng ký mới</strong>.'}</p>
+          </div>
+        ` : (authTab === 'email_login' ? `
+          <div class="section-box">
+            <div class="admin-form-grid" style="margin-bottom:10px">
+              <label class="export-field"><span>Email đã đăng ký (*):</span><input type="email" id="ta-login-email" placeholder="giaovien@example.com" /></label>
+              <label class="export-field"><span>Mật khẩu (*):</span><input type="password" id="ta-login-pass" placeholder="Nhập mật khẩu..." /></label>
+            </div>
+            <button type="button" id="btn-ta-email-login-submit" class="ctrl-btn export-primary" style="width:100%;justify-content:center">
+              🔑 Đăng nhập bằng Email
+            </button>
+          </div>
+        ` : `
+          <div class="section-box">
+            <div class="admin-form-grid" style="margin-bottom:8px">
+              <label class="export-field"><span>Email đăng ký (*):</span><input type="email" id="ta-reg-email" placeholder="giaovien@example.com" /></label>
+              <label class="export-field"><span>Mật khẩu (*, >= 6 ký tự):</span><input type="password" id="ta-reg-pass" placeholder="Nhập mật khẩu..." /></label>
+              <label class="export-field"><span>Họ và tên Giáo viên (*):</span><input type="text" id="ta-reg-name" placeholder="VD: Thầy Nguyễn Văn A" /></label>
+              <label class="export-field"><span>Trường / Đơn vị công tác (*):</span><input type="text" id="ta-reg-school" placeholder="VD: THPT..." /></label>
+              <label class="export-field"><span>Tỉnh / Thành phố (*):</span><input type="text" id="ta-reg-province" placeholder="VD: ..." /></label>
+              <label class="export-field"><span>Bộ môn / Khối giảng dạy:</span><input type="text" id="ta-reg-subject" value="Sinh học 12 — KNTT" /></label>
+              <label class="export-field"><span>Số điện thoại / Zalo (tuỳ chọn):</span><input type="text" id="ta-reg-phone" placeholder="Không bắt buộc" /></label>
+            </div>
+            <button type="button" id="btn-ta-register-submit" class="ctrl-btn export-primary" style="width:100%;justify-content:center">
+              📝 Đăng ký tài khoản & Lưu thông tin
+            </button>
+          </div>
+        `)}
+        <div id="ta-auth-err" class="feedback-box error hidden" style="margin-top:8px"></div>
+      `;
+
+      body.querySelectorAll('[data-tatab]').forEach(b => {
+        b.onclick = () => { authTab = b.dataset.tatab; renderBody(); };
+      });
+
+      if ($('btn-ta-google')) {
+        $('btn-ta-google').onclick = async () => {
+          const res = await CLOUD.signInWithGoogle();
+          if (!res.ok) {
+            const err = $('ta-auth-err');
+            err.textContent = `❌ ${res.error}`;
+            err.classList.remove('hidden');
+            return;
+          }
+          if (res.user) {
+            if (requireAdminEmail && !CLOUD.isSuperAdmin()) {
+              renderBody();
+              return;
+            }
+            const prof = await CLOUD.getTeacherAccountRecord(res.user, true);
+            const tState = CLOUD.evaluateTeacherAccountState(prof, res.user);
+            if (tState.exists && tState.canUseTeacherTools) {
+              closeModal();
+              if (typeof onComplete === 'function') onComplete();
+            } else {
+              renderBody();
+            }
+          }
+        };
+      }
+
+      if ($('btn-ta-email-login-submit')) {
+        const submitEmailLogin = async () => {
+          const email = $('ta-login-email').value.trim();
+          const pass = $('ta-login-pass').value;
+          const err = $('ta-auth-err');
+          if (!email || !pass) {
+            err.textContent = '❌ Vui lòng nhập đầy đủ Email và Mật khẩu.';
+            err.classList.remove('hidden');
+            return;
+          }
+          const res = await CLOUD.signInWithEmail(email, pass);
+          if (!res.ok) {
+            err.textContent = `❌ ${res.error}`;
+            err.classList.remove('hidden');
+            return;
+          }
+          const prof = await CLOUD.getTeacherAccountRecord(res.user, true);
+          const tState = CLOUD.evaluateTeacherAccountState(prof, res.user);
+          if (tState.exists && tState.canUseTeacherTools) {
+            closeModal();
+            if (typeof onComplete === 'function') onComplete();
+          } else {
+            renderBody();
+          }
+        };
+        $('btn-ta-email-login-submit').onclick = submitEmailLogin;
+        $('ta-login-pass').addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); submitEmailLogin(); }
+        });
+      }
+
+      if ($('btn-ta-register-submit')) {
+        $('btn-ta-register-submit').onclick = async () => {
+          const email = $('ta-reg-email').value.trim();
+          const pass = $('ta-reg-pass').value;
+          const fullName = $('ta-reg-name').value.trim();
+          const school = $('ta-reg-school').value.trim();
+          const province = $('ta-reg-province').value.trim();
+          const subject = $('ta-reg-subject').value.trim();
+          const phone = $('ta-reg-phone').value.trim();
+          const err = $('ta-auth-err');
+
+          if (!email || !pass || !fullName || !school || !province) {
+            err.textContent = '❌ Vui lòng điền đầy đủ các trường bắt buộc (*).';
+            err.classList.remove('hidden');
+            return;
+          }
+
+          const regRes = await CLOUD.registerWithEmail(email, pass, fullName);
+          if (!regRes.ok) {
+            err.textContent = `❌ ${regRes.error}`;
+            err.classList.remove('hidden');
+            return;
+          }
+
+          const profRes = await CLOUD.saveTeacherProfile({ fullName, school, province, subject, phone });
+          if (!profRes.ok) {
+            err.textContent = `❌ ${profRes.error}`;
+            err.classList.remove('hidden');
+            return;
+          }
+          const cfg = ANALYTICS.getAdminConfig();
+          if (!cfg.teacherName) {
+            await ANALYTICS.updateAdminConfig({ teacherName: fullName, schoolName: school });
+            renderFooter();
+          }
+          closeModal();
+          if (typeof onComplete === 'function') onComplete();
+        };
+      }
+    };
+
+    modal.classList.remove('hidden');
+    renderBody();
+  }
+
+  let pendingPinCallback = null;
+  let pendingPinScope = 'admin'; // 'admin' | 'teacher_local'
+
+  function openPinModal(scope, onUnlocked) {
+    if (typeof scope === 'function') {
+      onUnlocked = scope;
+      scope = 'admin';
+    }
+    pendingPinScope = scope === 'teacher_local' ? 'teacher_local' : 'admin';
+    pendingPinCallback = onUnlocked;
+    const titleEl = $('pin-title');
+    const descEl = $('pin-modal-desc');
+    if (titleEl) {
+      titleEl.textContent = pendingPinScope === 'teacher_local'
+        ? '🔑 Mở khóa Mã PIN Giáo viên (Máy này)'
+        : '🔐 Xác thực Mã PIN Quản trị (Admin)';
+    }
+    if (descEl) {
+      descEl.textContent = pendingPinScope === 'teacher_local'
+        ? 'Nhập mã PIN lớp học do thầy/cô đã đặt riêng trên thiết bị này để bật Chế độ Giáo viên.'
+        : 'Nhập mã PIN Admin để mở khóa Quản trị dữ liệu phân tích cốt lõi & Kho nguồn chung.';
+    }
+    $('pin-verify-input').value = '';
+    $('pin-error-box').classList.add('hidden');
+    $('pin-modal').classList.remove('hidden');
+    setTimeout(() => $('pin-verify-input').focus(), 50);
+  }
+
+  function openTeacherLocalPinSetupModal() {
+    const modal = $('teacher-pin-modal');
+    const body = $('teacher-pin-body');
+    const closeBtn = $('btn-close-teacher-pin');
+    if (!modal || !body) return;
+    const closeModal = () => modal.classList.add('hidden');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+    const renderPinBody = () => {
+      const hasPin = ANALYTICS.hasTeacherLocalPin();
+      body.innerHTML = `
+        <p class="helper-text" style="margin-top:0">
+          Đây là mã PIN <strong>riêng trên máy của thầy/cô</strong> (hoàn toàn độc lập với PIN của Admin) dùng để khóa nút <strong>Chế độ Giáo viên</strong> khi chiếu bảng hoặc cho học sinh mượn máy.
+        </p>
+        <div class="feedback-box ${hasPin ? 'success' : 'info'}" style="margin-bottom:10px">
+          ${hasPin ? '✅ Máy này đang <strong>BẬT</strong> khóa mã PIN lớp học.' : 'ℹ️ Máy này hiện <strong>CHƯA ĐẶT</strong> mã PIN lớp học.'}
+        </div>
+        <div class="practice-input-row" style="margin-bottom:10px">
+          <input type="password" id="tlp-new-input" class="practice-input" placeholder="Nhập PIN riêng (4–12 ký tự)..." maxlength="12" autocomplete="off" />
+          <button type="button" id="btn-tlp-save" class="ctrl-btn export-primary">💾 Lưu PIN máy này</button>
+        </div>
+        ${hasPin ? `
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-tlp-lock" class="small-btn primary-outline">🔒 Khóa Chế độ GV ngay</button>
+            <button type="button" id="btn-tlp-disable" class="small-btn danger-outline">🗑️ Tắt PIN máy này</button>
+          </div>
+        ` : ''}
+        <div id="tlp-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+      `;
+
+      $('btn-tlp-save').onclick = async () => {
+        const val = $('tlp-new-input').value.trim();
+        const fb = $('tlp-fb');
+        if (val.length < 4) {
+          fb.className = 'feedback-box error';
+          fb.textContent = '⚠️ Mã PIN cần có ít nhất 4 ký tự.';
+          fb.classList.remove('hidden');
+          return;
+        }
+        await ANALYTICS.setTeacherLocalPin(val);
+        renderPinBody();
+        const fbAfter = $('tlp-fb');
+        if (fbAfter) {
+          fbAfter.className = 'feedback-box success';
+          fbAfter.textContent = '✅ Đã lưu mã PIN lớp học riêng cho máy này!';
+          fbAfter.classList.remove('hidden');
+        }
+      };
+
+      if ($('btn-tlp-lock')) {
+        $('btn-tlp-lock').onclick = () => {
+          ANALYTICS.lockTeacherLocalPin();
+          if (state.teacherMode) {
+            state.teacherMode = false;
+            if ($('btn-teacher')) $('btn-teacher').classList.remove('active');
+            if (mountedTopicId && TOPICS) {
+              const mod = TOPICS.get(mountedTopicId);
+              if (mod && typeof mod.onShellStateChange === 'function') mod.onShellStateChange(createTopicContext());
+            }
+          }
+          closeModal();
+        };
+      }
+      if ($('btn-tlp-disable')) {
+        $('btn-tlp-disable').onclick = () => {
+          ANALYTICS.disableTeacherLocalPin();
+          renderPinBody();
+        };
+      }
+    };
+
+    renderPinBody();
+    modal.classList.remove('hidden');
+  }
+
+  /* ================= TEACHER CLASS PORTAL MODAL (?gv= LINK, EXPIRY, CLASS STATS) ================= */
+  function openTeacherPortalModal() {
+    const modal = $('teacher-portal-modal');
+    const body = $('teacher-portal-body');
+    const closeBtn = $('btn-close-teacher-portal');
+    if (!modal || !body) return;
+    const closeModal = () => modal.classList.add('hidden');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+    const renderPortal = async () => {
+      const user = CLOUD ? CLOUD.getCurrentUser() : null;
+      const rec = user ? await CLOUD.getTeacherAccountRecord(user, true) : null;
+      const tState = CLOUD ? CLOUD.evaluateTeacherAccountState(rec, user) : {};
+      const adminContact = (CLOUD && CLOUD.getCachedPlatformSettings && CLOUD.getCachedPlatformSettings().renewalContact)
+        || (ANALYTICS && ANALYTICS.getAdminConfig().renewalContact)
+        || 'lythanhthanh1990d@gmail.com';
+      const base = getShareUrl();
+      const classUrl = tState.teacherCode && tState.teacherCode !== 'gv_admin'
+        ? `${base}?gv=${encodeURIComponent(tState.teacherCode)}`
+        : (tState.isAdmin ? `${base}?gv=gv_admin` : base);
+      const qrSvg = window.APP_QR ? window.APP_QR.toSvg(classUrl, 132) : '';
+      const expDateStr = tState.expiresAtMs ? new Date(tState.expiresAtMs).toLocaleDateString('vi-VN') : 'Không giới hạn';
+
+      body.innerHTML = `
+        <div class="section-box">
+          <div class="section-title-row">
+            <div>
+              <strong>👩‍🏫 Hồ sơ & Thời hạn Giáo viên</strong>
+              <div style="font-size:0.84rem;color:#475569;margin-top:2px">
+                ${escapeHtml((rec && rec.fullName) || (user && (user.displayName || user.email)) || 'Giáo viên')} • Mã GV: <code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code>
+              </div>
+            </div>
+            <span class="badge ${tState.badgeColor || 'green'}">${escapeHtml(tState.statusLabel || 'Đang hoạt động')}</span>
+          </div>
+
+          ${!tState.isAdmin ? `
+            <div class="feedback-box ${tState.showRenewalWarning ? 'error' : 'info'}" style="margin:8px 0">
+              <div><strong>⏳ Thời hạn tài khoản GV:</strong> Còn <strong>${tState.daysRemaining} ngày</strong> (hết hạn ngày <strong>${escapeHtml(expDateStr)}</strong>).</div>
+              <div style="margin-top:4px"><strong>👑 Kho Dùng Chung VIP:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn VIP: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
+              <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / kích hoạt VIP (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btn-tp-req-renew" class="small-btn primary-outline" ${rec && rec.renewalRequested ? 'disabled' : ''}>
+                  ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn thêm 1 năm'}
+                </button>
+                ${!tState.isVipActive ? `
+                  <button type="button" id="btn-tp-req-vip" class="small-btn accent-outline" ${tState.vipRequested ? 'disabled' : ''}>
+                    ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho VIP' : '👑 Gửi yêu cầu kích hoạt Kho VIP (1 năm)'}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          ` : `
+            <div class="feedback-box info" style="margin:8px 0">
+              <strong>👑 Toàn quyền Admin:</strong> Truy cập đầy đủ cả Kho Cơ bản &amp; Kho VIP, quản lý thời hạn 500 GV và phê duyệt phân bổ nguồn chung.
+            </div>
+          `}
+
+          <div style="margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
+            <div>
+              <strong style="display:block;margin-bottom:4px;font-size:0.9rem">🔗 Link Giảng dạy Riêng của thầy/cô (Thống kê riêng lớp mình):</strong>
+              <p class="helper-text" style="margin:0 0 6px">Học sinh mở link hoặc quét mã QR này sẽ tự động gắn về lớp của thầy/cô, hoàn toàn không chồng chéo với giáo viên khác.</p>
+              <div class="practice-input-row">
+                <input type="text" id="tp-class-url" class="practice-input" value="${escapeHtml(classUrl)}" readonly />
+                <button type="button" id="btn-tp-copy-url" class="small-btn primary-outline">📋 Copy Link</button>
+                <button type="button" id="btn-tp-signout" class="small-btn">Đăng xuất</button>
+              </div>
+              <div id="tp-copy-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
+            </div>
+            ${qrSvg ? `<div class="share-qr-svg-wrap">${qrSvg}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="subtabs" role="tablist" style="margin-bottom:12px">
+            <button type="button" class="subtab active" data-tp-tab="class" role="tab">📊 Thống kê Lớp học (?gv=)</button>
+            <button type="button" class="subtab" data-tp-tab="qstats" role="tab">📈 Tần suất Sử dụng Câu hỏi</button>
+          </div>
+
+          <div id="tp-panel-class">
+            <div class="section-title-row">
+              <h3>📊 Thống kê Học sinh vào từ Link của thầy/cô</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" id="btn-tp-load-stats" class="ctrl-btn export-primary">🔄 Tải thống kê lớp</button>
+                <button type="button" id="btn-tp-export-csv" class="small-btn primary-outline hidden">📥 Xuất Excel lớp (.csv)</button>
+              </div>
+            </div>
+            <div id="tp-stats-wrap">
+              <p class="helper-text">Bấm <strong>🔄 Tải thống kê lớp</strong> để xem danh sách học sinh, tổng XP và thiết bị đã học qua liên kết riêng của thầy/cô.</p>
+            </div>
+          </div>
+
+          <div id="tp-panel-qstats" class="hidden">
+            <div id="tp-qstats-wrap"></div>
+          </div>
+        </div>
+      `;
+
+      body.querySelectorAll('[data-tp-tab]').forEach(tabBtn => {
+        tabBtn.onclick = () => {
+          const target = tabBtn.dataset.tpTab;
+          body.querySelectorAll('[data-tp-tab]').forEach(b => b.classList.toggle('active', b === tabBtn));
+          if ($('tp-panel-class')) $('tp-panel-class').classList.toggle('hidden', target !== 'class');
+          if ($('tp-panel-qstats')) $('tp-panel-qstats').classList.toggle('hidden', target !== 'qstats');
+          if (target === 'qstats' && window.APP_QSTATS && $('tp-qstats-wrap')) {
+            window.APP_QSTATS.renderTeacherQStatsPanel($('tp-qstats-wrap'), state.activeTopicId && state.activeTopicId !== 'home' ? state.activeTopicId : 'all');
+          }
+        };
+      });
+
+      $('btn-tp-copy-url').onclick = async () => {
+        const ok = await copyTextToClipboard(classUrl);
+        const fb = $('tp-copy-fb');
+        fb.textContent = ok ? '✅ Đã sao chép Link lớp học riêng!' : 'Vui lòng copy ở ô đường dẫn trên.';
+        fb.classList.remove('hidden');
+      };
+
+      if ($('btn-tp-req-renew')) {
+        $('btn-tp-req-renew').onclick = async () => {
+          const res = await CLOUD.requestTeacherRenewal('Yêu cầu gia hạn từ Cổng Giáo viên');
+          if (res.ok) {
+            $('btn-tp-req-renew').textContent = '✅ Đã gửi yêu cầu gia hạn lên Admin';
+            $('btn-tp-req-renew').disabled = true;
+          }
+        };
+      }
+      if ($('btn-tp-req-vip') && CLOUD && CLOUD.requestVipAccess) {
+        $('btn-tp-req-vip').onclick = async () => {
+          const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho dùng chung VIP (mặc định 1 năm):', 'Xin kích hoạt quyền Kho VIP 1 năm');
+          if (note === null) return;
+          const res = await CLOUD.requestVipAccess(note);
+          if (res.ok) {
+            $('btn-tp-req-vip').textContent = '⏳ Đã gửi yêu cầu mở Kho VIP';
+            $('btn-tp-req-vip').disabled = true;
+          } else {
+            alert(`❌ ${res.error || 'Lỗi gửi yêu cầu VIP'}`);
+          }
+        };
+      }
+
+      $('btn-tp-signout').onclick = async () => {
+        if (CLOUD) await CLOUD.signOut();
+        setUserRole('student');
+        closeModal();
+      };
+
+      let lastRep = null;
+      $('btn-tp-load-stats').onclick = async () => {
+        const wrap = $('tp-stats-wrap');
+        wrap.innerHTML = '<p class="helper-text">⏳ Đang tải số liệu lớp học của thầy/cô...</p>';
+        const rep = await CLOUD.fetchMyClassReport();
+        if (!rep.ok) {
+          wrap.innerHTML = `<div class="feedback-box error">❌ ${escapeHtml(rep.error)}</div>`;
+          return;
+        }
+        lastRep = rep;
+        if ($('btn-tp-export-csv')) $('btn-tp-export-csv').classList.remove('hidden');
+        const devSummary = Object.entries(rep.deviceCounts).map(([k, v]) => `${k}: <strong>${v}</strong>`).join(' • ') || 'Chưa có';
+        wrap.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Học sinh trong lớp (từ link GV)</div>
+              <div class="kpi-val">${rep.uniqueUsers}</div>
+              <div class="kpi-sub">Tách biệt hoàn toàn với giáo viên khác</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng lượt truy cập lớp</div>
+              <div class="kpi-val">${rep.totalVisits}</div>
+              <div class="kpi-sub">${devSummary}</div>
+            </div>
+          </div>
+          ${rep.users.length ? `
+            <div class="admin-table-wrap">
+              <table class="ws-geno-table">
+                <thead><tr><th>Học sinh (Nickname)</th><th>Cấp & XP</th><th>Đúng/Tổng câu</th><th>Thiết bị</th><th>Gần nhất</th></tr></thead>
+                <tbody>
+                  ${rep.users.map(u => `
+                    <tr>
+                      <td><strong>${escapeHtml(u.nickname || '')}</strong></td>
+                      <td>Lv.${u.level || 1} (${u.xp || 0} XP)</td>
+                      <td>${u.correctActions || 0}/${u.totalActions || 0}</td>
+                      <td>${escapeHtml(u.lastDevice || '')}</td>
+                      <td style="font-size:0.78rem">${u.lastSeenMs ? new Date(u.lastSeenMs).toLocaleString('vi-VN') : ''}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div class="feedback-box info">Chưa có học sinh nào truy cập từ link <code>?gv=' + escapeHtml(tState.teacherCode) + '</code>. Thầy/cô hãy copy link hoặc mã QR ở trên gửi cho lớp nhé!</div>'}
+        `;
+      };
+
+      if ($('btn-tp-export-csv')) {
+        $('btn-tp-export-csv').onclick = () => {
+          if (lastRep) CLOUD.exportCloudReportCsv(lastRep, `lop-${tState.teacherCode || 'giaovien'}`);
+        };
+      }
+    };
+
+    renderPortal();
+    modal.classList.remove('hidden');
+  }
+
+  function openAdminModal() {
+    renderAdminStats();
+    loadAdminForms();
+    $('admin-modal').classList.remove('hidden');
+  }
+
+  function loadAdminForms() {
+    const cfg = ANALYTICS.getAdminConfig();
+    $('adm-pin-enabled').checked = Boolean(cfg.pinEnabled);
+    $('adm-new-pin').value = '';
+    $('adm-pin-feedback').classList.add('hidden');
+    $('adm-exam-mode').checked = Boolean(cfg.examMode);
+    $('adm-teacher-name').value = cfg.teacherName || '';
+    $('adm-school-name').value = cfg.schoolName || '';
+    $('adm-footer-note').value = cfg.footerNote || '';
+    $('adm-ga4-id').value = cfg.ga4Id || '';
+    $('adm-webhook-url').value = cfg.webhookUrl || '';
+    if ($('adm-teacher-email')) $('adm-teacher-email').value = cfg.teacherEmail || '';
+    if ($('adm-renewal-contact')) {
+      const pSet = CLOUD && CLOUD.getCachedPlatformSettings ? CLOUD.getCachedPlatformSettings() : {};
+      $('adm-renewal-contact').value = pSet.renewalContact || cfg.renewalContact || '';
+    }
+    if ($('adm-require-auth')) $('adm-require-auth').checked = Boolean(cfg.requireAuth);
+    if ($('adm-firebase-config')) $('adm-firebase-config').value = cfg.firebaseConfigJson || '';
+    if ($('adm-firebase-feedback')) $('adm-firebase-feedback').classList.add('hidden');
+    $('adm-cfg-saved').classList.add('hidden');
+    $('adm-cloud-saved').classList.add('hidden');
+  }
+
+  function renderStudentLeaderboardHtml(interactive) {
+    if (!STUDENT) return '<p class="helper-text">Chưa có dữ liệu hồ sơ học sinh.</p>';
+    const list = STUDENT.getAllProfiles();
+    const active = STUDENT.getActiveProfile();
+    if (!list.length) {
+      return '<p class="helper-text">Chưa có học sinh nào lưu Nickname trên thiết bị này.</p>';
+    }
+    return `
+      <div class="admin-table-wrap">
+        <table class="ws-geno-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nickname</th>
+              <th>Cấp & Danh hiệu</th>
+              <th>Tổng XP</th>
+              <th>Hôm nay</th>
+              <th>Hoàn thành</th>
+              ${interactive ? '<th>Thao tác</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((p, idx) => {
+              const isCur = p.id === active.id;
+              return `
+                <tr ${isCur ? 'style="background:#eff6ff;font-weight:700"' : ''}>
+                  <td>${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1)}</td>
+                  <td>${escapeHtml(p.displayName)} ${isCur ? '<span class="pill sync-pill">Đang chọn</span>' : ''}</td>
+                  <td>${p.rank.icon} Lv.${p.rank.level} • ${escapeHtml(p.rank.title)}</td>
+                  <td><strong>${p.xp} XP</strong></td>
+                  <td>+${p.dailyXp || 0} XP</td>
+                  <td>${(p.completedItems || []).length}</td>
+                  ${interactive ? `
+                    <td>
+                      ${!isCur ? `<button type="button" class="small-btn primary-outline" data-stu-switch="${escapeHtml(p.id)}">Chọn</button>` : ''}
+                      <button type="button" class="small-btn danger-outline" data-stu-del="${escapeHtml(p.id)}" title="Xóa hồ sơ">✕</button>
+                    </td>
+                  ` : ''}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderAdminStats() {
+    const st = ANALYTICS.getStats();
+    const t = st.totals;
+    const pctNum = (ok, tot) => (tot > 0 ? Math.round((ok / tot) * 100) : 0);
+    const mins = Math.max(1, Math.round((st.totalSeconds || 0) / 60));
+    const pracPct = pctNum(t.practiceCorrect, t.practiceAttempts);
+    const quizPct = pctNum(t.quizCorrect, t.quizAttempts);
+    const roadmap = TOPICS ? TOPICS.listRoadmap() : [];
+
+    $('admin-stats-content').innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Lượt truy cập (Phiên)</div>
+          <div class="kpi-val">${st.sessions}</div>
+          <div class="kpi-sub">Thời gian học: ~${mins} phút • ${Object.entries(st.byDevice || {}).map(([k, v]) => `${escapeHtml(k)}: ${v}`).join(', ') || 'Cục bộ'}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Bài đã khám phá</div>
+          <div class="kpi-val">${(st.viewedItems || []).length}</div>
+          <div class="kpi-sub">Xuất phiếu: ${t.exportCount || 0} • Tự tạo: ${t.customEditCount || 0} • Thử thách: ${t.challengeCount || 0}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Độ chính xác Thực hành</div>
+          <div class="kpi-val">${pracPct}%</div>
+          <div class="kpi-sub">${t.practiceCorrect || 0}/${t.practiceAttempts || 0} lượt đúng</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Điểm Trắc nghiệm</div>
+          <div class="kpi-val">${quizPct}%</div>
+          <div class="kpi-sub">${t.quizCorrect || 0}/${t.quizAttempts || 0} câu đúng</div>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-title-row">
+          <h3>📋 Thống kê theo Chuyên đề Sinh học 12</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="btn-adm-export-csv" class="small-btn primary-outline">📥 Xuất Excel (.csv)</button>
+            <button type="button" id="btn-adm-refresh-stats" class="small-btn">🔄 Làm mới</button>
+            <button type="button" id="btn-adm-reset-stats" class="small-btn danger-outline">🗑️ Xóa số liệu</button>
+          </div>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="ws-geno-table">
+            <thead>
+              <tr>
+                <th>Chuyên đề</th>
+                <th>Trạng thái</th>
+                <th>Lượt mở</th>
+                <th>Thực hành (Đúng/Tổng)</th>
+                <th>Trắc nghiệm (Đúng/Tổng)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${roadmap.map(tp => {
+                const tb = (st.byTopic && st.byTopic[tp.id]) || { views: 0, attempts: 0, correct: 0, quizAttempts: 0, quizCorrect: 0 };
+                const ready = TOPICS.isReady(tp.id);
+                return `
+                  <tr>
+                    <td><strong>${tp.icon} ${escapeHtml(tp.title)}</strong></td>
+                    <td>${ready ? '<span class="badge green">Sẵn sàng</span>' : '<span class="badge amber">Sắp ra mắt</span>'}</td>
+                    <td>${tb.views}</td>
+                    <td>${tb.correct}/${tb.attempts} (${pctNum(tb.correct, tb.attempts)}%)</td>
+                    <td>${tb.quizCorrect}/${tb.quizAttempts} (${pctNum(tb.quizCorrect, tb.quizAttempts)}%)</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-title-row">
+          <h3>🏆 Hồ sơ & Bảng thành tích Học sinh trên thiết bị</h3>
+          <button type="button" id="btn-adm-clear-profiles" class="small-btn danger-outline">🗑️ Xóa DS học sinh</button>
+        </div>
+        ${renderStudentLeaderboardHtml(false)}
+      </div>
+    `;
+
+    $('btn-adm-export-csv').onclick = () => ANALYTICS.buildCsvReport(roadmap);
+    $('btn-adm-refresh-stats').onclick = renderAdminStats;
+    $('btn-adm-reset-stats').onclick = () => {
+      ANALYTICS.resetStats();
+      renderFooter();
+      renderAdminStats();
+    };
+    $('btn-adm-clear-profiles').onclick = () => {
+      if (STUDENT) STUDENT.clearAllProfiles();
+      renderStudentPill();
+      renderAdminStats();
+    };
+  }
+
+  function renderStudentModal() {
+    if (!STUDENT) return;
+    const p = STUDENT.getActiveProfile();
+    const r = p.rank;
+    const nextText = r.next
+      ? `Còn <strong>${r.xpToNext} XP</strong> nữa lên <strong>Lv.${r.next.level} — ${r.next.icon} ${escapeHtml(r.next.title)}</strong>`
+      : '🏆 Bạn đã đạt cấp độ cao nhất!';
+
+    $('student-rank-hero').innerHTML = `
+      <div class="student-hero-top">
+        <div class="student-hero-identity">
+          <div class="student-hero-avatar">${r.icon}</div>
+          <div>
+            <div class="student-hero-name">${escapeHtml(p.displayName)}</div>
+            <div class="student-hero-title">Lv.${r.level} • ${escapeHtml(r.title)}</div>
+          </div>
+        </div>
+        <div class="student-hero-xp-badge">
+          <strong>${p.xp} XP</strong>
+          <span>Hôm nay: +${p.dailyXp || 0} XP • Chuỗi: ${p.streak || 0} (Max: ${p.bestStreak || 0})</span>
+        </div>
+      </div>
+      <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${r.progressPct}%"></div></div>
+      <div class="student-hero-meta">
+        <span>${nextText}</span>
+        <span>Hoàn thành: <strong>${(p.completedItems || []).length}</strong> • Lượt đúng: <strong>${p.correctActions || 0}/${p.totalActions || 0}</strong></span>
+      </div>
+    `;
+
+    $('stu-nickname-input').value = p.nickname || '';
+
+    $('student-ranks-grid').innerHTML = STUDENT.RANKS.map(rank => {
+      const unlocked = p.xp >= rank.minXp;
+      const isCurrent = r.level === rank.level;
+      return `
+        <div class="rank-card ${isCurrent ? 'current' : (unlocked ? 'unlocked' : 'locked')}">
+          <div class="rank-card-head">
+            <span>${rank.icon} Lv.${rank.level}: ${escapeHtml(rank.title)}</span>
+            <span>${unlocked ? '✅' : `🔒 ${rank.minXp}`}</span>
+          </div>
+          <div class="rank-card-desc">${escapeHtml(rank.desc)}</div>
+          <div style="font-size:0.75rem;font-weight:700;color:${unlocked ? '#15803d' : '#64748b'}">Mốc: ${rank.minXp} XP</div>
+        </div>
+      `;
+    }).join('');
+
+    const allProfiles = STUDENT.getAllProfiles();
+    $('stu-count-pill').textContent = `${allProfiles.length} hồ sơ`;
+    const lbWrap = $('student-leaderboard-wrap');
+    lbWrap.innerHTML = renderStudentLeaderboardHtml(true);
+
+    lbWrap.querySelectorAll('[data-stu-switch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        STUDENT.selectProfileById(btn.dataset.stuSwitch);
+        renderStudentPill();
+        renderStudentModal();
+        if (state.activeTopicId === 'home') renderHubDashboard();
+      });
+    });
+
+    lbWrap.querySelectorAll('[data-stu-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        STUDENT.deleteProfileById(btn.dataset.stuDel);
+        renderStudentPill();
+        renderStudentModal();
+        if (state.activeTopicId === 'home') renderHubDashboard();
+      });
+    });
+  }
+
+  function bindStudentModal() {
+    const btnOpen = $('btn-student-profile');
+    const modal = $('student-modal');
+    if (!btnOpen || !modal) return;
+
+    btnOpen.addEventListener('click', () => {
+      $('stu-name-feedback').classList.add('hidden');
+      renderStudentModal();
+      modal.classList.remove('hidden');
+      setTimeout(() => $('stu-nickname-input').focus(), 40);
+    });
+
+    $('btn-close-student').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+
+    const handleSave = isNew => {
+      const val = $('stu-nickname-input').value;
+      const fb = $('stu-name-feedback');
+      const res = isNew ? STUDENT.switchOrCreateStudent(val) : STUDENT.saveNickname(val);
+      if (!res.ok) {
+        fb.className = 'feedback-box error';
+        fb.textContent = `❌ ${res.error}`;
+        fb.classList.remove('hidden');
+        return;
+      }
+      fb.className = 'feedback-box success';
+      if (isNew) {
+        fb.textContent = res.existed
+          ? `✅ Đã chuyển sang hồ sơ "${res.profile.nickname}" (${res.profile.xp} XP)!`
+          : `✅ Đã tạo hồ sơ mới cho "${res.profile.nickname}"!`;
+      } else {
+        fb.textContent = res.switched
+          ? `✅ Đã chuyển sang và gộp điểm vào hồ sơ "${res.profile.nickname}"!`
+          : `✅ Đã lưu Nickname "${res.profile.nickname}"!`;
+      }
+      fb.classList.remove('hidden');
+      renderStudentPill();
+      renderStudentModal();
+      if (state.activeTopicId === 'home') renderHubDashboard();
+      if (CLOUD && CLOUD.isReady()) CLOUD.syncUserSnapshot();
+    };
+
+    $('btn-stu-save-name').addEventListener('click', () => handleSave(false));
+    $('btn-stu-new-profile').addEventListener('click', () => handleSave(true));
+    if ($('btn-stu-share')) {
+      $('btn-stu-share').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        openShareModal();
+      });
+    }
+    $('stu-nickname-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleSave(false); }
+    });
+  }
+
+  function bindAdminAndPinModals() {
+    $('btn-close-pin').onclick = () => $('pin-modal').classList.add('hidden');
+    $('pin-modal').addEventListener('click', e => {
+      if (e.target === $('pin-modal')) $('pin-modal').classList.add('hidden');
+    });
+
+    async function handlePinSubmit() {
+      const val = $('pin-verify-input').value;
+      const ok = pendingPinScope === 'teacher_local'
+        ? await ANALYTICS.verifyTeacherLocalPin(val)
+        : await ANALYTICS.verifyPin(val);
+      if (ok) {
+        $('pin-modal').classList.add('hidden');
+        if (typeof pendingPinCallback === 'function') {
+          const cb = pendingPinCallback;
+          pendingPinCallback = null;
+          cb();
+        }
+      } else {
+        $('pin-error-box').classList.remove('hidden');
+      }
+    }
+
+    $('btn-pin-submit').onclick = handlePinSubmit;
+    $('pin-verify-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handlePinSubmit(); }
+    });
+
+    $('btn-close-admin').onclick = () => $('admin-modal').classList.add('hidden');
+    $('admin-modal').addEventListener('click', e => {
+      if (e.target === $('admin-modal')) $('admin-modal').classList.add('hidden');
+    });
+
+    document.querySelectorAll('#admin-modal .admin-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#admin-modal .admin-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#admin-modal .admin-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`admin-tab-${btn.dataset.admintab}`).classList.add('active');
+        if (btn.dataset.admintab === 'stats') renderAdminStats();
+      });
+    });
+
+    $('adm-pin-enabled').addEventListener('change', async () => {
+      const cfg = ANALYTICS.getAdminConfig();
+      const wantOn = $('adm-pin-enabled').checked;
+      const fb = $('adm-pin-feedback');
+      if (wantOn && !cfg.pinHash) {
+        $('adm-pin-enabled').checked = false;
+        fb.className = 'feedback-box error';
+        fb.textContent = '⚠️ Vui lòng nhập mã PIN (4–12 ký tự) và bấm "Lưu mã PIN" trước khi bật khóa.';
+        fb.classList.remove('hidden');
+        return;
+      }
+      await ANALYTICS.updateAdminConfig({ pinEnabled: wantOn });
+      fb.className = 'feedback-box success';
+      fb.textContent = wantOn ? '✅ Đã bật khóa mã PIN cho Chế độ Giáo viên & Quản trị.' : 'ℹ️ Đã tắt khóa mã PIN.';
+      fb.classList.remove('hidden');
+    });
+
+    $('btn-adm-save-pin').onclick = async () => {
+      const pin = $('adm-new-pin').value.trim();
+      const fb = $('adm-pin-feedback');
+      if (pin.length < 4) {
+        fb.className = 'feedback-box error';
+        fb.textContent = '⚠️ Mã PIN cần có tối thiểu 4 ký tự.';
+        fb.classList.remove('hidden');
+        return;
+      }
+      await ANALYTICS.setPin(pin);
+      $('adm-pin-enabled').checked = true;
+      $('adm-new-pin').value = '';
+      fb.className = 'feedback-box success';
+      fb.textContent = '✅ Đã lưu mã PIN mới (SHA-256) và kích hoạt bảo vệ!';
+      fb.classList.remove('hidden');
+    };
+
+    $('btn-adm-lock-now').onclick = () => {
+      ANALYTICS.lockAdminSession();
+      if (state.teacherMode) {
+        state.teacherMode = false;
+        if ($('btn-teacher')) $('btn-teacher').classList.remove('active');
+        if (mountedTopicId && TOPICS) {
+          const mod = TOPICS.get(mountedTopicId);
+          if (mod && typeof mod.onShellStateChange === 'function') {
+            mod.onShellStateChange(createTopicContext());
+          }
+        }
+      }
+      $('admin-modal').classList.add('hidden');
+    };
+
+    $('btn-adm-save-cfg').onclick = async () => {
+      await ANALYTICS.updateAdminConfig({
+        examMode: $('adm-exam-mode').checked,
+        teacherName: $('adm-teacher-name').value.trim(),
+        schoolName: $('adm-school-name').value.trim(),
+        footerNote: $('adm-footer-note').value.trim()
+      });
+      renderFooter();
+      if (mountedTopicId && TOPICS) {
+        const mod = TOPICS.get(mountedTopicId);
+        if (mod && typeof mod.onShellStateChange === 'function') {
+          mod.onShellStateChange(createTopicContext());
+        }
+      }
+      $('adm-cfg-saved').classList.remove('hidden');
+    };
+
+    $('btn-adm-save-cloud').onclick = async () => {
+      await ANALYTICS.updateAdminConfig({
+        ga4Id: $('adm-ga4-id').value.trim(),
+        webhookUrl: $('adm-webhook-url').value.trim()
+      });
+      $('adm-cloud-saved').classList.remove('hidden');
+    };
+
+    if ($('btn-adm-save-firebase')) {
+      $('btn-adm-save-firebase').onclick = async () => {
+        const fb = $('adm-firebase-feedback');
+        const raw = $('adm-firebase-config').value.trim();
+        await ANALYTICS.updateAdminConfig({
+          teacherEmail: $('adm-teacher-email').value.trim(),
+          requireAuth: $('adm-require-auth').checked,
+          firebaseConfigJson: raw
+        });
+        const res = CLOUD ? await CLOUD.init(raw) : { enabled: false, reason: 'Thiếu module Cloud' };
+        fb.classList.remove('hidden');
+        if (res.enabled) {
+          fb.className = 'feedback-box success';
+          fb.textContent = '✅ Đã kết nối Firebase Authentication & Firestore thành công!';
+        } else {
+          fb.className = 'feedback-box error';
+          fb.textContent = `⚠️ ${res.reason || 'Cấu hình Firebase chưa hợp lệ.'}`;
+        }
+      };
+    }
+
+    if ($('btn-adm-copy-rules')) {
+      $('btn-adm-copy-rules').onclick = async () => {
+        const pre = $('adm-firestore-rules');
+        const text = pre ? pre.textContent : '';
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const btn = $('btn-adm-copy-rules');
+          const orig = btn.textContent;
+          btn.textContent = '✅ Đã sao chép Rules!';
+          setTimeout(() => { btn.textContent = orig; }, 2200);
+        } catch {
+          alert('Vui lòng bôi đen và copy đoạn Rules bên dưới để dán vào Firebase Console.');
+        }
+      };
+    }
+
+    if ($('btn-adm-google-signin')) {
+      $('btn-adm-google-signin').onclick = async () => {
+        const fb = $('adm-firebase-feedback');
+        if (!CLOUD || !CLOUD.isReady()) {
+          fb.className = 'feedback-box error';
+          fb.textContent = '⚠️ Vui lòng Lưu cài đặt Cloud trước khi đăng nhập Google.';
+          fb.classList.remove('hidden');
+          return;
+        }
+        const res = await CLOUD.signInWithGoogle();
+        fb.classList.remove('hidden');
+        if (res.ok && res.user) {
+          fb.className = 'feedback-box success';
+          fb.textContent = `✅ Đã đăng nhập Google: ${res.user.displayName || ''} (${res.user.email || ''})`;
+        } else if (!res.ok) {
+          fb.className = 'feedback-box error';
+          fb.textContent = `❌ ${res.error}`;
+        }
+      };
+    }
+
+    if ($('btn-adm-load-cloud-report')) {
+      $('btn-adm-load-cloud-report').onclick = async () => {
+        const wrap = $('adm-cloud-report-wrap');
+        if (!CLOUD || !CLOUD.isReady()) {
+          wrap.innerHTML = '<div class="feedback-box error">⚠️ Chưa kết nối Firebase Config.</div>';
+          return;
+        }
+        const filterTeacherUid = $('adm-cloud-teacher-filter') ? $('adm-cloud-teacher-filter').value : 'all';
+        wrap.innerHTML = '<p class="helper-text">⏳ Đang tải số liệu từ hệ thống Cloud...</p>';
+        const rep = await CLOUD.fetchCrossDeviceReport({ teacherUid: filterTeacherUid });
+        if (!rep.ok) {
+          wrap.innerHTML = `<div class="feedback-box error">❌ ${escapeHtml(rep.error)}</div>`;
+          return;
+        }
+        const devSummary = Object.entries(rep.deviceCounts).map(([k, v]) => `${k}: <strong>${v}</strong>`).join(' • ') || 'Chưa có';
+        const osSummary = Object.entries(rep.osCounts).map(([k, v]) => `${k}: <strong>${v}</strong>`).join(' • ') || 'Chưa có';
+        wrap.innerHTML = `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+            <button type="button" id="btn-adm-export-cloud-csv" class="small-btn primary-outline">📥 Xuất Excel Báo cáo Đa thiết bị (.csv)</button>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Tổng lượt truy cập (Cloud)</div>
+              <div class="kpi-val">${rep.totalVisits}</div>
+              <div class="kpi-sub">${devSummary}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Thiết bị / Tài khoản ghi nhận</div>
+              <div class="kpi-val">${rep.uniqueUsers}</div>
+              <div class="kpi-sub">${osSummary}</div>
+            </div>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="ws-geno-table">
+              <thead>
+                <tr>
+                  <th>Họ tên / Nickname</th>
+                  <th>Mã GV / Nguồn</th>
+                  <th>Cấp & XP</th>
+                  <th>Thiết bị gần nhất</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rep.users.map(u => `
+                  <tr>
+                    <td><strong>${escapeHtml(u.nickname || u.displayName || '')}</strong>${u.email ? `<div style="font-size:0.76rem;color:#64748b">${escapeHtml(u.email)}</div>` : ''}</td>
+                    <td><code>${escapeHtml(u.teacherCode || u.teacherUid || 'organic')}</code></td>
+                    <td>Lv.${u.level || 1} (${u.xp || 0} XP)</td>
+                    <td>${escapeHtml(u.lastDevice || '')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        if ($('btn-adm-export-cloud-csv')) {
+          $('btn-adm-export-cloud-csv').onclick = () => CLOUD.exportCloudReportCsv(rep);
+        }
+      };
+    }
+
+    /* ---------- Admin 500-Teacher Lifecycle Manager ---------- */
+    let cachedAdminTeachers = [];
+
+    function syncAdminCloudTeacherDropdown(teachers) {
+      const sel = $('adm-cloud-teacher-filter');
+      if (!sel) return;
+      const prev = sel.value || 'all';
+      sel.innerHTML = `
+        <option value="all">🌐 Toàn bộ hệ thống (Tất cả GV + Khách tự nhiên)</option>
+        <option value="organic">🌱 Chỉ Học sinh / Khách vãng lai tự nhiên (không qua link GV)</option>
+        ${(teachers || []).map(t => `<option value="${escapeHtml(t.uid)}">👩‍🏫 ${escapeHtml(t.fullName || t.email)} (${escapeHtml(t.school || '')} • ${escapeHtml(t.teacherCode || '')})</option>`).join('')}
+      `;
+      sel.value = prev;
+    }
+
+    function renderAdminTeachersList() {
+      const wrap = $('adm-teachers-list-wrap');
+      if (!wrap || !CLOUD) return;
+      const kw = ($('adm-teacher-search') ? $('adm-teacher-search').value : '').trim().toLowerCase();
+      const flt = $('adm-teacher-filter') ? $('adm-teacher-filter').value : 'all';
+
+      const rows = cachedAdminTeachers.map(t => ({
+        rec: t,
+        st: CLOUD.evaluateTeacherAccountState(t, null)
+      })).filter(({ rec, st }) => {
+        if (kw) {
+          const hay = `${rec.fullName || ''} ${rec.email || ''} ${rec.school || ''} ${rec.province || ''} ${rec.teacherCode || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        if (flt === 'vip_req') return Boolean(rec.vipRequested);
+        if (flt === 'vip_active') return st.isVipActive;
+        if (flt === 'appeal') return st.inLockGrace || rec.appealStatus === 'submitted';
+        if (flt === 'renewal') return st.showRenewalWarning || Boolean(rec.renewalRequested);
+        if (flt === 'expired') return st.isExpired;
+        if (flt === 'perm_locked') return st.isPermanentlyLocked;
+        if (flt === 'suspect') return Boolean(rec.hadPriorStudentXp);
+        return true;
+      });
+
+      if (!rows.length) {
+        wrap.innerHTML = '<div class="feedback-box info">Không có giáo viên nào khớp bộ lọc hiện tại.</div>';
+        return;
+      }
+
+      wrap.innerHTML = rows.map(({ rec, st }) => {
+        const expDate = rec.expiresAtMs ? new Date(rec.expiresAtMs).toLocaleDateString('vi-VN') : '—';
+        const vipExpDate = rec.vipExpiresAtMs ? new Date(rec.vipExpiresAtMs).toLocaleDateString('vi-VN') : '—';
+        const cardCls = st.isLocked ? 'is-locked' : (st.showRenewalWarning || rec.renewalRequested || rec.vipRequested ? 'is-warn' : '');
+        return `
+          <div class="admin-teacher-card ${cardCls}">
+            <div class="section-title-row" style="margin-bottom:6px">
+              <div>
+                <strong>${escapeHtml(rec.fullName || 'Chưa rõ tên')}</strong>
+                <span class="pill" style="margin-left:4px">${escapeHtml(rec.teacherCode || '')}</span>
+                ${st.isVipActive ? `<span class="badge purple">👑 VIP còn ${st.vipDaysRemaining}d</span>` : ''}
+                ${rec.vipRequested ? '<span class="badge purple">👑 Xin mở VIP</span>' : ''}
+                ${rec.hadPriorStudentXp ? '<span class="badge amber">⚠️ Máy từng làm HS</span>' : ''}
+                ${rec.renewalRequested ? '<span class="badge amber">📩 Xin gia hạn</span>' : ''}
+              </div>
+              <span class="badge ${st.badgeColor || 'green'}">${escapeHtml(st.statusLabel)}</span>
+            </div>
+            <div style="font-size:0.82rem;color:#475569;margin-bottom:6px">
+              📧 ${escapeHtml(rec.email || '')} • 🏫 ${escapeHtml(rec.school || '')} (${escapeHtml(rec.province || '')})${rec.phone ? ` • 📞 ${escapeHtml(rec.phone)}` : ''} • Hạn TK: <strong>${escapeHtml(expDate)}</strong>${st.isVipActive ? ` • Hạn VIP: <strong>${escapeHtml(vipExpDate)}</strong>` : ''}
+            </div>
+            ${rec.vipRequested && rec.vipNote ? `<div class="feedback-box info" style="margin:6px 0;font-size:0.82rem;border-color:#c084fc;background:#faf5ff">👑 <strong>Yêu cầu VIP:</strong> ${escapeHtml(rec.vipNote)}</div>` : ''}
+            ${rec.appealMessage ? `<div class="feedback-box info" style="margin:6px 0;font-size:0.82rem">📨 <strong>Phản hồi chứng minh GV:</strong> ${escapeHtml(rec.appealMessage)}</div>` : ''}
+            ${rec.renewalRequested && rec.renewalNote ? `<div class="feedback-box info" style="margin:6px 0;font-size:0.82rem">📩 <strong>Lời nhắn gia hạn:</strong> ${escapeHtml(rec.renewalNote)}</div>` : ''}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="small-btn primary-outline" data-tact="extend_365" data-tuid="${escapeHtml(rec.uid)}">🔄 +1 Năm TK</button>
+              <button type="button" class="small-btn" data-tact="set_days" data-tuid="${escapeHtml(rec.uid)}">⏱️ Đặt hạn TK</button>
+              <button type="button" class="small-btn accent-outline" style="border-color:#9333ea;color:#7e22ce" data-tact="grant_vip" data-tuid="${escapeHtml(rec.uid)}">${st.isVipActive ? '👑 Gia hạn VIP (+1 Năm)' : '👑 Cấp VIP (+1 Năm)'}</button>
+              <button type="button" class="small-btn" data-tact="set_vip_days" data-tuid="${escapeHtml(rec.uid)}">👑 Đặt hạn VIP</button>
+              ${st.isVipActive ? `<button type="button" class="small-btn danger-outline" data-tact="revoke_vip" data-tuid="${escapeHtml(rec.uid)}">Thu hồi VIP</button>` : ''}
+              ${!st.isLocked ? `
+                <button type="button" class="small-btn danger-outline" data-tact="temp_lock" data-tuid="${escapeHtml(rec.uid)}">🔒 Tạm khóa (7 ngày phản hồi)</button>
+              ` : `
+                <button type="button" class="small-btn primary-outline" data-tact="unlock" data-tuid="${escapeHtml(rec.uid)}">✅ Thu hồi khóa / Mở lại</button>
+                ${!st.isPermanentlyLocked ? `<button type="button" class="small-btn danger-outline" data-tact="perm_lock" data-tuid="${escapeHtml(rec.uid)}">⛔ Khóa vĩnh viễn ngay</button>` : ''}
+              `}
+              <button type="button" class="small-btn accent-outline" data-tview-stats="${escapeHtml(rec.uid)}">📊 Xem HS lớp này</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-tact]').forEach(btn => {
+        btn.onclick = async () => {
+          const uid = btn.dataset.tuid;
+          const act = btn.dataset.tact;
+          let payload = {};
+          if (act === 'set_days' || act === 'set_vip_days') {
+            const raw = window.prompt(act === 'set_vip_days' ? 'Nhập số ngày sử dụng Kho VIP tính từ hôm nay (VD: 30, 180, 365):' : 'Nhập số ngày sử dụng tài khoản tính từ hôm nay (VD: 30, 180, 365):', '365');
+            if (!raw) return;
+            payload.days = Number(raw);
+          } else if (act === 'temp_lock') {
+            const reason = window.prompt('Lý do tạm khóa (Giáo viên có 7 ngày để gửi phản hồi chứng minh):', 'Cần xác minh lại thông tin Giáo viên công tác');
+            if (reason === null) return;
+            payload.reason = reason;
+          }
+          btn.disabled = true;
+          const res = await CLOUD.adminUpdateTeacherLifecycle(uid, act, payload);
+          btn.disabled = false;
+          if (res.ok && res.teacher) {
+            cachedAdminTeachers = cachedAdminTeachers.map(x => (x.uid === uid ? res.teacher : x));
+            renderAdminTeachersList();
+          } else {
+            alert(`❌ ${res.error || 'Lỗi cập nhật'}`);
+          }
+        };
+      });
+
+      wrap.querySelectorAll('[data-tview-stats]').forEach(btn => {
+        btn.onclick = () => {
+          const uid = btn.dataset.tviewStats;
+          document.querySelectorAll('#admin-modal .admin-tab').forEach(b => b.classList.toggle('active', b.dataset.admintab === 'cloud'));
+          document.querySelectorAll('#admin-modal .admin-panel').forEach(p => p.classList.toggle('active', p.id === 'admin-tab-cloud'));
+          syncAdminCloudTeacherDropdown(cachedAdminTeachers);
+          if ($('adm-cloud-teacher-filter')) $('adm-cloud-teacher-filter').value = uid;
+          if ($('btn-adm-load-cloud-report')) $('btn-adm-load-cloud-report').click();
+        };
+      });
+    }
+
+    if ($('btn-adm-save-renewal-contact')) {
+      $('btn-adm-save-renewal-contact').onclick = async () => {
+        const val = $('adm-renewal-contact') ? $('adm-renewal-contact').value.trim() : '';
+        await ANALYTICS.updateAdminConfig({ renewalContact: val });
+        const fb = $('adm-renewal-contact-fb');
+        let cloudMsg = '';
+        if (CLOUD && CLOUD.isReady()) {
+          const res = await CLOUD.savePlatformSettings({ renewalContact: val });
+          cloudMsg = res.ok ? ' (Đã đồng bộ lên Cloud cho toàn bộ 500 GV!)' : ` (${res.error})`;
+        }
+        if (fb) {
+          fb.className = 'feedback-box success';
+          fb.textContent = `✅ Đã lưu thông tin liên hệ gia hạn${cloudMsg}`;
+          fb.classList.remove('hidden');
+        }
+      };
+    }
+
+    if ($('btn-adm-open-curator')) {
+      $('btn-adm-open-curator').onclick = () => {
+        if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openCuratorWorkbenchModal) {
+          window.APP_TEACHER_BANK.openCuratorWorkbenchModal({ defaultTopicId: 'all', defaultGrade: 0 });
+        }
+      };
+    }
+
+    if ($('btn-adm-load-teachers')) {
+      $('btn-adm-load-teachers').onclick = async () => {
+        const wrap = $('adm-teachers-list-wrap');
+        if (!CLOUD || !CLOUD.isReady()) {
+          wrap.innerHTML = '<div class="feedback-box error">⚠️ Chưa kết nối Firebase Cloud.</div>';
+          return;
+        }
+        wrap.innerHTML = '<p class="helper-text">⏳ Đang tải danh sách Giáo viên...</p>';
+        const res = await CLOUD.fetchAllTeachersAdmin();
+        if (!res.ok) {
+          wrap.innerHTML = `<div class="feedback-box error">❌ ${escapeHtml(res.error)}</div>`;
+          return;
+        }
+        cachedAdminTeachers = res.items || [];
+        syncAdminCloudTeacherDropdown(cachedAdminTeachers);
+        renderAdminTeachersList();
+      };
+    }
+
+    if ($('adm-teacher-search')) $('adm-teacher-search').oninput = renderAdminTeachersList;
+    if ($('adm-teacher-filter')) $('adm-teacher-filter').onchange = renderAdminTeachersList;
+  }
+
+  /* ================= ENTRY WELCOME MODAL ================= */
+  function openEntryModal() {
+    const modal = $('entry-modal');
+    const body = $('entry-modal-body');
+    if (!modal || !body || !STUDENT) return;
+
+    const lastNamed = STUDENT.getLastNamedProfile();
+    const allNamed = STUDENT.getAllProfiles().filter(p => !p.isGuest);
+    const admCfg = ANALYTICS.getAdminConfig();
+    const cloudReady = Boolean(CLOUD && CLOUD.isReady());
+    const cloudUser = cloudReady ? CLOUD.getCurrentUser() : null;
+    const mustLogin = Boolean(admCfg.requireAuth && cloudReady && !cloudUser);
+    const incomingDuel = state.pendingDuel;
+    let chosenStartMode = incomingDuel ? 'challenge' : (state.appMode || 'practice');
+
+    const renderEntryBody = () => {
+      const curCloudUser = cloudReady ? CLOUD.getCurrentUser() : null;
+      body.innerHTML = `
+        ${incomingDuel ? `
+          <div class="duel-banner">
+            <div style="font-weight:800;color:#9a3412;font-size:0.96rem">⚔️ LỜI THÁCH ĐẤU TỪ ${escapeHtml(incomingDuel.creatorName || 'MỘT BẠN HỌC')}!</div>
+            <div style="font-size:0.84rem;color:#7c2d12;margin-top:4px">
+              Đề mã <strong>#${escapeHtml(incomingDuel.seed)}</strong> • <strong>${incomingDuel.count} câu</strong>
+              ${incomingDuel.creatorScore !== null ? ` • Mục tiêu vượt qua: <strong>${incomingDuel.creatorScore}/${incomingDuel.creatorTotal || incomingDuel.count}</strong> (${formatClock(incomingDuel.creatorSec || 0)})` : ''}
+            </div>
+          </div>
+        ` : ''}
+        ${cloudReady && (admCfg.requireAuth || curCloudUser) ? `
+          <div class="section-box" style="background:#eff6ff;border-color:#93c5fd;margin-bottom:10px">
+            ${curCloudUser ? `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div>✅ Đã đăng nhập: <strong>${escapeHtml(curCloudUser.displayName || curCloudUser.email)}</strong></div>
+                <button type="button" id="btn-entry-signout" class="small-btn">Đăng xuất</button>
+              </div>
+            ` : `
+              <strong style="display:block;margin-bottom:6px">🔑 Đăng nhập / Đăng ký tài khoản (đồng bộ thống kê)</strong>
+              <button type="button" id="btn-entry-google" class="ctrl-btn export-primary" style="width:100%;justify-content:center;margin-bottom:8px">
+                🌐 Đăng nhập bằng Tài khoản Google
+              </button>
+              <div style="display:grid;gap:6px">
+                <input id="entry-auth-name" type="text" class="practice-input" placeholder="Họ tên / Nickname (khi đăng ký mới)..." />
+                <div class="practice-input-row">
+                  <input id="entry-auth-email" type="email" class="practice-input" placeholder="Email..." />
+                  <input id="entry-auth-pass" type="password" class="practice-input" placeholder="Mật khẩu (>=6 ký tự)..." />
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" id="btn-entry-email-login" class="small-btn primary-outline">Đăng nhập Email</button>
+                  <button type="button" id="btn-entry-email-reg" class="small-btn">Đăng ký tài khoản mới</button>
+                </div>
+              </div>
+              <div id="entry-cloud-err" class="feedback-box error hidden" style="margin-top:6px"></div>
+            `}
+          </div>
+        ` : ''}
+
+        ${lastNamed && !mustLogin ? `
+          <div class="entry-returning-card">
+            <div style="font-size:0.98rem;font-weight:800;color:#14532d">👋 Chào mừng <strong>${escapeHtml(lastNamed.displayName)}</strong> quay trở lại!</div>
+            <div style="font-size:0.86rem;color:#166534;margin:4px 0 10px">
+              Hồ sơ trước đây: ${lastNamed.rank.icon} <strong>Lv.${lastNamed.rank.level} • ${escapeHtml(lastNamed.rank.title)}</strong> (${lastNamed.xp} XP)
+            </div>
+            <button type="button" id="btn-entry-continue" class="ctrl-btn export-primary" style="width:100%;justify-content:center">
+              🚀 Tiếp tục với tên "${escapeHtml(lastNamed.displayName)}"
+            </button>
+            ${allNamed.length > 1 ? `
+              <div style="font-size:0.8rem;color:#475569;margin-top:10px">Hoặc chọn nhanh tên khác đã lưu trên máy:</div>
+              <div class="entry-saved-chips">
+                ${allNamed.filter(p => p.id !== lastNamed.id).slice(0, 6).map(p => `
+                  <button type="button" class="small-btn" data-entry-pick="${escapeHtml(p.id)}">${p.rank.icon} ${escapeHtml(p.displayName)} (${p.xp} XP)</button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : `
+          <div class="section-box" style="margin-bottom:12px">
+            <h3 style="margin-top:0">🏷️ Lần đầu truy cập — Đặt tên / Nickname</h3>
+            <p class="helper-text" style="margin-top:0">Nhập tên hoặc Nickname (VD: <em>Minh Anh 12A1</em>) để tích lũy điểm XP và chinh phục 12 danh hiệu Sinh học 12.</p>
+          </div>
+        `}
+
+        <div class="section-box">
+          <strong>${lastNamed ? 'Hoặc đăng nhập bằng tên học sinh mới:' : 'Tên / Nickname học sinh:'}</strong>
+          <div class="practice-input-row" style="margin-top:8px">
+            <input id="entry-name-input" type="text" class="practice-input" maxlength="32" placeholder="Nhập Tên / Nickname + Lớp..." autocomplete="off" />
+            <button type="button" id="btn-entry-start-new" class="small-btn primary-outline">💾 Lưu & Vào học</button>
+          </div>
+          <div id="entry-err-box" class="feedback-box error hidden" style="margin-top:8px"></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <strong style="font-size:0.88rem">Chọn chế độ bắt đầu (dành cho Học sinh):</strong>
+          <div class="entry-mode-grid">
+            <button type="button" class="entry-mode-card ${chosenStartMode === 'practice' ? 'active' : ''}" data-entry-mode="practice">
+              <div style="font-weight:800">📘 Chế độ Luyện tập</div>
+              <div style="font-size:0.78rem;color:#475569;margin-top:2px">Chọn chuyên đề, tương tác mô hình, gợi ý & đáp án từng bước.</div>
+            </button>
+            <button type="button" class="entry-mode-card ${chosenStartMode === 'challenge' ? 'active' : ''}" data-entry-mode="challenge">
+              <div style="font-weight:800">⏱️ Chế độ Thử thách</div>
+              <div style="font-size:0.78rem;color:#475569;margin-top:2px">Thi tính giờ, xếp hạng Top 10 hôm nay & thách đấu theo mã đề.</div>
+            </button>
+          </div>
+        </div>
+
+        <div style="margin:10px 0 12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+          <label class="toggle-chip" style="color:#0f172a">
+            <input type="checkbox" id="chk-entry-tour" />
+            <span>🧭 <strong>Xem hướng dẫn làm quen nhanh (4 bước)</strong> dành cho người mới</span>
+          </label>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
+          ${mustLogin ? '<span style="font-size:0.8rem;color:#b45309">⚠️ Giáo viên yêu cầu đăng nhập tài khoản Google / Email để bắt đầu.</span>' : '<button type="button" id="btn-entry-guest" class="link-btn">Vào nhanh với tư cách Khách</button>'}
+          <button type="button" id="btn-entry-teacher" class="small-btn accent-outline">👩‍🏫 Tôi là Giáo viên</button>
+        </div>
+      `;
+
+      const finishAsStudent = () => {
+        const wantTour = $('chk-entry-tour') && $('chk-entry-tour').checked;
+        renderStudentPill();
+        setUserRole('student');
+        if (incomingDuel && !state.challenge.duel) {
+          applyIncomingDuel(incomingDuel);
+          state.pendingDuel = null;
+        }
+        setAppMode(chosenStartMode);
+        if (chosenStartMode === 'practice' && state.pendingTopicId && TOPICS && TOPICS.isReady(state.pendingTopicId)) {
+          const targetTopic = state.pendingTopicId;
+          state.pendingTopicId = '';
+          openTopic(targetTopic);
+        }
+        modal.classList.add('hidden');
+        syncLeaderboardSilent();
+        if (wantTour) {
+          setTimeout(() => openOnboardingTour(), 180);
+        }
+      };
+
+      if ($('btn-entry-google') && CLOUD) {
+        $('btn-entry-google').onclick = async () => {
+          const res = await CLOUD.signInWithGoogle();
+          if (res.ok && res.user) {
+            STUDENT.saveNickname(res.user.displayName || res.user.email.split('@')[0]);
+            finishAsStudent();
+          } else if (!res.ok) {
+            const err = $('entry-cloud-err');
+            err.textContent = `❌ ${res.error}`;
+            err.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-entry-email-reg') && CLOUD) {
+        $('btn-entry-email-reg').onclick = async () => {
+          const nm = $('entry-auth-name').value.trim();
+          const em = $('entry-auth-email').value.trim();
+          const pw = $('entry-auth-pass').value;
+          const res = await CLOUD.registerWithEmail(em, pw, nm);
+          if (res.ok && res.user) {
+            STUDENT.saveNickname(nm || em.split('@')[0]);
+            finishAsStudent();
+          } else {
+            const err = $('entry-cloud-err');
+            err.textContent = `❌ ${res.error}`;
+            err.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-entry-email-login') && CLOUD) {
+        $('btn-entry-email-login').onclick = async () => {
+          const em = $('entry-auth-email').value.trim();
+          const pw = $('entry-auth-pass').value;
+          const res = await CLOUD.signInWithEmail(em, pw);
+          if (res.ok && res.user) {
+            STUDENT.saveNickname(res.user.displayName || em.split('@')[0]);
+            finishAsStudent();
+          } else {
+            const err = $('entry-cloud-err');
+            err.textContent = `❌ ${res.error}`;
+            err.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-entry-signout') && CLOUD) {
+        $('btn-entry-signout').onclick = async () => {
+          await CLOUD.signOut();
+          renderEntryBody();
+        };
+      }
+
+      body.querySelectorAll('[data-entry-mode]').forEach(btn => {
+        btn.onclick = () => {
+          chosenStartMode = btn.dataset.entryMode;
+          body.querySelectorAll('[data-entry-mode]').forEach(b => b.classList.toggle('active', b === btn));
+        };
+      });
+
+      if ($('btn-entry-continue') && lastNamed) {
+        $('btn-entry-continue').onclick = () => {
+          STUDENT.selectProfileById(lastNamed.id);
+          finishAsStudent();
+        };
+      }
+
+      body.querySelectorAll('[data-entry-pick]').forEach(btn => {
+        btn.onclick = () => {
+          STUDENT.selectProfileById(btn.dataset.entryPick);
+          finishAsStudent();
+        };
+      });
+
+      const submitNewName = () => {
+        const val = $('entry-name-input').value;
+        const res = STUDENT.switchOrCreateStudent(val);
+        if (!res.ok) {
+          const err = $('entry-err-box');
+          err.textContent = `❌ ${res.error}`;
+          err.classList.remove('hidden');
+          return;
+        }
+        finishAsStudent();
+      };
+
+      $('btn-entry-start-new').onclick = submitNewName;
+      $('entry-name-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); submitNewName(); }
+      });
+
+      if ($('btn-entry-guest')) {
+        $('btn-entry-guest').onclick = () => finishAsStudent();
+      }
+
+      $('btn-entry-teacher').onclick = () => {
+        modal.classList.add('hidden');
+        ensureTeacherGate(() => setUserRole('teacher'));
+      };
+    };
+
+    renderEntryBody();
+    modal.classList.remove('hidden');
+  }
+
+  /* ================= GUIDE & ONBOARDING TOUR ================= */
+  function openGuideModal() {
+    const modal = $('guide-modal');
+    const titleEl = $('guide-title');
+    const body = $('guide-modal-body');
+    if (!modal || !body) return;
+
+    const mod = state.activeTopicId !== 'home' && TOPICS ? TOPICS.get(state.activeTopicId) : null;
+    if (mod && typeof mod.getGuideHtml === 'function') {
+      if (titleEl) titleEl.textContent = `📖 Quy ước & Hướng dẫn — ${mod.title}`;
+      body.innerHTML = mod.getGuideHtml();
+    } else {
+      if (titleEl) titleEl.textContent = '📖 Quy ước & Hướng dẫn Sinhhocthuvi-KNTT';
+      body.innerHTML = `
+        <ul class="guide-list">
+          <li><strong>🏠 Trang Tổng quan & Thanh chuyên đề:</strong> Chứa lộ trình 6 chuyên đề Sinh học 12 (KNTT). Hiện <strong>Chuyên đề Phả hệ</strong> đã sẵn sàng hoàn chỉnh với 40 sơ đồ tương tác.</li>
+          <li><strong>🩺 Quy ước Phả hệ chuẩn:</strong> Hình vuông (□) là Nam, hình tròn (○) là Nữ; tô màu đỏ là bị bệnh; hình thoi (◇) là Con dự kiến; số La Mã chỉ thế hệ (I, II, III).</li>
+          <li><strong>⏱️ Thử thách & ⚔️ Thách đấu:</strong> Mỗi người làm bài theo cùng mã đề (<code>seed</code>) để so điểm & thời gian qua link/QR và ghi danh lên <strong>Top 10 Hôm nay</strong>.</li>
+          <li><strong>🏅 12 Danh hiệu Sinh học 12:</strong> Làm đúng bài tập và thử thách để tích lũy XP từ Lv.1 🌱 đến Lv.12 🏆 Thủ khoa Sinh học 12.</li>
+        </ul>
+      `;
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function clearTourFocus() {
+    document.querySelectorAll('.tour-focus').forEach(el => el.classList.remove('tour-focus'));
+  }
+
+  function openOnboardingTour() {
+    const overlay = $('tour-modal');
+    const card = $('tour-card');
+    if (!overlay || !card) return;
+
+    if (state.appMode !== 'practice') setAppMode('practice');
+
+    const steps = [
+      {
+        title: '1. Trang Tổng quan & Thanh chọn Chuyên đề',
+        desc: 'Thanh phía trên hiển thị <strong>6 chuyên đề Sinh học 12 (KNTT)</strong>. Bạn có thể chuyển nhanh giữa Trang Tổng quan và Chuyên đề đang mở bất kỳ lúc nào.',
+        selector: '#topic-bar'
+      },
+      {
+        title: '2. Tương tác trực quan theo từng chuyên đề',
+        desc: 'Vào <strong>Chuyên đề Phả hệ</strong> để trải nghiệm 40 sơ đồ tương tác: xác định quy luật, chạm vào từng cá thể (□/○/◇) để suy luận kiểu gene và tính xác suất.',
+        selector: state.activeTopicId === 'home' ? '#hub-dashboard' : '#topic-mount'
+      },
+      {
+        title: '3. Thi Thử thách, Top 10 & Thách đấu bạn bè',
+        desc: 'Bật <strong>⏱️ Thử thách</strong> để làm bài kiểm tra tính giờ, xem <strong>🏆 Top 10 Hôm nay / Tổng XP</strong> hoặc tạo link/QR ⚔️ Thách đấu cùng một đề với bạn bè.',
+        selector: '#student-mode-switch'
+      },
+      {
+        title: '4. Tích lũy XP & Chinh phục 12 Danh hiệu',
+        desc: 'Mỗi câu trả lời đúng sẽ cộng điểm XP giúp bạn thăng cấp qua <strong>12 danh hiệu Sinh học 12</strong>! Nhấp vào thẻ Nickname trên đầu trang để xem tiến độ.',
+        selector: '#btn-student-profile'
+      }
+    ];
+
+    let stepIdx = 0;
+
+    const renderStep = () => {
+      clearTourFocus();
+      const s = steps[stepIdx];
+      const target = document.querySelector(s.selector);
+      if (target) {
+        target.classList.add('tour-focus');
+        try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
+
+      card.innerHTML = `
+        <div class="section-title-row" style="margin-bottom:8px">
+          <span class="badge purple">Hướng dẫn ${stepIdx + 1}/${steps.length}</span>
+          <button type="button" id="btn-tour-skip" class="link-btn">✕ Đóng</button>
+        </div>
+        <h3 id="tour-step-title" style="margin:0 0 8px;font-size:1.08rem">${s.title}</h3>
+        <p style="margin:0 0 14px;font-size:0.92rem;color:#334155;line-height:1.5">${s.desc}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="tour-dots">
+            ${steps.map((_, i) => `<span class="tour-dot ${i === stepIdx ? 'active' : ''}"></span>`).join('')}
+          </div>
+          <div style="display:flex;gap:8px">
+            ${stepIdx > 0 ? '<button type="button" id="btn-tour-prev" class="small-btn">← Trước</button>' : ''}
+            <button type="button" id="btn-tour-next" class="ctrl-btn export-primary" style="min-height:36px">
+              ${stepIdx === steps.length - 1 ? '✅ Hoàn tất & Bắt đầu' : 'Tiếp theo →'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      const closeTour = () => {
+        clearTourFocus();
+        overlay.classList.add('hidden');
+      };
+
+      $('btn-tour-skip').onclick = closeTour;
+      if ($('btn-tour-prev')) {
+        $('btn-tour-prev').onclick = () => { stepIdx -= 1; renderStep(); };
+      }
+      $('btn-tour-next').onclick = () => {
+        if (stepIdx < steps.length - 1) { stepIdx += 1; renderStep(); }
+        else closeTour();
+      };
+    };
+
+    overlay.classList.remove('hidden');
+    renderStep();
+  }
+
+  /* ================= TOP CONTROLS & BOOTSTRAP ================= */
+  function bindTopControls() {
+    if ($('brand-home-trigger')) {
+      $('brand-home-trigger').addEventListener('click', () => {
+        closeMobileMenus();
+        openHomeDashboard();
+      });
+      $('brand-home-trigger').addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHomeDashboard(); }
+      });
+    }
+
+    if ($('btn-nav-toggle') && $('topbar-menu')) {
+      $('btn-nav-toggle').addEventListener('click', () => {
+        const menu = $('topbar-menu');
+        const isOpen = menu.classList.toggle('open');
+        $('btn-nav-toggle').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      $('topbar-menu').querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('topbar-menu').classList.remove('open');
+          $('btn-nav-toggle').setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    if ($('btn-topic-toggle') && $('topic-tabs')) {
+      $('btn-topic-toggle').addEventListener('click', () => {
+        const tabs = $('topic-tabs');
+        const isOpen = tabs.classList.toggle('open');
+        $('btn-topic-toggle').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    }
+
+    document.querySelectorAll('[data-appmode]').forEach(btn => {
+      btn.addEventListener('click', () => setAppMode(btn.dataset.appmode));
+    });
+
+    if ($('btn-sound-toggle')) {
+      $('btn-sound-toggle').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        updateSoundUI();
+        if (state.soundEnabled) playAnswerEffect(true, $('btn-sound-toggle'));
+      });
+    }
+
+    if ($('btn-switch-role')) {
+      $('btn-switch-role').addEventListener('click', () => {
+        if (state.userRole === 'teacher') {
+          setUserRole('student');
+        } else {
+          ensureTeacherGate(() => setUserRole('teacher'));
+        }
+      });
+    }
+
+    if ($('btn-fullscreen')) {
+      $('btn-fullscreen').addEventListener('click', () => {
+        const docEl = document.documentElement;
+        const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isNativeFs && !state.fullscreenActive) {
+          state.fullscreenActive = true;
+          updateFullscreenUI();
+          try {
+            if (docEl.requestFullscreen) {
+              const p = docEl.requestFullscreen();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } else if (docEl.webkitRequestFullscreen) {
+              docEl.webkitRequestFullscreen();
+            }
+          } catch (err) {}
+        } else {
+          state.fullscreenActive = false;
+          updateFullscreenUI();
+          try {
+            if (document.fullscreenElement && document.exitFullscreen) {
+              const p = document.exitFullscreen();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          } catch (err) {}
+        }
+      });
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      state.fullscreenActive = Boolean(document.fullscreenElement);
+      updateFullscreenUI();
+    });
+
+    if ($('btn-projector')) {
+      $('btn-projector').addEventListener('click', () => {
+        state.projectorMode = !state.projectorMode;
+        document.body.classList.toggle('projector-mode', state.projectorMode);
+        $('btn-projector').classList.toggle('active', state.projectorMode);
+      });
+    }
+
+    function applyTeacherToggle() {
+      state.teacherMode = !state.teacherMode;
+      $('btn-teacher').classList.toggle('active', state.teacherMode);
+      if (mountedTopicId && TOPICS) {
+        const mod = TOPICS.get(mountedTopicId);
+        if (mod && typeof mod.onShellStateChange === 'function') {
+          mod.onShellStateChange(createTopicContext());
+        }
+      }
+    }
+
+    if ($('btn-teacher')) {
+      $('btn-teacher').addEventListener('click', () => {
+        if (state.teacherMode) {
+          applyTeacherToggle();
+          return;
+        }
+        ensureTeacherGate(applyTeacherToggle);
+      });
+    }
+
+    if ($('btn-teacher-local-pin')) {
+      $('btn-teacher-local-pin').addEventListener('click', () => ensureTeacherGate(openTeacherLocalPinSetupModal));
+    }
+    if ($('btn-teacher-portal')) {
+      $('btn-teacher-portal').addEventListener('click', () => ensureTeacherGate(openTeacherPortalModal));
+    }
+
+    if ($('btn-admin')) {
+      $('btn-admin').addEventListener('click', () => ensureAdminGate(openAdminModal));
+    }
+
+    if ($('btn-export')) {
+      $('btn-export').addEventListener('click', () => {
+        if (EXPORT) EXPORT.openModal(state.activeTopicId);
+      });
+    }
+
+    if ($('btn-tour')) $('btn-tour').addEventListener('click', openOnboardingTour);
+    if ($('btn-leaderboard')) $('btn-leaderboard').addEventListener('click', openLeaderboardModal);
+    if ($('btn-share')) $('btn-share').addEventListener('click', () => openShareModal(null));
+
+    if ($('btn-guide')) $('btn-guide').addEventListener('click', openGuideModal);
+    if ($('btn-close-guide')) $('btn-close-guide').addEventListener('click', () => $('guide-modal').classList.add('hidden'));
+    if ($('guide-modal')) {
+      $('guide-modal').addEventListener('click', e => {
+        if (e.target === $('guide-modal')) $('guide-modal').classList.add('hidden');
+      });
+    }
+
+    if ($('btn-close-upcoming')) {
+      $('btn-close-upcoming').addEventListener('click', () => $('upcoming-topic-modal').classList.add('hidden'));
+    }
+    if ($('upcoming-topic-modal')) {
+      $('upcoming-topic-modal').addEventListener('click', e => {
+        if (e.target === $('upcoming-topic-modal')) $('upcoming-topic-modal').classList.add('hidden');
+      });
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      ['pin-modal', 'teacher-pin-modal', 'teacher-portal-modal', 'teacher-auth-modal', 'admin-modal', 'export-modal', 'guide-modal', 'upcoming-topic-modal', 'leaderboard-modal', 'share-modal', 'student-modal'].forEach(id => {
+        const el = $(id);
+        if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+      });
+      if (state.fullscreenActive && !document.fullscreenElement) {
+        state.fullscreenActive = false;
+        updateFullscreenUI();
+      }
+    });
+  }
+
+  function init() {
+    if (CLOUD) {
+      CLOUD.onAuthChange(async user => {
+        if (user && STUDENT) {
+          const nm = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+          STUDENT.saveNickname(nm);
+          renderStudentPill();
+        }
+        if (user) {
+          await CLOUD.getTeacherAccountRecord(user, true);
+        }
+        document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        if (state.activeTopicId === 'home') renderHubDashboard();
+        renderTeacherRefBanner();
+      });
+      state.pendingDuel = CLOUD.parseDuelFromUrl(window.location.search);
+    }
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      state.pendingSetId = sp.get('set') || '';
+      state.pendingTopicId = sp.get('tpc') || (state.pendingSetId ? 'review-hk1' : '');
+    } catch (e) {}
+    if (ANALYTICS) ANALYTICS.initSession();
+    renderTeacherRefBanner();
+    bindTopControls();
+    bindStudentModal();
+    bindAdminAndPinModals();
+    if (EXPORT) EXPORT.bindEvents(() => ({ activeTopicId: state.activeTopicId }));
+    setUserRole('student');
+    openHomeDashboard();
+    updateSoundUI();
+    renderStudentPill();
+    renderFooter();
+    openEntryModal();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  return {
+    openHomeDashboard,
+    openTopic,
+    setAppMode,
+    openShareModal,
+    openLeaderboardModal
+  };
+})();

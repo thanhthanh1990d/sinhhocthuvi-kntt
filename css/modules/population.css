@@ -1,0 +1,92 @@
+/* Styles cho Chuyên đề 3: Di truyền học Quần thể */
+.pop-workspace {
+  max-width: 1220px;
+  margin: 16px auto 32px;
+  padding: 0 16px;
+}
+
+.pop-hero-head {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, #ecfeff 0%, #f0fdf4 100%);
+}
+
+.pop-tab-panel {
+  display: none;
+  padding: 16px 20px;
+}
+
+.pop-tab-panel.active {
+  display: block;
+}
+
+.pop-svg-box {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px;
+  overflow-x: auto;
+}
+
+.pop-svg-box svg {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+}
+
+.pop-gen-table-wrap {
+  overflow-x: auto;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.pop-gen-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  min-width: 420px;
+}
+
+.pop-gen-table th,
+.pop-gen-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.pop-gen-table th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.pop-status-card {
+  border-radius: 12px;
+  padding: 12px 14px;
+  border: 2px solid;
+  margin-top: 10px;
+}
+
+.pop-status-card.eq {
+  background: #f0fdf4;
+  border-color: #22c55e;
+  color: #14532d;
+}
+
+.pop-status-card.uneq {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+@media (max-width: 768px) {
+  .pop-workspace {
+    margin: 8px auto 24px;
+    padding: 0 8px;
+  }
+  .pop-tab-panel {
+    padding: 12px;
+  }
+}

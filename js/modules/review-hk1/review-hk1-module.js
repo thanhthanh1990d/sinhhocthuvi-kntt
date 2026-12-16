@@ -1,0 +1,2828 @@
+/**
+ * Mô-đun Chuyên đề 7: Ôn tập cuối kỳ I — Sinh học 10, 11, 12 (Kết nối tri thức với cuộc sống).
+ * Bao gồm:
+ *  - Chuyển đổi 3 khối (Khối 10 • Khối 11 • Khối 12 KNTT) ngay đầu trang.
+ *  - Tab 1: Luyện tập theo chương & 3 dạng (MCQ, Đúng/Sai 4 ý, Trả lời ngắn số) + Bảng nhảy câu bên phải (PC).
+ *  - Tab 2: Luyện đề / Thi thử với Cấu trúc đề tùy biến theo khối/trường + Đồng hồ nổi khi cuộn + Khung tổng hợp đáp án theo câu bên phải (PC).
+ *  - Tab 3: AI Studio & Tải đề cương (Word .docx bắt tô đỏ/gạch chân, PDF, Copy-Paste + Gemini AI theo đúng khối).
+ *  - Tab 4: Kho Bộ đề cá nhân, Chia sẻ QR cho học sinh & Kho nguồn chung (Quản trị lythanhthanh1990d@gmail.com).
+ */
+(function () {
+  const PARSER = window.HK1_PARSER;
+  const TOPICS = window.APP_TOPICS;
+  const CLOUD = window.APP_CLOUD;
+  if (!PARSER || !TOPICS || !window.HK1_BANK) return;
+
+  const LOCAL_SETS_KEY = 'sh12_hk1_custom_sets_v1';
+  const GRADE_CFG_KEY = 'sh12_hk1_grade_exam_cfg_v1';
+  const $ = id => document.getElementById(id);
+
+  const GRADE_META = {
+    10: {
+      grade: 10,
+      icon: '📗',
+      short: 'Khối 10',
+      label: 'Sinh học 10 (KNTT)',
+      scopeBadge: 'Chương 1 • 2 • 3',
+      scopeDesc: 'Thành phần hóa học, Cấu trúc tế bào & Chuyển hóa năng lượng',
+      defaultPreset: 'cv7991_25'
+    },
+    11: {
+      grade: 11,
+      icon: '📘',
+      short: 'Khối 11',
+      label: 'Sinh học 11 (KNTT)',
+      scopeBadge: 'Chương 1 • 2',
+      scopeDesc: 'Trao đổi chất & Năng lượng (TV/ĐV) và Cảm ứng ở sinh vật',
+      defaultPreset: 'cv7991_25'
+    },
+    12: {
+      grade: 12,
+      icon: '📙',
+      short: 'Khối 12',
+      label: 'Sinh học 12 (KNTT)',
+      scopeBadge: 'Chương 1 • 2 • 3',
+      scopeDesc: 'Di truyền phân tử, NST & Quy luật di truyền, Quần thể & Phả hệ',
+      defaultPreset: 'std28'
+    }
+  };
+
+  const EXAM_PRESETS = {
+    std28: {
+      id: 'std28',
+      label: '🎯 Chuẩn TN THPT 2025 (18 TN + 4 Đ/S + 6 Số = 28 câu • 45 phút)',
+      mcqCount: 18, mcqPts: 0.25,
+      tfCount: 4, tfPts: 1.0,
+      shortCount: 6, shortPts: 0.25,
+      durationMin: 45,
+      essayNotePts: 0
+    },
+    cv7991_25: {
+      id: 'cv7991_25',
+      label: '📘 Mẫu Khối 10–11 (16 TN + 3 Đ/S + 6 Số = 25 câu • 45 phút • 10đ)',
+      mcqCount: 16, mcqPts: 0.25,
+      tfCount: 3, tfPts: 1.0,
+      shortCount: 6, shortPts: 0.5,
+      durationMin: 45,
+      essayNotePts: 0
+    },
+    school_7_3: {
+      id: 'school_7_3',
+      label: '🏫 Trường thi 7đ Trắc nghiệm + 3đ Tự luận giấy (12 TN + 2 Đ/S + 4 Số = 7,0đ)',
+      mcqCount: 12, mcqPts: 0.25,
+      tfCount: 2, tfPts: 1.0,
+      shortCount: 4, shortPts: 0.5,
+      durationMin: 35,
+      essayNotePts: 3
+    },
+    classic_28_2: {
+      id: 'classic_28_2',
+      label: '📝 Mẫu 70% TN + 30% Đúng/Sai (28 TN + 3 Đ/S + 0 Số)',
+      mcqCount: 28, mcqPts: 0.25,
+      tfCount: 3, tfPts: 1.0,
+      shortCount: 0, shortPts: 0.25,
+      durationMin: 45,
+      essayNotePts: 0
+    },
+    pure_mcq: {
+      id: 'pure_mcq',
+      label: '📋 100% Trắc nghiệm 4 lựa chọn (tối đa 40 câu)',
+      mcqCount: 40, mcqPts: 0.25,
+      tfCount: 0, tfPts: 1.0,
+      shortCount: 0, shortPts: 0.25,
+      durationMin: 45,
+      essayNotePts: 0
+    },
+    quick12: {
+      id: 'quick12',
+      label: '⚡ Đề ôn nhanh (6 TN + 2 Đ/S + 4 Số = 12 câu • 15 phút)',
+      mcqCount: 6, mcqPts: 0.25,
+      tfCount: 2, tfPts: 1.0,
+      shortCount: 4, shortPts: 0.5,
+      durationMin: 15,
+      essayNotePts: 0
+    },
+    custom: {
+      id: 'custom',
+      label: '⚙️ Tự tùy biến cấu trúc & điểm theo trường đang dạy...',
+      mcqCount: 16, mcqPts: 0.25,
+      tfCount: 3, tfPts: 1.0,
+      shortCount: 4, shortPts: 0.5,
+      durationMin: 45,
+      essayNotePts: 0
+    }
+  };
+
+  let shellCtx = null;
+  let mountContainer = null;
+  let examTimerId = null;
+
+  const savedGradeConfigs = loadGradeConfigs();
+
+  function getBankForGrade(grade) {
+    const g = Number(grade) || 12;
+    if (g === 10 && window.HK1_BANK_10) return window.HK1_BANK_10;
+    if (g === 11 && window.HK1_BANK_11) return window.HK1_BANK_11;
+    return window.HK1_BANK;
+  }
+
+  function loadGradeConfigs() {
+    try {
+      const raw = localStorage.getItem(GRADE_CFG_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveGradeConfigs() {
+    try {
+      localStorage.setItem(GRADE_CFG_KEY, JSON.stringify(savedGradeConfigs));
+    } catch (e) {}
+  }
+
+  function getDefaultConfigForGrade(grade) {
+    const g = Number(grade) || 12;
+    const presetKey = (GRADE_META[g] && GRADE_META[g].defaultPreset) || 'std28';
+    const base = EXAM_PRESETS[presetKey] || EXAM_PRESETS.std28;
+    const saved = savedGradeConfigs[String(g)];
+    if (saved && typeof saved === 'object') {
+      return {
+        preset: saved.preset || presetKey,
+        mcqCount: clampInt(saved.mcqCount, 0, 100, base.mcqCount),
+        mcqPts: clampNum(saved.mcqPts, 0.05, 5, base.mcqPts),
+        tfCount: clampInt(saved.tfCount, 0, 30, base.tfCount),
+        tfPts: clampNum(saved.tfPts, 0.1, 5, base.tfPts),
+        shortCount: clampInt(saved.shortCount, 0, 40, base.shortCount),
+        shortPts: clampNum(saved.shortPts, 0.05, 5, base.shortPts),
+        durationMin: clampInt(saved.durationMin, 5, 180, base.durationMin),
+        essayNotePts: clampNum(saved.essayNotePts, 0, 10, base.essayNotePts || 0)
+      };
+    }
+    return {
+      preset: presetKey,
+      mcqCount: base.mcqCount,
+      mcqPts: base.mcqPts,
+      tfCount: base.tfCount,
+      tfPts: base.tfPts,
+      shortCount: base.shortCount,
+      shortPts: base.shortPts,
+      durationMin: base.durationMin,
+      essayNotePts: base.essayNotePts || 0
+    };
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function clampNum(val, min, max, fallback) {
+    const n = Number(String(val ?? '').replace(',', '.'));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(n * 100) / 100));
+  }
+
+  const initialGradeCfg = getDefaultConfigForGrade(12);
+
+  const state = {
+    activeGrade: 12, // 10 | 11 | 12
+    activeSubtab: 'practice', // 'practice' | 'exam' | 'studio' | 'library'
+    // Tab 1 filters & answers
+    filterChapter: 'all',
+    filterType: 'all',
+    activeSetId: 'builtin',
+    practiceAnswers: {},
+
+    // Tab 2 Exam Simulator
+    exam: {
+      phase: 'setup',     // 'setup' | 'running' | 'finished'
+      preset: initialGradeCfg.preset,
+      sourceSetId: 'builtin',
+      config: { ...initialGradeCfg },
+      questions: [],
+      answers: {},
+      durationSec: initialGradeCfg.durationMin * 60,
+      timeLeft: 0,
+      startedAt: 0,
+      finishedAt: 0,
+      scoreReport: null,
+      onlyUnansweredFilter: false
+    },
+
+    // Tab 3 AI & Document Studio
+    studio: {
+      rawText: '',
+      fileName: '',
+      fileBuffer: null,
+      fileMime: '',
+      draftTitle: 'Bộ đề cương Ôn tập Cuối kỳ I — Sinh học 12',
+      draftQuestions: [],
+      statusMsg: '',
+      statusKind: 'info',
+      busy: false,
+      editingIdx: null
+    },
+
+    // Tab 4 Library & Admin Shared Pool
+    library: {
+      localSets: loadLocalSets(),
+      cloudMySets: [],
+      cloudPoolSets: [],
+      vipCatalog: [],
+      adminAllSets: [],
+      curatedDraftQuestions: [],
+      curatedTitle: 'Bộ Nguồn Chung Cuối Kỳ I — Sinhhocthuvi-KNTT',
+      curatedTier: 'basic',
+      activeSharedSet: null,
+      cloudLoaded: false
+    }
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatPts(num) {
+    return String(Math.round((Number(num) || 0) * 100) / 100).replace('.', ',');
+  }
+
+  function loadLocalSets() {
+    try {
+      const raw = localStorage.getItem(LOCAL_SETS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalSets() {
+    try {
+      localStorage.setItem(LOCAL_SETS_KEY, JSON.stringify(state.library.localSets));
+    } catch (e) {}
+  }
+
+  function formatClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function parseNumericInput(val) {
+    if (val === null || val === undefined) return NaN;
+    const cleaned = String(val).trim().replace(/\s+/g, '').replace(',', '.');
+    if (!cleaned) return NaN;
+    if (/^-?\d+(\.\d+)?\/-?\d+(\.\d+)?$/.test(cleaned)) {
+      const [a, b] = cleaned.split('/').map(Number);
+      return b !== 0 ? a / b : NaN;
+    }
+    return Number(cleaned);
+  }
+
+  function checkNumericMatch(userVal, targetAns, tol = 0.01) {
+    const u = parseNumericInput(userVal);
+    const t = Number(targetAns);
+    if (!Number.isFinite(u) || !Number.isFinite(t)) return { valid: false, isCorrect: false };
+    const diff = Math.abs(u - t);
+    const ok = diff <= Math.max(0.0001, Number(tol) || 0.01);
+    return { valid: true, isCorrect: ok, parsed: u };
+  }
+
+  function getBuiltinUnifiedList(gradeOverride) {
+    const bank = getBankForGrade(gradeOverride || state.activeGrade);
+    return [
+      ...(bank.mcq || []).map(q => ({ ...q, type: 'mcq' })),
+      ...(bank.tf || []).map(q => ({ ...q, type: 'tf' })),
+      ...(bank.short || []).map(q => ({ ...q, type: 'short' }))
+    ];
+  }
+
+  function findSetById(setId) {
+    if (!setId || setId === 'builtin') return null;
+    if (state.library.activeSharedSet && state.library.activeSharedSet.id === setId) {
+      return state.library.activeSharedSet;
+    }
+    return (
+      state.library.localSets.find(s => s.id === setId) ||
+      state.library.cloudMySets.find(s => s.id === setId) ||
+      state.library.cloudPoolSets.find(s => s.id === setId) ||
+      state.library.adminAllSets.find(s => s.id === setId) ||
+      null
+    );
+  }
+
+  function getAllAvailableCustomSets(gradeFilter = null) {
+    const map = new Map();
+    if (state.library.activeSharedSet) map.set(state.library.activeSharedSet.id, state.library.activeSharedSet);
+    state.library.localSets.forEach(s => map.set(s.id, s));
+    state.library.cloudMySets.forEach(s => map.set(s.id, s));
+    state.library.cloudPoolSets.forEach(s => map.set(s.id, s));
+    const list = Array.from(map.values());
+    if (!gradeFilter) return list;
+    return list.filter(s => (Number(s.grade) || 12) === Number(gradeFilter));
+  }
+
+  function getActiveQuestionPool() {
+    const customSet = findSetById(state.activeSetId);
+    if (customSet && Array.isArray(customSet.questions)) {
+      return customSet.questions.map((q, idx) => ({
+        ...q,
+        id: q.id || `${customSet.id}_q_${idx}`,
+        type: q.type || 'mcq'
+      }));
+    }
+    return getBuiltinUnifiedList(state.activeGrade);
+  }
+
+  function pickSeeded(arr, count, rng) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, Math.min(count, copy.length));
+  }
+
+  function switchGrade(gradeNum, opts = {}) {
+    const g = [10, 11, 12].includes(Number(gradeNum)) ? Number(gradeNum) : 12;
+    state.activeGrade = g;
+    state.filterChapter = 'all';
+    state.filterType = 'all';
+
+    const activeCustom = findSetById(state.activeSetId);
+    if (activeCustom && (Number(activeCustom.grade) || 12) !== g) {
+      state.activeSetId = 'builtin';
+    }
+    if (!opts.keepExamState) {
+      stopExamTimer();
+      const gCfg = getDefaultConfigForGrade(g);
+      state.exam.phase = 'setup';
+      state.exam.preset = gCfg.preset;
+      state.exam.config = { ...gCfg };
+      state.exam.sourceSetId = state.activeSetId;
+      state.exam.durationSec = gCfg.durationMin * 60;
+    }
+    if (!state.studio.draftQuestions.length || opts.updateDraftTitle) {
+      state.studio.draftTitle = `Bộ đề cương Ôn tập Cuối kỳ I — Sinh học ${g}`;
+    }
+
+    if (mountContainer) {
+      updateHeaderForGrade();
+      switchSubtab(state.activeSubtab || 'practice');
+    }
+  }
+
+  function updateHeaderForGrade() {
+    if (!mountContainer) return;
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    const titleEl = $('hk1-hero-title');
+    const scopeEl = $('hk1-hero-scope');
+    const subEl = $('hk1-hero-sub');
+    if (titleEl) titleEl.textContent = `📝 Ôn tập cuối kỳ I — ${gm.label}`;
+    if (scopeEl) scopeEl.textContent = gm.scopeBadge;
+    if (subEl) subEl.textContent = `${gm.scopeDesc}. Tùy biến cấu trúc đề theo khối/trường hoặc nạp đề cương Word/PDF để AI nhận diện.`;
+    mountContainer.querySelectorAll('.hk1-grade-btn').forEach(btn => {
+      const active = Number(btn.dataset.grade) === state.activeGrade;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  /* ================= HELPER: JUMP TO QUESTION & SIDEBAR PALETTE ================= */
+  function jumpToQuestionElement(domId) {
+    const el = document.getElementById(domId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('hk1-q-flash');
+    void el.offsetWidth;
+    el.classList.add('hk1-q-flash');
+    setTimeout(() => el.classList.remove('hk1-q-flash'), 1200);
+  }
+
+  function getExamQuestionChipInfo(q, idx, ans, isFinished, detail) {
+    const num = idx + 1;
+    if (isFinished && detail) {
+      if (q.type === 'tf') {
+        const right = detail.rightCount || 0;
+        const total = detail.totalStmts || (q.statements || []).length || 4;
+        const cls = right === total ? 'correct' : (right > 0 ? 'partial' : 'wrong');
+        return { cls, label: `${num} (${right}/${total})`, title: `Câu ${num}: Đúng ${right}/${total} ý (${detail.pts}đ)` };
+      }
+      return {
+        cls: detail.ok ? 'correct' : 'wrong',
+        label: detail.ok ? `${num} ✓` : `${num} ✕`,
+        title: `Câu ${num}: ${detail.ok ? 'Đúng' : 'Chưa đúng'} (${detail.pts}đ)`
+      };
+    }
+
+    if (q.type === 'mcq') {
+      if (typeof ans === 'number') {
+        const ch = String.fromCharCode(65 + ans);
+        return { cls: 'answered', label: `${num}·${ch}`, title: `Câu ${num}: Đã chọn ${ch}` };
+      }
+      return { cls: '', label: String(num), title: `Câu ${num}: Chưa chọn đáp án` };
+    }
+    if (q.type === 'tf') {
+      const stObj = (ans && typeof ans === 'object') ? ans : {};
+      const total = (q.statements || []).length || 4;
+      const done = Object.keys(stObj).filter(k => typeof stObj[k] === 'boolean').length;
+      if (done === 0) return { cls: '', label: String(num), title: `Câu ${num} (Đ/S): Chưa làm` };
+      if (done < total) return { cls: 'partial', label: `${num} (${done}/${total})`, title: `Câu ${num} (Đ/S): Mới chọn ${done}/${total} ý` };
+      return { cls: 'answered', label: `${num}·ĐS`, title: `Câu ${num} (Đ/S): Đã làm đủ ${total}/${total} ý` };
+    }
+    const raw = String(ans ?? '').trim();
+    if (raw) return { cls: 'answered', label: `${num}·✓`, title: `Câu ${num} (Số): Đã nhập "${raw}"` };
+    return { cls: '', label: String(num), title: `Câu ${num} (Số): Chưa nhập đáp án` };
+  }
+
+  function isExamQuestionDone(q, ans) {
+    if (q.type === 'mcq') return typeof ans === 'number';
+    if (q.type === 'tf') {
+      const stObj = (ans && typeof ans === 'object') ? ans : {};
+      const total = (q.statements || []).length || 4;
+      return Object.keys(stObj).filter(k => typeof stObj[k] === 'boolean').length >= total;
+    }
+    return Boolean(String(ans ?? '').trim());
+  }
+
+  function updateExamPaletteUI() {
+    const ex = state.exam;
+    if (!ex.questions.length) return;
+    const isFinished = ex.phase === 'finished';
+    let doneCount = 0;
+
+    ex.questions.forEach((q, idx) => {
+      if (isExamQuestionDone(q, ex.answers[idx])) doneCount += 1;
+      const chip = document.getElementById(`hk1-ex-chip-${idx}`);
+      if (!chip) return;
+      const detail = isFinished && ex.scoreReport ? ex.scoreReport.details[idx] : null;
+      const info = getExamQuestionChipInfo(q, idx, ex.answers[idx], isFinished, detail);
+      chip.className = `hk1-nav-chip ${info.cls}`;
+      chip.textContent = info.label;
+      chip.title = info.title;
+    });
+
+    const total = ex.questions.length;
+    const leftCount = Math.max(0, total - doneCount);
+    const progEl = $('hk1-ex-prog-text');
+    if (progEl) progEl.textContent = `Đã làm ${doneCount}/${total} câu`;
+    const sideDoneEl = $('hk1-side-done-badge');
+    if (sideDoneEl) sideDoneEl.textContent = `Đã làm: ${doneCount}/${total}`;
+    const sideLeftEl = $('hk1-side-left-badge');
+    if (sideLeftEl) sideLeftEl.textContent = `Chưa làm: ${leftCount}`;
+    const nextBtn = $('btn-hk1-jump-unanswered');
+    if (nextBtn) {
+      nextBtn.disabled = leftCount === 0;
+      nextBtn.textContent = leftCount > 0 ? `🔎 Tới câu chưa làm (${leftCount})` : '✅ Đã làm hết các câu!';
+    }
+  }
+
+  function getPracticeChipInfo(q, idx) {
+    const num = idx + 1;
+    const st = state.practiceAnswers[q.id];
+    if (!st) return { cls: '', label: String(num), title: `Câu ${num}: Chưa làm` };
+    if (q.type === 'mcq') {
+      return {
+        cls: st.isCorrect ? 'correct' : 'wrong',
+        label: st.isCorrect ? `${num}·${String.fromCharCode(65 + st.chosen)}` : `${num} ✕`,
+        title: `Câu ${num}: ${st.isCorrect ? 'Đúng' : 'Sai'}`
+      };
+    }
+    if (q.type === 'tf') {
+      const total = (q.statements || []).length || 4;
+      let done = 0, right = 0;
+      for (let i = 0; i < total; i++) {
+        if (st[`s_${i}`]) {
+          done += 1;
+          if (st[`s_${i}`].isCorrect) right += 1;
+        }
+      }
+      if (done === 0) return { cls: '', label: String(num), title: `Câu ${num}: Chưa làm` };
+      if (done < total) return { cls: 'partial', label: `${num} (${done}/${total})`, title: `Câu ${num}: Đã làm ${done}/${total} ý` };
+      return {
+        cls: right === total ? 'correct' : (right > 0 ? 'partial' : 'wrong'),
+        label: `${num} (${right}/${total})`,
+        title: `Câu ${num}: Đúng ${right}/${total} ý`
+      };
+    }
+    if (st.checked) {
+      return {
+        cls: st.isCorrect ? 'correct' : 'wrong',
+        label: st.isCorrect ? `${num} ✓` : `${num} ✕`,
+        title: `Câu ${num}: ${st.isCorrect ? 'Đúng' : 'Chưa đúng'}`
+      };
+    }
+    return { cls: '', label: String(num), title: `Câu ${num}: Chưa kiểm tra` };
+  }
+
+  /* ================= SUBTAB 1: PRACTICE BY CHAPTER & TYPE ================= */
+  function renderPracticeTab() {
+    const box = $('hk1-practice-panel');
+    if (!box) return;
+
+    const PRAC = window.APP_PRACTICE;
+    const bank = getBankForGrade(state.activeGrade);
+    if (window.APP_QSTATS) window.APP_QSTATS.registerCatalogQuestions('review-hk1', getBuiltinUnifiedList(state.activeGrade));
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    const allSets = getAllAvailableCustomSets(state.activeGrade);
+    const allSetsAllGrades = getAllAvailableCustomSets();
+    const activeSet = findSetById(state.activeSetId);
+    const pool = getActiveQuestionPool();
+
+    const filtered = pool.filter(q => {
+      const chOk = state.filterChapter === 'all' || String(q.chapter || 1) === String(state.filterChapter);
+      const tpOk = state.filterType === 'all' || q.type === state.filterType;
+      return chOk && tpOk;
+    });
+
+    const scopeKey = `g${state.activeGrade}_${state.activeSetId}_c${state.filterChapter}_t${state.filterType}`;
+    const sessInfo = PRAC
+      ? PRAC.buildSessionList('review-hk1', scopeKey, filtered)
+      : { items: filtered, totalPool: filtered.length, seenCount: 0, unseenCount: filtered.length, wrongCount: 0, session: { limit: 0, finished: false } };
+    const displayList = sessInfo.items;
+
+    const solvedCount = displayList.filter(q => {
+      const st = state.practiceAnswers[q.id];
+      if (!st) return false;
+      if (q.type === 'tf') {
+        return (q.statements || []).every((_, si) => st[`s_${si}`] && st[`s_${si}`].isCorrect);
+      }
+      return Boolean(st.isCorrect);
+    }).length;
+
+    const displaySets = allSets.length ? allSets : allSetsAllGrades;
+    const knowledgeCards = (window.HK1_KNOWLEDGE_BY_GRADE && window.HK1_KNOWLEDGE_BY_GRADE[state.activeGrade]) || [];
+
+    box.innerHTML = `
+      ${knowledgeCards.length ? `
+        <details class="section-box" style="margin-bottom:10px;background:#f8fafc">
+          <summary style="cursor:pointer;font-weight:700;color:#0f172a;display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span>📖 Mở xem Tóm tắt Kiến thức Trọng tâm — ${escapeHtml(gm.label)} (${knowledgeCards.length} chương)</span>
+            <span class="badge blue">Nhấn để mở/thu gọn</span>
+          </summary>
+          ${PRAC ? PRAC.renderKnowledgeCardsHtml(knowledgeCards, `Kiến thức trọng tâm Ôn thi Cuối kỳ I — ${gm.label}`) : ''}
+        </details>
+      ` : ''}
+
+      <div class="section-box hk1-filter-bar">
+        <div class="section-title-row" style="margin-bottom:8px">
+          <div>
+            <strong>🎯 Luyện tập Cuối kỳ I — ${escapeHtml(gm.label)}</strong>
+            <div class="helper-text" style="margin:2px 0 0">
+              ${activeSet ? `Đang dùng bộ đề: <strong>${escapeHtml(activeSet.title)}</strong> (${pool.length} câu)` : `Ngân hàng chuẩn ${escapeHtml(gm.label)} (${pool.length} câu: Phần I, II, III)`}
+            </div>
+          </div>
+          <span class="pill sync-pill">Đúng lượt này: ${solvedCount}/${displayList.length}</span>
+        </div>
+
+        <div class="hk1-filters-grid">
+          <label class="export-field">
+            <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
+            <select id="hk1-prac-source" class="compact-select">
+              <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
+              ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+            </select>
+          </label>
+
+          <label class="export-field">
+            <span>Phạm vi chương:</span>
+            <select id="hk1-prac-chapter" class="compact-select">
+              <option value="all" ${state.filterChapter === 'all' ? 'selected' : ''}>Tất cả các chương HK I</option>
+              ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${String(state.filterChapter) === String(ch.id) ? 'selected' : ''}>${escapeHtml(ch.name)}</option>`).join('')}
+            </select>
+          </label>
+
+          <label class="export-field">
+            <span>Dạng câu hỏi:</span>
+            <select id="hk1-prac-type" class="compact-select">
+              <option value="all" ${state.filterType === 'all' ? 'selected' : ''}>Tất cả 3 dạng (P.I, II, III)</option>
+              <option value="mcq" ${state.filterType === 'mcq' ? 'selected' : ''}>Phần I: Trắc nghiệm 4 lựa chọn</option>
+              <option value="tf" ${state.filterType === 'tf' ? 'selected' : ''}>Phần II: Trắc nghiệm Đúng / Sai</option>
+              <option value="short" ${state.filterType === 'short' ? 'selected' : ''}>Phần III: Trả lời ngắn (Con số)</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" id="btn-hk1-prac-reset" class="small-btn">↺ Xóa đáp án đang hiện</button>
+          <button type="button" id="btn-hk1-prac-export" class="small-btn accent-outline">🖨️ Tải bộ lọc (Word / PDF)</button>
+          <button type="button" id="btn-hk1-to-exam" class="small-btn primary-outline">⏱️ Sang Thi thử & Tùy biến cấu trúc đề →</button>
+        </div>
+      </div>
+
+      ${filtered.length ? `
+        ${PRAC ? PRAC.renderSessionBarHtml({ topicId: 'review-hk1', scopeKey, fullList: filtered, sessionInfo: sessInfo, answerStateMap: state.practiceAnswers }) : ''}
+        <div class="hk1-exam-layout">
+          <div class="hk1-exam-main">
+            <div class="hk1-question-list">
+              ${displayList.map((q, idx) => renderPracticeQuestionCard(q, idx, bank)).join('')}
+            </div>
+            ${PRAC ? PRAC.renderSessionFooterHtml({ topicId: 'review-hk1', sessionInfo: sessInfo }) : ''}
+          </div>
+
+          <aside class="hk1-exam-sidebar" aria-label="Bảng tổng hợp tiến độ luyện tập">
+            <div class="hk1-sidebar-head">
+              <strong style="font-size:0.92rem">📋 Bảng tổng hợp câu</strong>
+              <span class="badge green">${solvedCount}/${displayList.length} đúng</span>
+            </div>
+            <div class="hk1-nav-grid">
+              ${displayList.map((q, idx) => {
+                const info = getPracticeChipInfo(q, idx);
+                return `<button type="button" class="hk1-nav-chip ${info.cls}" data-prac-jump="hk1-prac-q-${idx}" title="${escapeHtml(info.title)}">${escapeHtml(info.label)}</button>`;
+              }).join('')}
+            </div>
+            <div class="hk1-legend">
+              <span><i class="hk1-legend-dot" style="background:#f8fafc;border:1px solid #cbd5e1"></i>Chưa làm</span>
+              <span><i class="hk1-legend-dot" style="background:#16a34a"></i>Đúng</span>
+              <span><i class="hk1-legend-dot" style="background:#fef3c7;border:1px solid #f59e0b"></i>Một phần</span>
+              <span><i class="hk1-legend-dot" style="background:#dc2626"></i>Chưa đúng</span>
+            </div>
+          </aside>
+        </div>
+      ` : '<div class="feedback-box info">Không có câu hỏi nào khớp với bộ lọc hiện tại.</div>'}
+    `;
+
+    $('hk1-prac-source').onchange = e => {
+      state.activeSetId = e.target.value || 'builtin';
+      renderPracticeTab();
+    };
+    $('hk1-prac-chapter').onchange = e => {
+      state.filterChapter = e.target.value || 'all';
+      renderPracticeTab();
+    };
+    $('hk1-prac-type').onchange = e => {
+      state.filterType = e.target.value || 'all';
+      renderPracticeTab();
+    };
+    $('btn-hk1-prac-reset').onclick = () => {
+      displayList.forEach(q => { delete state.practiceAnswers[q.id]; });
+      renderPracticeTab();
+    };
+    if ($('btn-hk1-prac-export')) {
+      $('btn-hk1-prac-export').onclick = () => {
+        if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+        const srcLabel = activeSet ? activeSet.title : `Ngân hàng chuẩn ${gm.label}`;
+        window.APP_EXPORT.openDirectSheet({
+          title: `Bộ câu hỏi Ôn tập ${gm.short} (${displayList.length} câu)`,
+          subtitle: `Nguồn: ${srcLabel}`,
+          fileBaseName: `on-tap-sinh-${state.activeGrade}-hk1`,
+          topicId: 'review-hk1',
+          questions: displayList,
+          renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(displayList, {
+            isTeacherKey,
+            showHeaderMeta: true,
+            subtitle: `${gm.label} — ${srcLabel} (${displayList.length} câu)`
+          })
+        });
+      };
+    }
+    $('btn-hk1-to-exam').onclick = () => switchSubtab('exam');
+
+    if (PRAC) {
+      PRAC.bindSessionBar({
+        topicId: 'review-hk1',
+        scopeKey,
+        fullList: filtered,
+        onRerender: renderPracticeTab,
+        onClearAnswers: () => { filtered.forEach(q => { delete state.practiceAnswers[q.id]; }); }
+      });
+    }
+
+    box.querySelectorAll('[data-prac-jump]').forEach(btn => {
+      btn.onclick = () => jumpToQuestionElement(btn.dataset.pracJump);
+    });
+
+    bindPracticeCardEvents(box, displayList, scopeKey);
+  }
+
+  function renderPracticeQuestionCard(q, idx, bank) {
+    const chMeta = (bank.CHAPTERS || []).find(c => c.id === Number(q.chapter)) || (bank.CHAPTERS && bank.CHAPTERS[0]) || { short: `Ch.${q.chapter || 1}` };
+    const typeBadge = q.type === 'mcq'
+      ? '<span class="badge blue">Phần I • Nhiều lựa chọn</span>'
+      : (q.type === 'tf' ? '<span class="badge purple">Phần II • Đúng / Sai (4 ý)</span>' : '<span class="badge amber">Phần III • Trả lời ngắn (Số)</span>');
+    const st = state.practiceAnswers[q.id];
+    const showKey = shellCtx && shellCtx.isTeacherMode();
+
+    if (q.type === 'mcq') {
+      return `
+        <article id="hk1-prac-q-${idx}" class="quiz-item hk1-q-card" data-qid="${escapeHtml(q.id)}">
+          <div class="section-title-row" style="margin-bottom:8px">
+            <div class="title-row">
+              <strong>Câu ${idx + 1}</strong>
+              ${typeBadge}
+              <span class="pill">${escapeHtml(chMeta.short)}</span>
+            </div>
+          </div>
+          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div class="quiz-options">
+            ${(q.options || []).map((opt, oIdx) => {
+              let cls = 'choice-btn';
+              if (st && st.chosen === oIdx) cls += st.isCorrect ? ' correct' : ' wrong';
+              else if (showKey && q.answer === oIdx) cls += ' correct';
+              return `<button type="button" class="${cls}" data-hk1-mcq="${escapeHtml(q.id)}" data-opt="${oIdx}"><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${escapeHtml(opt)}</button>`;
+            }).join('')}
+          </div>
+          ${(st || showKey) ? `
+            <div class="feedback-box ${st ? (st.isCorrect ? 'success' : 'error') : 'info'}">
+              ${st ? (st.isCorrect ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án: ${String.fromCharCode(65 + (q.answer || 0))}).`) : `👩‍🏫 Đáp án: <strong>${String.fromCharCode(65 + (q.answer || 0))}</strong>.`}
+              ${escapeHtml(q.explanation || '')}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }
+
+    if (q.type === 'tf') {
+      const tfState = st || {};
+      return `
+        <article id="hk1-prac-q-${idx}" class="quiz-item hk1-q-card" data-qid="${escapeHtml(q.id)}">
+          <div class="section-title-row" style="margin-bottom:8px">
+            <div class="title-row">
+              <strong>Câu ${idx + 1}</strong>
+              ${typeBadge}
+              <span class="pill">${escapeHtml(chMeta.short)}</span>
+            </div>
+          </div>
+          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div>
+            ${(q.statements || []).map((stmt, sIdx) => {
+              const sAns = tfState[`s_${sIdx}`];
+              return `
+                <div class="tf-row">
+                  <div>${escapeHtml(stmt.text)}</div>
+                  <div class="tf-actions">
+                    <button type="button" class="tf-btn ${sAns && sAns.chosen === true ? (sAns.isCorrect ? 'correct' : 'wrong') : (showKey && stmt.answer === true ? 'correct' : '')}" data-hk1-tf="${escapeHtml(q.id)}" data-si="${sIdx}" data-val="true">Đúng</button>
+                    <button type="button" class="tf-btn ${sAns && sAns.chosen === false ? (sAns.isCorrect ? 'correct' : 'wrong') : (showKey && stmt.answer === false ? 'correct' : '')}" data-hk1-tf="${escapeHtml(q.id)}" data-si="${sIdx}" data-val="false">Sai</button>
+                  </div>
+                  ${(sAns || showKey) ? `<div class="feedback-box ${sAns ? (sAns.isCorrect ? 'success' : 'error') : 'info'}">${escapeHtml(stmt.explain || (stmt.answer ? 'Đúng' : 'Sai'))}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </article>
+      `;
+    }
+
+    return `
+      <article id="hk1-prac-q-${idx}" class="quiz-item hk1-q-card" data-qid="${escapeHtml(q.id)}">
+        <div class="section-title-row" style="margin-bottom:8px">
+          <div class="title-row">
+            <strong>Câu ${idx + 1}</strong>
+            ${typeBadge}
+            <span class="pill">${escapeHtml(chMeta.short)}</span>
+          </div>
+          ${st && st.isCorrect ? `<span class="pill sync-pill">✅ ${q.answer}</span>` : ''}
+        </div>
+        <p class="quiz-q">${escapeHtml(q.question)}</p>
+        <div class="practice-input-row">
+          <input type="text" class="practice-input" data-hk1-short-inp="${escapeHtml(q.id)}" value="${escapeHtml((st && st.rawInput) || '')}" placeholder="Nhập đáp án là con số (VD: 2400 hoặc 0,48)..." />
+          <button type="button" class="small-btn primary-outline" data-hk1-short-chk="${escapeHtml(q.id)}">Kiểm tra</button>
+        </div>
+        ${st && st.checked ? (
+          !st.valid
+            ? '<div class="feedback-box error">⚠️ Vui lòng nhập một con số hợp lệ (VD: <code>2400</code>, <code>0.48</code> hoặc <code>0,48</code>).</div>'
+            : `<div class="feedback-box ${st.isCorrect ? 'success' : 'error'}">${st.isCorrect ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án đúng: <strong>${q.answer}</strong>).`} ${escapeHtml(q.explanation || '')}</div>`
+        ) : (showKey ? `<div class="feedback-box info">👩‍🏫 Đáp án: <strong>${q.answer}</strong> — ${escapeHtml(q.explanation || '')}</div>` : '')}
+      </article>
+    `;
+  }
+
+  function bindPracticeCardEvents(box, filtered, scopeKey = 'all') {
+    const byId = new Map(filtered.map(q => [q.id, q]));
+    const PRAC = window.APP_PRACTICE;
+
+    box.querySelectorAll('[data-hk1-mcq]').forEach(btn => {
+      btn.onclick = () => {
+        const q = byId.get(btn.dataset.hk1Mcq);
+        if (!q) return;
+        const chosen = Number(btn.dataset.opt);
+        const isCorrect = chosen === q.answer;
+        state.practiceAnswers[q.id] = { chosen, isCorrect };
+        if (PRAC) PRAC.markAttempt('review-hk1', scopeKey, q.id, isCorrect);
+        if (shellCtx) {
+          shellCtx.recordOutcome({
+            topicId: 'review-hk1',
+            area: 'quiz',
+            itemId: q.id,
+            itemLabel: `Sinh ${state.activeGrade} Ch.${q.chapter}`,
+            detailKey: `hk1:g${state.activeGrade}:prac:${q.id}`,
+            xpAmount: 8,
+            reason: `Trả lời đúng câu ôn tập Sinh ${state.activeGrade}`,
+            isCorrect,
+            completedTag: isCorrect ? `review-hk1:${q.id}` : null,
+            targetEl: btn
+          });
+        }
+        renderPracticeTab();
+      };
+    });
+
+    box.querySelectorAll('[data-hk1-tf]').forEach(btn => {
+      btn.onclick = () => {
+        const q = byId.get(btn.dataset.hk1Tf);
+        if (!q) return;
+        const si = Number(btn.dataset.si);
+        const val = btn.dataset.val === 'true';
+        const stmt = q.statements[si];
+        if (!stmt) return;
+        const isCorrect = val === Boolean(stmt.answer);
+        state.practiceAnswers[q.id] = {
+          ...(state.practiceAnswers[q.id] || {}),
+          [`s_${si}`]: { chosen: val, isCorrect }
+        };
+        const allDone = q.statements.every((_, k) => state.practiceAnswers[q.id][`s_${k}`] && state.practiceAnswers[q.id][`s_${k}`].isCorrect);
+        const allTouched = q.statements.every((_, k) => Boolean(state.practiceAnswers[q.id][`s_${k}`]));
+        if (PRAC && (allTouched || isCorrect)) PRAC.markAttempt('review-hk1', scopeKey, q.id, allDone);
+        if (shellCtx) {
+          shellCtx.recordOutcome({
+            topicId: 'review-hk1',
+            area: 'quiz',
+            itemId: q.id,
+            itemLabel: `Sinh ${state.activeGrade} Đ/S Ch.${q.chapter}`,
+            detailKey: `hk1:g${state.activeGrade}:tf:${q.id}:${si}`,
+            xpAmount: 5,
+            reason: `Trả lời đúng ý Đúng/Sai Sinh ${state.activeGrade}`,
+            isCorrect,
+            completedTag: allDone ? `review-hk1:${q.id}` : null,
+            targetEl: btn
+          });
+        }
+        renderPracticeTab();
+      };
+    });
+
+    const submitShort = qid => {
+      const q = byId.get(qid);
+      const inp = box.querySelector(`[data-hk1-short-inp="${qid}"]`);
+      if (!q || !inp) return;
+      const chk = checkNumericMatch(inp.value, q.answer, q.tolerance);
+      state.practiceAnswers[qid] = {
+        rawInput: inp.value,
+        checked: true,
+        valid: chk.valid,
+        isCorrect: chk.isCorrect
+      };
+      if (chk.valid && PRAC) PRAC.markAttempt('review-hk1', scopeKey, q.id, chk.isCorrect);
+      if (chk.valid && shellCtx) {
+        shellCtx.recordOutcome({
+          topicId: 'review-hk1',
+          area: 'practice',
+          itemId: q.id,
+          itemLabel: `Sinh ${state.activeGrade} Số Ch.${q.chapter}`,
+          detailKey: `hk1:g${state.activeGrade}:short:${q.id}`,
+          xpAmount: 10,
+          reason: `Giải đúng câu Trả lời ngắn Sinh ${state.activeGrade}`,
+          isCorrect: chk.isCorrect,
+          completedTag: chk.isCorrect ? `review-hk1:${q.id}` : null,
+          targetEl: inp
+        });
+      }
+      renderPracticeTab();
+    };
+
+    box.querySelectorAll('[data-hk1-short-chk]').forEach(btn => {
+      btn.onclick = () => submitShort(btn.dataset.hk1ShortChk);
+    });
+    box.querySelectorAll('[data-hk1-short-inp]').forEach(inp => {
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitShort(inp.dataset.hk1ShortInp);
+        }
+      });
+    });
+  }
+
+  /* ================= SUBTAB 2: CUSTOMIZABLE EXAM SIMULATOR ================= */
+  function stopExamTimer() {
+    if (examTimerId) {
+      clearInterval(examTimerId);
+      examTimerId = null;
+    }
+  }
+
+  function getExamConfigSummary(cfg, availableCounts) {
+    const c = cfg || state.exam.config;
+    const mc = availableCounts ? Math.min(c.mcqCount, availableCounts.mcq) : c.mcqCount;
+    const tc = availableCounts ? Math.min(c.tfCount, availableCounts.tf) : c.tfCount;
+    const sc = availableCounts ? Math.min(c.shortCount, availableCounts.short) : c.shortCount;
+    const objMax = Math.round((mc * c.mcqPts + tc * c.tfPts + sc * c.shortPts) * 100) / 100;
+    return {
+      totalQ: mc + tc + sc,
+      mcqActual: mc,
+      tfActual: tc,
+      shortActual: sc,
+      objMax,
+      essayNotePts: Number(c.essayNotePts) || 0,
+      durationMin: Number(c.durationMin) || 45
+    };
+  }
+
+  function buildExamQuestions(preset, sourceSetId, rng, cfgOverride) {
+    const useRng = rng || Math.random;
+    const customSet = findSetById(sourceSetId);
+    const sourcePool = customSet && Array.isArray(customSet.questions) && customSet.questions.length
+      ? customSet.questions
+      : getBuiltinUnifiedList(state.activeGrade);
+
+    if (preset === 'custom_set' && customSet) {
+      return sourcePool.map((q, i) => ({ ...q, examIdx: i }));
+    }
+
+    const mcqs = sourcePool.filter(q => q.type === 'mcq');
+    const tfs = sourcePool.filter(q => q.type === 'tf');
+    const shorts = sourcePool.filter(q => q.type === 'short');
+
+    const cfg = cfgOverride || state.exam.config || getDefaultConfigForGrade(state.activeGrade);
+    return [
+      ...pickSeeded(mcqs, clampInt(cfg.mcqCount, 0, 100, 18), useRng),
+      ...pickSeeded(tfs, clampInt(cfg.tfCount, 0, 30, 4), useRng),
+      ...pickSeeded(shorts, clampInt(cfg.shortCount, 0, 40, 6), useRng)
+    ];
+  }
+
+  function scoreExam(questions, answers, cfgOverride) {
+    const cfg = cfgOverride || state.exam.config || {};
+    const mcqUnit = Number(cfg.mcqPts) > 0 ? Number(cfg.mcqPts) : 0.25;
+    const tfUnit = Number(cfg.tfPts) > 0 ? Number(cfg.tfPts) : 1.0;
+    const shortUnit = Number(cfg.shortPts) > 0 ? Number(cfg.shortPts) : 0.25;
+
+    let p1Pts = 0, p1Correct = 0, p1Total = 0;
+    let p2Pts = 0, p2Full = 0, p2Total = 0;
+    let p3Pts = 0, p3Correct = 0, p3Total = 0;
+
+    const details = questions.map((q, idx) => {
+      const ans = answers[idx];
+      if (q.type === 'mcq') {
+        p1Total += 1;
+        const ok = typeof ans === 'number' && ans === q.answer;
+        if (ok) { p1Correct += 1; p1Pts += mcqUnit; }
+        return { q, ok, pts: ok ? mcqUnit : 0, maxPts: mcqUnit, userVal: typeof ans === 'number' ? String.fromCharCode(65 + ans) : 'Chưa chọn' };
+      }
+      if (q.type === 'tf') {
+        p2Total += 1;
+        const stObj = (ans && typeof ans === 'object') ? ans : {};
+        const stmts = q.statements || [];
+        let rightCount = 0;
+        stmts.forEach((st, si) => {
+          if (stObj[si] === Boolean(st.answer)) rightCount += 1;
+        });
+        const ratio = rightCount === 4 ? 1.0 : (rightCount === 3 ? 0.5 : (rightCount === 2 ? 0.25 : (rightCount === 1 ? 0.1 : 0)));
+        const pts = Math.round(tfUnit * ratio * 100) / 100;
+        p2Pts += pts;
+        if (rightCount === 4) p2Full += 1;
+        return { q, ok: rightCount === 4, rightCount, totalStmts: stmts.length, pts, maxPts: tfUnit, userStmts: stObj };
+      }
+      p3Total += 1;
+      const chk = checkNumericMatch(ans, q.answer, q.tolerance);
+      const ok = chk.valid && chk.isCorrect;
+      if (ok) { p3Correct += 1; p3Pts += shortUnit; }
+      return { q, ok, pts: ok ? shortUnit : 0, maxPts: shortUnit, userVal: ans ? String(ans).trim() : 'Chưa trả lời' };
+    });
+
+    const maxScore = p1Total * mcqUnit + p2Total * tfUnit + p3Total * shortUnit;
+    const rawScore = p1Pts + p2Pts + p3Pts;
+    const scale10 = maxScore > 0 ? Math.round(((rawScore / maxScore) * 10) * 100) / 100 : 0;
+
+    return {
+      rawScore: Math.round(rawScore * 100) / 100,
+      maxScore: Math.round(maxScore * 100) / 100,
+      scale10,
+      p1Correct, p1Total, p1Pts: Math.round(p1Pts * 100) / 100,
+      p2Full, p2Total, p2Pts: Math.round(p2Pts * 100) / 100,
+      p3Correct, p3Total, p3Pts: Math.round(p3Pts * 100) / 100,
+      essayNotePts: Number(cfg.essayNotePts) || 0,
+      details
+    };
+  }
+
+  function startExamRun() {
+    const ex = state.exam;
+    ex.questions = buildExamQuestions(ex.preset, ex.sourceSetId, Math.random, ex.config);
+    if (!ex.questions.length) {
+      alert('Nguồn đề hiện tại chưa có câu hỏi phù hợp với cấu hình đã chọn. Vui lòng tăng số câu hoặc chọn bộ đề khác.');
+      return;
+    }
+    ex.answers = {};
+    ex.scoreReport = null;
+    ex.onlyUnansweredFilter = false;
+    const cfgMin = clampInt(ex.config && ex.config.durationMin, 5, 180, 45);
+    ex.durationSec = ex.preset === 'custom_set' ? Math.max(300, ex.questions.length * 90) : (cfgMin * 60);
+    ex.timeLeft = ex.durationSec;
+    ex.startedAt = Date.now();
+    ex.phase = 'running';
+
+    stopExamTimer();
+    examTimerId = setInterval(() => {
+      ex.timeLeft -= 1;
+      const clockText = `⏱️ ${formatClock(ex.timeLeft)}`;
+      const isDanger = ex.timeLeft <= 120;
+      const clock = $('hk1-exam-clock');
+      if (clock) {
+        clock.textContent = clockText;
+        clock.classList.toggle('danger', isDanger);
+      }
+      const sideClock = $('hk1-exam-side-clock');
+      if (sideClock) {
+        sideClock.textContent = clockText;
+        sideClock.classList.toggle('danger', isDanger);
+      }
+      if (ex.timeLeft <= 0) {
+        finishExamRun();
+      }
+    }, 1000);
+    renderExamTab();
+  }
+
+  function finishExamRun() {
+    stopExamTimer();
+    const ex = state.exam;
+    ex.finishedAt = Date.now();
+    ex.phase = 'finished';
+    ex.scoreReport = scoreExam(ex.questions, ex.answers, ex.config);
+    if (window.APP_QSTATS && Array.isArray(ex.questions)) {
+      window.APP_QSTATS.recordUsage('review-hk1', ex.questions, 'exam');
+    }
+
+    const xpGain = Math.round(ex.scoreReport.scale10 * 12) + (ex.scoreReport.scale10 >= 8 ? 30 : 0);
+    if (shellCtx && xpGain > 0) {
+      shellCtx.recordOutcome({
+        topicId: 'review-hk1',
+        area: 'exam',
+        itemId: `g${state.activeGrade}_${ex.preset}`,
+        itemLabel: `Thi thử HK1 Sinh ${state.activeGrade}`,
+        detailKey: `hk1:g${state.activeGrade}:exam:${ex.startedAt}`,
+        xpAmount: xpGain,
+        reason: `Hoàn thành Đề thi thử Sinh ${state.activeGrade} (${ex.scoreReport.scale10}/10 điểm)`,
+        isCorrect: ex.scoreReport.scale10 >= 5
+      });
+    }
+    renderExamTab();
+  }
+
+  function renderExamTab() {
+    const box = $('hk1-exam-panel');
+    if (!box) return;
+    const ex = state.exam;
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    const allSets = getAllAvailableCustomSets(state.activeGrade);
+    const displaySets = allSets.length ? allSets : getAllAvailableCustomSets();
+
+    if (ex.phase === 'setup') {
+      const customSet = findSetById(ex.sourceSetId);
+      const srcPool = (customSet && Array.isArray(customSet.questions) && customSet.questions.length)
+        ? customSet.questions
+        : getBuiltinUnifiedList(state.activeGrade);
+      const avail = {
+        mcq: srcPool.filter(q => q.type === 'mcq').length,
+        tf: srcPool.filter(q => q.type === 'tf').length,
+        short: srcPool.filter(q => q.type === 'short').length
+      };
+      const cfg = ex.config || getDefaultConfigForGrade(state.activeGrade);
+      const summary = getExamConfigSummary(cfg, ex.preset === 'custom_set' ? null : avail);
+      const isCustomSetMode = ex.preset === 'custom_set';
+
+      box.innerHTML = `
+        <div class="section-box">
+          <div class="title-row" style="margin-bottom:8px">
+            <h3 style="margin:0">📝 Đề thi thử Cuối kỳ I — ${escapeHtml(gm.label)}</h3>
+            <span class="badge purple">Tùy biến cấu trúc theo Khối / Trường</span>
+          </div>
+          <p class="helper-text" style="margin-top:0">
+            Mỗi khối/trường có ma trận điểm khác nhau (VD: Khối 12 chuẩn 18–4–6; Khối 10 & 11 dùng 16–3–6 hoặc 7đ trắc nghiệm + 3đ tự luận giấy, hoặc 100% trắc nghiệm). Thầy/cô chọn mẫu sẵn hoặc tùy chỉnh chi tiết bên dưới.
+          </p>
+
+          <div class="hk1-filters-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))">
+            <label class="export-field">
+              <span>Mẫu cấu trúc đề thi (${escapeHtml(gm.short)}):</span>
+              <select id="hk1-ex-preset" class="compact-select">
+                ${Object.values(EXAM_PRESETS).map(p => `<option value="${p.id}" ${ex.preset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+                ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn</option>` : ''}
+              </select>
+            </label>
+            <label class="export-field">
+              <span>Nguồn câu hỏi:</span>
+              <select id="hk1-ex-source" class="compact-select">
+                <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
+                ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+              </select>
+            </label>
+          </div>
+
+          ${!isCustomSetMode ? `
+            <div class="hk1-custom-cfg-box">
+              <div class="section-title-row" style="margin-bottom:4px">
+                <strong style="font-size:0.9rem">⚙️ Tùy biến chi tiết số câu, trọng số điểm & thời gian (${escapeHtml(gm.short)})</strong>
+                <button type="button" id="btn-hk1-save-grade-cfg" class="small-btn primary-outline">💾 Lưu làm mặc định cho ${escapeHtml(gm.short)}</button>
+              </div>
+              <div class="hk1-custom-cfg-grid">
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head">
+                    <span>Phần I (MCQ)</span>
+                    <span class="hk1-cfg-avail">có ${avail.mcq} câu</span>
+                  </div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini">
+                      <span>Số câu</span>
+                      <input type="number" id="cfg-mcq-cnt" min="0" max="${Math.max(avail.mcq, 100)}" value="${cfg.mcqCount}" />
+                    </label>
+                    <label class="hk1-cfg-mini">
+                      <span>Điểm / câu</span>
+                      <input type="number" id="cfg-mcq-pts" step="0.05" min="0.05" max="5" value="${cfg.mcqPts}" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head">
+                    <span>Phần II (Đúng/Sai)</span>
+                    <span class="hk1-cfg-avail">có ${avail.tf} câu</span>
+                  </div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini">
+                      <span>Số câu</span>
+                      <input type="number" id="cfg-tf-cnt" min="0" max="${Math.max(avail.tf, 30)}" value="${cfg.tfCount}" />
+                    </label>
+                    <label class="hk1-cfg-mini">
+                      <span>Điểm tối đa</span>
+                      <input type="number" id="cfg-tf-pts" step="0.1" min="0.1" max="5" value="${cfg.tfPts}" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head">
+                    <span>Phần III (Số)</span>
+                    <span class="hk1-cfg-avail">có ${avail.short} câu</span>
+                  </div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini">
+                      <span>Số câu</span>
+                      <input type="number" id="cfg-short-cnt" min="0" max="${Math.max(avail.short, 40)}" value="${cfg.shortCount}" />
+                    </label>
+                    <label class="hk1-cfg-mini">
+                      <span>Điểm / câu</span>
+                      <input type="number" id="cfg-short-pts" step="0.05" min="0.05" max="5" value="${cfg.shortPts}" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head">
+                    <span>⏱️ Thời gian &amp; Tự luận</span>
+                  </div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini">
+                      <span>Phút làm bài</span>
+                      <input type="number" id="cfg-dur-min" min="5" max="180" value="${cfg.durationMin}" />
+                    </label>
+                    <label class="hk1-cfg-mini">
+                      <span>Tự luận (đ)</span>
+                      <input type="number" id="cfg-essay-pts" step="0.5" min="0" max="10" value="${cfg.essayNotePts || 0}" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill">
+                <span>📊 Tổng đề thực tế: <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • Thời gian: <strong>${summary.durationMin} phút</strong></span>
+                <span>🎯 Tổng điểm trắc nghiệm: <strong>${formatPts(summary.objMax)} đ</strong>${summary.essayNotePts > 0 ? ` (+ ${formatPts(summary.essayNotePts)}đ Tự luận giấy)` : ''}</span>
+              </div>
+              ${(cfg.mcqCount > avail.mcq || cfg.tfCount > avail.tf || cfg.shortCount > avail.short) ? `
+                <div class="helper-text" style="margin:6px 0 0;color:#b45309">
+                  ℹ️ Lưu ý: Nguồn câu hỏi hiện tại đang có ${avail.mcq} TN, ${avail.tf} Đ/S, ${avail.short} Số (nếu muốn đủ ${cfg.mcqCount} câu MCQ hơn nữa, thầy/cô chọn nguồn Bộ đề đã tải lên hoặc tải đề cương ở Tab 3).
+                </div>
+              ` : ''}
+            </div>
+          ` : `
+            <div class="hk1-cfg-summary-pill" style="margin-top:12px">
+              <span>📄 Sẽ thi toàn bộ <strong>${srcPool.length} câu</strong> từ bộ đề đã chọn</span>
+              <span>⏱️ Thời gian ước tính: <strong>${Math.max(5, Math.round((srcPool.length * 90) / 60))} phút</strong></span>
+            </div>
+          `}
+
+          <div id="hk1-cfg-saved-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
+            <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất đề thi mẫu (Word / PDF)</button>
+            <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
+          </div>
+        </div>
+      `;
+
+      $('hk1-ex-preset').onchange = e => {
+        const val = e.target.value;
+        ex.preset = val;
+        if (EXAM_PRESETS[val] && val !== 'custom') {
+          const p = EXAM_PRESETS[val];
+          ex.config = {
+            preset: val,
+            mcqCount: p.mcqCount, mcqPts: p.mcqPts,
+            tfCount: p.tfCount, tfPts: p.tfPts,
+            shortCount: p.shortCount, shortPts: p.shortPts,
+            durationMin: p.durationMin,
+            essayNotePts: p.essayNotePts || 0
+          };
+        }
+        renderExamTab();
+      };
+
+      $('hk1-ex-source').onchange = e => {
+        ex.sourceSetId = e.target.value;
+        const pickedSet = findSetById(ex.sourceSetId);
+        if (pickedSet && pickedSet.examConfig) {
+          ex.config = { ...pickedSet.examConfig };
+          ex.preset = pickedSet.examConfig.preset || 'custom';
+        }
+        renderExamTab();
+      };
+
+      const syncCustomInputs = () => {
+        ex.config = {
+          preset: 'custom',
+          mcqCount: clampInt($('cfg-mcq-cnt').value, 0, 100, cfg.mcqCount),
+          mcqPts: clampNum($('cfg-mcq-pts').value, 0.05, 5, cfg.mcqPts),
+          tfCount: clampInt($('cfg-tf-cnt').value, 0, 30, cfg.tfCount),
+          tfPts: clampNum($('cfg-tf-pts').value, 0.1, 5, cfg.tfPts),
+          shortCount: clampInt($('cfg-short-cnt').value, 0, 40, cfg.shortCount),
+          shortPts: clampNum($('cfg-short-pts').value, 0.05, 5, cfg.shortPts),
+          durationMin: clampInt($('cfg-dur-min').value, 5, 180, cfg.durationMin),
+          essayNotePts: clampNum($('cfg-essay-pts').value, 0, 10, cfg.essayNotePts || 0)
+        };
+        ex.preset = 'custom';
+        if ($('hk1-ex-preset')) $('hk1-ex-preset').value = 'custom';
+        const s = getExamConfigSummary(ex.config, avail);
+        const pill = $('hk1-cfg-summary-pill');
+        if (pill) {
+          pill.innerHTML = `
+            <span>📊 Tổng đề thực tế: <strong>${s.totalQ} câu</strong> (${s.mcqActual} TN + ${s.tfActual} Đ/S + ${s.shortActual} Số) • Thời gian: <strong>${s.durationMin} phút</strong></span>
+            <span>🎯 Tổng điểm trắc nghiệm: <strong>${formatPts(s.objMax)} đ</strong>${s.essayNotePts > 0 ? ` (+ ${formatPts(s.essayNotePts)}đ Tự luận giấy)` : ''}</span>
+          `;
+        }
+      };
+
+      ['cfg-mcq-cnt', 'cfg-mcq-pts', 'cfg-tf-cnt', 'cfg-tf-pts', 'cfg-short-cnt', 'cfg-short-pts', 'cfg-dur-min', 'cfg-essay-pts'].forEach(id => {
+        if ($(id)) $(id).addEventListener('input', syncCustomInputs);
+      });
+
+      if ($('btn-hk1-save-grade-cfg')) {
+        $('btn-hk1-save-grade-cfg').onclick = () => {
+          syncCustomInputs();
+          savedGradeConfigs[String(state.activeGrade)] = { ...ex.config };
+          saveGradeConfigs();
+          const msg = $('hk1-cfg-saved-msg');
+          if (msg) {
+            msg.textContent = `✅ Đã lưu cấu trúc đề mặc định cho ${gm.short}! Lần sau chọn ${gm.short} sẽ áp dụng ngay cấu hình này.`;
+            msg.classList.remove('hidden');
+          }
+        };
+      }
+
+      $('btn-hk1-ex-start').onclick = startExamRun;
+      if ($('btn-hk1-ex-export')) {
+        $('btn-hk1-ex-export').onclick = () => {
+          if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+          syncCustomInputs();
+          const sampleQs = buildExamQuestions(ex.preset, ex.sourceSetId, Math.random, ex.config);
+          if (!sampleQs.length) return;
+          const sInfo = getExamConfigSummary(ex.config, avail);
+          window.APP_EXPORT.openDirectSheet({
+            title: `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — ${gm.label.toUpperCase()}`,
+            subtitle: `Cấu trúc ${sInfo.totalQ} câu (${sInfo.mcqActual} P.I • ${sInfo.tfActual} P.II • ${sInfo.shortActual} P.III) • ${sInfo.durationMin} phút`,
+            fileBaseName: `de-thi-cuoi-ki-1-sinh-${state.activeGrade}`,
+            topicId: 'review-hk1',
+            questions: sampleQs,
+            subject: gm.label.toUpperCase(),
+            durationMin: sInfo.durationMin,
+            renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(sampleQs, {
+              isTeacherKey,
+              scoreConfig: ex.config
+            })
+          });
+        };
+      }
+      $('btn-hk1-ex-duel').onclick = () => {
+        if (shellCtx) shellCtx.openChallengeForTopic('review-hk1', 'all');
+      };
+      return;
+    }
+
+    if (ex.phase === 'running') {
+      const doneCount = ex.questions.filter((q, idx) => isExamQuestionDone(q, ex.answers[idx])).length;
+      const leftCount = Math.max(0, ex.questions.length - doneCount);
+
+      box.innerHTML = `
+        <div class="hk1-exam-sticky-bar">
+          <div>
+            <strong>📝 Đang làm đề ${escapeHtml(gm.short)} (${ex.questions.length} câu)</strong>
+            <div id="hk1-ex-prog-text" style="font-size:0.82rem;color:#0369a1;font-weight:700">Đã làm ${doneCount}/${ex.questions.length} câu</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span id="hk1-exam-clock" class="ch-timer-pill ${ex.timeLeft <= 120 ? 'danger' : ''}">⏱️ ${formatClock(ex.timeLeft)}</span>
+            <button type="button" id="btn-hk1-ex-submit" class="ctrl-btn export-primary">🏁 Nộp bài & Chấm điểm</button>
+            <button type="button" id="btn-hk1-ex-cancel" class="small-btn danger-outline">✕ Hủy</button>
+          </div>
+        </div>
+
+        <div class="hk1-exam-layout">
+          <div class="hk1-exam-main">
+            <div class="hk1-question-list">
+              ${ex.questions.map((q, idx) => renderExamRunningQuestion(q, idx, ex.answers[idx])).join('')}
+            </div>
+            <div style="margin-top:14px;display:flex;justify-content:center">
+              <button type="button" id="btn-hk1-ex-submit-bottom" class="ctrl-btn export-primary">🏁 Nộp bài & Chấm điểm (${doneCount}/${ex.questions.length})</button>
+            </div>
+          </div>
+
+          <aside class="hk1-exam-sidebar" aria-label="Bảng tổng hợp đáp án theo câu">
+            <div class="hk1-sidebar-head">
+              <strong style="font-size:0.92rem">📋 Bảng đáp án</strong>
+              <span id="hk1-exam-side-clock" class="ch-timer-pill ${ex.timeLeft <= 120 ? 'danger' : ''}" style="font-size:0.84rem;padding:4px 10px">⏱️ ${formatClock(ex.timeLeft)}</span>
+            </div>
+            <div class="hk1-sidebar-stats">
+              <span id="hk1-side-done-badge" class="badge green">Đã làm: ${doneCount}/${ex.questions.length}</span>
+              <span id="hk1-side-left-badge" class="badge amber">Chưa làm: ${leftCount}</span>
+            </div>
+            <div class="hk1-nav-grid">
+              ${ex.questions.map((q, idx) => {
+                const info = getExamQuestionChipInfo(q, idx, ex.answers[idx], false, null);
+                return `<button type="button" id="hk1-ex-chip-${idx}" class="hk1-nav-chip ${info.cls}" data-ex-jump="hk1-ex-q-${idx}" title="${escapeHtml(info.title)}">${escapeHtml(info.label)}</button>`;
+              }).join('')}
+            </div>
+            <div style="display:grid;gap:6px;margin-bottom:8px">
+              <button type="button" id="btn-hk1-jump-unanswered" class="small-btn primary-outline" ${leftCount === 0 ? 'disabled' : ''}>
+                ${leftCount > 0 ? `🔎 Tới câu chưa làm (${leftCount})` : '✅ Đã làm hết các câu!'}
+              </button>
+              <button type="button" id="btn-hk1-ex-submit-side" class="ctrl-btn export-primary" style="width:100%;justify-content:center">🏁 Nộp bài ngay</button>
+            </div>
+            <div class="hk1-legend">
+              <span><i class="hk1-legend-dot" style="background:#f8fafc;border:1px solid #cbd5e1"></i>Chưa làm</span>
+              <span><i class="hk1-legend-dot" style="background:#0284c7"></i>Đã chọn</span>
+              <span><i class="hk1-legend-dot" style="background:#fef3c7;border:1px solid #f59e0b"></i>Làm dở Đ/S</span>
+            </div>
+          </aside>
+        </div>
+      `;
+
+      $('btn-hk1-ex-submit').onclick = finishExamRun;
+      if ($('btn-hk1-ex-submit-bottom')) $('btn-hk1-ex-submit-bottom').onclick = finishExamRun;
+      if ($('btn-hk1-ex-submit-side')) $('btn-hk1-ex-submit-side').onclick = finishExamRun;
+      $('btn-hk1-ex-cancel').onclick = () => {
+        stopExamTimer();
+        ex.phase = 'setup';
+        renderExamTab();
+      };
+
+      box.querySelectorAll('[data-ex-jump]').forEach(btn => {
+        btn.onclick = () => jumpToQuestionElement(btn.dataset.exJump);
+      });
+
+      if ($('btn-hk1-jump-unanswered')) {
+        $('btn-hk1-jump-unanswered').onclick = () => {
+          const firstMissing = ex.questions.findIndex((q, i) => !isExamQuestionDone(q, ex.answers[i]));
+          if (firstMissing >= 0) jumpToQuestionElement(`hk1-ex-q-${firstMissing}`);
+        };
+      }
+
+      box.querySelectorAll('[data-ex-mcq]').forEach(btn => {
+        btn.onclick = () => {
+          const qi = Number(btn.dataset.exMcq);
+          const oi = Number(btn.dataset.opt);
+          ex.answers[qi] = oi;
+          box.querySelectorAll(`[data-ex-mcq="${qi}"]`).forEach(b => b.classList.toggle('selected-pending', b === btn));
+          updateExamPaletteUI();
+        };
+      });
+
+      box.querySelectorAll('[data-ex-tf]').forEach(btn => {
+        btn.onclick = () => {
+          const qi = Number(btn.dataset.exTf);
+          const si = Number(btn.dataset.si);
+          const val = btn.dataset.val === 'true';
+          ex.answers[qi] = { ...(ex.answers[qi] || {}), [si]: val };
+          box.querySelectorAll(`[data-ex-tf="${qi}"][data-si="${si}"]`).forEach(b => {
+            b.classList.toggle('selected-pending', (b.dataset.val === 'true') === val);
+          });
+          updateExamPaletteUI();
+        };
+      });
+
+      box.querySelectorAll('[data-ex-short]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const qi = Number(inp.dataset.exShort);
+          ex.answers[qi] = inp.value;
+          updateExamPaletteUI();
+        });
+      });
+      return;
+    }
+
+    // Finished
+    const rep = ex.scoreReport;
+    const secsUsed = Math.max(1, Math.round((ex.finishedAt - ex.startedAt) / 1000));
+    box.innerHTML = `
+      <div class="student-rank-hero" style="margin-bottom:14px">
+        <div class="student-hero-top">
+          <div>
+            <div style="font-size:1.35rem;font-weight:800">🏆 Điểm phần Trắc nghiệm: ${formatPts(rep.rawScore)} / ${formatPts(rep.maxScore)}đ (Quy đổi hệ 10: ${rep.scale10}/10)</div>
+            <div style="font-size:0.86rem;color:#bae6fd;margin-top:4px">
+              ${escapeHtml(gm.label)} • Thời gian: ${formatClock(secsUsed)} • P.I: ${rep.p1Correct}/${rep.p1Total} (${formatPts(rep.p1Pts)}đ) • P.II: ${formatPts(rep.p2Pts)}đ • P.III: ${rep.p3Correct}/${rep.p3Total} (${formatPts(rep.p3Pts)}đ)
+              ${rep.essayNotePts > 0 ? ` • Tự luận giấy: ${formatPts(rep.essayNotePts)}đ` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-hk1-ex-retry" class="ctrl-btn export-primary">🔄 Làm đề mới</button>
+            <button type="button" id="btn-hk1-ex-export-done" class="small-btn primary-outline">🖨️ Tải đề vừa làm (Word / PDF)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hk1-exam-layout">
+        <div class="hk1-exam-main">
+          <h3 style="margin:0 0 10px">🔑 Đáp án & Giải thích chi tiết từng câu</h3>
+          ${rep.details.map((d, idx) => `
+            <div id="hk1-ex-rev-${idx}" class="ch-review-item ${d.ok ? 'ok' : 'bad'}">
+              <div class="section-title-row" style="margin-bottom:6px">
+                <strong>Câu ${idx + 1} (${d.q.type === 'mcq' ? 'Phần I' : (d.q.type === 'tf' ? 'Phần II Đ/S' : 'Phần III Số')})</strong>
+                <span class="badge ${d.ok ? 'green' : 'amber'}">${formatPts(d.pts)}/${formatPts(d.maxPts)} điểm</span>
+              </div>
+              <div style="font-size:0.9rem;margin-bottom:6px">${escapeHtml(d.q.question)}</div>
+              ${d.q.type === 'tf' ? `
+                <div style="display:grid;gap:4px;font-size:0.85rem">
+                  ${(d.q.statements || []).map((st, si) => {
+                    const u = d.userStmts ? d.userStmts[si] : undefined;
+                    const ok = u === Boolean(st.answer);
+                    return `<div style="padding:4px 8px;background:#fff;border-radius:6px;border:1px solid ${ok ? '#86efac' : '#fca5a5'}">
+                      ${escapeHtml(st.text)} — Bạn: <strong>${u === true ? 'Đúng' : (u === false ? 'Sai' : 'Trống')}</strong> | Đáp án: <strong>${st.answer ? 'Đúng' : 'Sai'}</strong>
+                      ${st.explain ? `<div style="color:#475569;font-size:0.8rem">💡 ${escapeHtml(st.explain)}</div>` : ''}
+                    </div>`;
+                  }).join('')}
+                </div>
+              ` : `
+                <div style="font-size:0.86rem;margin-bottom:4px">
+                  • Bạn chọn/nhập: <strong>${escapeHtml(d.userVal)}</strong> &nbsp;|&nbsp; Đáp án đúng: <strong style="color:#15803d">${d.q.type === 'mcq' ? `${String.fromCharCode(65 + d.q.answer)}. ${escapeHtml((d.q.options || [])[d.q.answer])}` : d.q.answer}</strong>
+                </div>
+                <div style="font-size:0.85rem;color:#334155"><strong>💡 Giải thích:</strong> ${escapeHtml(d.q.explanation || '')}</div>
+              `}
+            </div>
+          `).join('')}
+        </div>
+
+        <aside class="hk1-exam-sidebar" aria-label="Tổng hợp kết quả từng câu">
+          <div class="hk1-sidebar-head">
+            <strong style="font-size:0.92rem">📊 Kết quả chi tiết</strong>
+            <span class="badge green">${rep.scale10}/10đ</span>
+          </div>
+          <div class="hk1-nav-grid">
+            ${rep.details.map((d, idx) => {
+              const info = getExamQuestionChipInfo(d.q, idx, ex.answers[idx], true, d);
+              return `<button type="button" class="hk1-nav-chip ${info.cls}" data-ex-rev-jump="hk1-ex-rev-${idx}" title="${escapeHtml(info.title)}">${escapeHtml(info.label)}</button>`;
+            }).join('')}
+          </div>
+          <div class="hk1-legend">
+            <span><i class="hk1-legend-dot" style="background:#16a34a"></i>Đúng đủ</span>
+            <span><i class="hk1-legend-dot" style="background:#fef3c7;border:1px solid #f59e0b"></i>Đúng 1 phần Đ/S</span>
+            <span><i class="hk1-legend-dot" style="background:#dc2626"></i>Sai / Trống</span>
+          </div>
+        </aside>
+      </div>
+    `;
+
+    $('btn-hk1-ex-retry').onclick = () => {
+      ex.phase = 'setup';
+      renderExamTab();
+    };
+    if ($('btn-hk1-ex-export-done')) {
+      $('btn-hk1-ex-export-done').onclick = () => {
+        if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+        window.APP_EXPORT.openDirectSheet({
+          title: `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — ${gm.label.toUpperCase()}`,
+          subtitle: `Bộ đề ${ex.questions.length} câu vừa luyện tập`,
+          fileBaseName: `de-thi-vua-lam-sinh-${state.activeGrade}`,
+          topicId: 'review-hk1',
+          questions: ex.questions,
+          subject: gm.label.toUpperCase(),
+          durationMin: ex.config ? ex.config.durationMin : 45,
+          renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(ex.questions, {
+            isTeacherKey,
+            scoreConfig: ex.config
+          })
+        });
+      };
+    }
+    box.querySelectorAll('[data-ex-rev-jump]').forEach(btn => {
+      btn.onclick = () => jumpToQuestionElement(btn.dataset.exRevJump);
+    });
+  }
+
+  function renderExamRunningQuestion(q, idx, ans) {
+    if (q.type === 'mcq') {
+      return `
+        <article id="hk1-ex-q-${idx}" class="quiz-item hk1-q-card">
+          <div class="section-title-row" style="margin-bottom:6px">
+            <strong>Câu ${idx + 1}</strong>
+            <span class="badge blue">Phần I</span>
+          </div>
+          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div class="quiz-options">
+            ${(q.options || []).map((opt, oi) => `
+              <button type="button" class="ch-option-btn ${ans === oi ? 'selected-pending' : ''}" data-ex-mcq="${idx}" data-opt="${oi}">
+                <strong>${String.fromCharCode(65 + oi)}.</strong> ${escapeHtml(opt)}
+              </button>
+            `).join('')}
+          </div>
+        </article>
+      `;
+    }
+    if (q.type === 'tf') {
+      const stObj = (ans && typeof ans === 'object') ? ans : {};
+      return `
+        <article id="hk1-ex-q-${idx}" class="quiz-item hk1-q-card">
+          <div class="section-title-row" style="margin-bottom:6px">
+            <strong>Câu ${idx + 1}</strong>
+            <span class="badge purple">Phần II • Đúng / Sai</span>
+          </div>
+          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          ${(q.statements || []).map((st, si) => `
+            <div class="tf-row">
+              <div>${escapeHtml(st.text)}</div>
+              <div class="tf-actions">
+                <button type="button" class="tf-btn ${stObj[si] === true ? 'selected-pending' : ''}" data-ex-tf="${idx}" data-si="${si}" data-val="true">Đúng</button>
+                <button type="button" class="tf-btn ${stObj[si] === false ? 'selected-pending' : ''}" data-ex-tf="${idx}" data-si="${si}" data-val="false">Sai</button>
+              </div>
+            </div>
+          `).join('')}
+        </article>
+      `;
+    }
+    return `
+      <article id="hk1-ex-q-${idx}" class="quiz-item hk1-q-card">
+        <div class="section-title-row" style="margin-bottom:6px">
+          <strong>Câu ${idx + 1}</strong>
+          <span class="badge amber">Phần III • Trả lời ngắn (Số)</span>
+        </div>
+        <p class="quiz-q">${escapeHtml(q.question)}</p>
+        <input type="text" class="practice-input" data-ex-short="${idx}" value="${escapeHtml(ans || '')}" placeholder="Nhập con số (VD: 2400 hoặc 0,48)..." />
+      </article>
+    `;
+  }
+
+  /* ================= SUBTAB 3: TEACHER AI STUDIO & DOCUMENT UPLOADER ================= */
+  const SAMPLE_DOCS_BY_GRADE = {
+    10: `Câu 1. Thành phần hóa học nào tạo nên bộ khung chính của các đại phân tử hữu cơ trong tế bào?
+A. Nước
+B. Carbon [[MARKED:B]]
+C. Phospholipid
+D. Ion Na+
+
+Câu 2. Một phân tử DNA dài 510 nm. Tổng số nucleotide của phân tử DNA này là bao nhiêu?
+Đáp án: 3000
+
+Câu 3. Khi đặt tế bào thực vật vào dung dịch ưu trương, hãy xác định Đúng/Sai cho các nhận định sau:
+a) Nước di chuyển từ trong không bào ra ngoài môi trường. (Đ)
+b) Khối nguyên sinh chất tách khỏi thành tế bào gây hiện tượng co nguyên sinh. (Đ)
+c) Sự thẩm thấu nước tiêu tốn rất nhiều ATP. (S)
+d) Khi chuyển lại vào nước cất có thể xảy ra phản co nguyên sinh.`,
+    11: `Câu 1. Trong rễ cây trên cạn, cấu trúc nào buộc dòng nước và ion khoáng gian bào phải đi qua màng sinh chất để kiểm soát chọn lọc?
+A. Mạch rây
+B. Đai Caspary ở tế bào nội bì [[MARKED:B]]
+C. Lông hút
+D. Khí khổng
+
+Câu 2. Ở người khỏe mạnh, một chu kì tim kéo dài 0,8 giây. Nhịp tim trong 1 phút là bao nhiêu?
+Đáp án: 75
+
+Câu 3. Về truyền tin qua synapse hóa học, các nhận định sau Đúng hay Sai?
+a) Xung thần kinh chỉ truyền một chiều từ màng trước sang màng sau. (Đ)
+b) Túi chứa chất trung gian hóa học nằm ở chùy synapse. (Đ)
+c) Thụ thể tiếp nhận chất trung gian nằm ở màng trước synapse. (S)
+d) Dẫn truyền nhảy cóc trên sợi có bao myelin nhanh hơn sợi không myelin.`,
+    12: `Câu 1. Trong cấu trúc operon lac ở E. coli, vùng nào là nơi protein ức chế bám vào?
+A. Vùng khởi động P
+B. Vùng vận hành O [[MARKED:B]]
+C. Gene điều hòa lacI
+D. Các gene cấu trúc Z, Y, A
+
+Câu 2. Một phân tử DNA có tổng số 2400 nucleotide, trong đó số nucleotide loại A chiếm 30%. Số liên kết hydrogen của phân tử DNA này là bao nhiêu?
+Đáp án: 2880
+
+Câu 3. Khi nói về hoán vị gene, hãy xác định Đúng/Sai cho các nhận định sau:
+a) Tần số hoán vị gene luôn không vượt quá 50%. (Đ)
+b) Hoán vị gene chỉ xảy ra ở giới đực của mọi loài. (S)
+c) Cơ thể có kiểu gene AB/ab với tần số f = 20% tạo giao tử AB chiếm 40%. (Đ)
+d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tính.`
+  };
+
+  function setStudioStatus(msg, kind = 'info') {
+    state.studio.statusMsg = msg;
+    state.studio.statusKind = kind;
+  }
+
+  function runStudioDuplicateCheck() {
+    const BANK = window.APP_TEACHER_BANK;
+    if (!BANK || !Array.isArray(state.studio.draftQuestions) || !state.studio.draftQuestions.length) {
+      state.studio.dupSummary = { exactCount: 0, nearCount: 0, totalDupCount: 0 };
+      return state.studio.dupSummary;
+    }
+    const res = BANK.analyzeDuplicates(state.studio.draftQuestions, {
+      topicId: `review-hk1-g${state.activeGrade}`,
+      builtinQuestions: getBuiltinUnifiedList(state.activeGrade),
+      extraSets: [
+        ...(state.library.localSets || []),
+        ...(state.library.cloudMySets || []),
+        ...(state.library.cloudPoolSets || [])
+      ]
+    });
+    state.studio.draftQuestions = res.questions;
+    state.studio.dupSummary = {
+      exactCount: res.exactCount,
+      nearCount: res.nearCount,
+      totalDupCount: res.totalDupCount
+    };
+    return state.studio.dupSummary;
+  }
+
+  function renderStudioTab() {
+    const box = $('hk1-studio-panel');
+    if (!box) return;
+
+    const isTeacher = shellCtx && shellCtx.getRole() === 'teacher';
+    if (!isTeacher) {
+      box.innerHTML = `
+        <div class="section-box" style="text-align:center;padding:24px">
+          <div style="font-size:2rem;margin-bottom:8px">👩‍🏫</div>
+          <h3 style="margin:0 0 8px">Trợ lý AI & Tải đề cương dành cho Giáo viên</h3>
+          <p class="helper-text" style="max-width:520px;margin:0 auto 14px">
+            Khu vực này cho phép thầy/cô tải file Word (<code>.docx</code>), PDF (<code>.pdf</code>) hoặc dán đề cương để AI tự nhận diện câu hỏi theo từng khối (10, 11, 12), giải câu còn thiếu đáp án và chia sẻ mã QR cho học sinh.
+          </p>
+          <button type="button" id="btn-hk1-unlock-teacher" class="ctrl-btn export-primary">🔑 Mở khóa Chế độ Giáo viên</button>
+        </div>
+      `;
+      $('btn-hk1-unlock-teacher').onclick = () => {
+        if (shellCtx && shellCtx.ensureTeacherGate) {
+          shellCtx.ensureTeacherGate(() => {
+            const switchBtn = $('btn-switch-role');
+            if (switchBtn) switchBtn.click();
+          });
+        }
+      };
+      return;
+    }
+
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    const st = state.studio;
+    const savedKey = PARSER.getSavedApiKey();
+    const savedModel = PARSER.getSavedModel();
+    const presetModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'];
+    const isCustomModel = !presetModels.includes(savedModel);
+    const missingCount = st.draftQuestions.filter(q => q.needsAiSolve || q.needsAiExplain).length;
+    const dupSum = st.dupSummary || { exactCount: 0, nearCount: 0, totalDupCount: 0 };
+
+    box.innerHTML = `
+      <div class="section-box">
+        <div class="section-title-row">
+          <h3>🤖 Cấu hình Gemini AI (Lưu riêng trên trình duyệt của thầy/cô)</h3>
+          <span class="badge ${savedKey ? 'green' : 'amber'}">${savedKey ? '✅ Đã có Gemini Key' : 'Chưa có Key (vẫn dùng được Tách nhanh tại chỗ)'}</span>
+        </div>
+        <div class="feedback-box info" style="margin-top:4px;margin-bottom:10px">
+          <strong>📌 Cách lấy Gemini API Key miễn phí trong 15 giây:</strong>
+          <ol style="margin:4px 0 6px;padding-left:18px;font-size:0.84rem">
+            <li>Bấm nút <strong>🔗 Mở Google AI Studio</strong> bên dưới và đăng nhập Gmail của thầy/cô.</li>
+            <li>Bấm <strong>Create API key</strong> (Tạo khóa API) → <strong>Copy</strong> đoạn mã bắt đầu bằng <code>AIza...</code>.</li>
+            <li>Quay lại đây bấm <strong>📋 Dán nhanh Key</strong> và <strong>💾 Lưu</strong> (chỉ làm 1 lần duy nhất).</li>
+          </ol>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="small-btn primary-outline share-link-btn">🔗 Mở Google AI Studio lấy Key miễn phí</a>
+            <button type="button" id="btn-hk1-paste-key" class="small-btn accent-outline">📋 Dán nhanh Key từ Clipboard</button>
+          </div>
+        </div>
+        <div class="admin-form-grid">
+          <label class="export-field">
+            <span>Gemini API Key:</span>
+            <input type="password" id="hk1-ai-key" value="${escapeHtml(savedKey)}" placeholder="Dán AIzaSy... vào đây" autocomplete="off" />
+          </label>
+          <label class="export-field">
+            <span>Mô hình AI mặc định (tự chuyển đổi nếu Google nâng cấp):</span>
+            <select id="hk1-ai-model" class="compact-select">
+              <option value="gemini-3.5-flash-lite" ${savedModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Mặc định • Nhanh & Tiết kiệm)</option>
+              <option value="gemini-3.5-flash" ${savedModel === 'gemini-3.5-flash' ? 'selected' : ''}>gemini-3.5-flash (Phân tích sâu)</option>
+              <option value="gemini-3-flash-preview" ${savedModel === 'gemini-3-flash-preview' ? 'selected' : ''}>gemini-3-flash-preview</option>
+              <option value="__custom__" ${isCustomModel ? 'selected' : ''}>⚙️ Tự nhập tên model khác...</option>
+            </select>
+          </label>
+          <label class="export-field ${isCustomModel ? '' : 'hidden'}" id="hk1-ai-custom-wrap">
+            <span>Tên model tùy chỉnh:</span>
+            <input type="text" id="hk1-ai-model-custom" value="${escapeHtml(savedModel)}" placeholder="VD: gemini-3.5-flash-lite" />
+          </label>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="btn-hk1-save-key" class="small-btn primary-outline">💾 Lưu API Key & Model</button>
+          <button type="button" id="btn-hk1-clear-key" class="small-btn">🗑️ Xóa Key</button>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-title-row">
+          <h3>📄 Bước 1: Tải file Đề cương (${escapeHtml(gm.short)}) hoặc Dán trực tiếp</h3>
+          <button type="button" id="btn-hk1-load-sample" class="small-btn">📋 Nạp đề mẫu ${escapeHtml(gm.short)}</button>
+        </div>
+        <p class="helper-text" style="margin-top:0">
+          Đang thiết lập cho <strong>${escapeHtml(gm.label)}</strong>. Hỗ trợ tự động bắt <strong>chữ tô đỏ / gạch chân</strong> trong file Word <code>.docx</code> hoặc Copy–Paste từ Word!
+        </p>
+
+        <div class="hk1-upload-row">
+          <label class="small-btn primary-outline hk1-file-btn">
+            📁 Chọn file Word (.docx) / PDF / TXT
+            <input type="file" id="hk1-file-input" accept=".docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" style="display:none" />
+          </label>
+          <span class="pill">${st.fileName ? `📎 ${escapeHtml(st.fileName)}` : 'Chưa chọn file'}</span>
+        </div>
+
+        <label class="export-field" style="margin-top:10px">
+          <span>Hoặc dán trực tiếp nội dung từ Word/PDF (có thể chỉnh sửa trước khi tách):</span>
+          <div id="hk1-paste-rich" class="hk1-rich-paste" contenteditable="true" data-placeholder="Dán (Ctrl+V) trực tiếp đề cương từ Microsoft Word vào đây để giữ nguyên nhận diện chữ đỏ/gạch chân, hoặc gõ văn bản...">${escapeHtml(st.rawText)}</div>
+        </label>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" id="btn-hk1-parse-local" class="small-btn primary-outline" ${st.busy ? 'disabled' : ''}>⚡ Tách nhanh tại chỗ (Không cần Key)</button>
+          <button type="button" id="btn-hk1-parse-ai" class="ctrl-btn export-primary" ${st.busy ? 'disabled' : ''}>✨ Phân tích & Giải bằng Gemini AI (${escapeHtml(gm.short)})</button>
+        </div>
+        ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
+      </div>
+
+      ${st.draftQuestions.length ? `
+        <div class="section-box">
+          <div class="section-title-row">
+            <h3>🛠️ Bước 2: Rà soát Bộ câu hỏi ${escapeHtml(gm.short)} & Tạo Bộ đề (${st.draftQuestions.length} câu)</h3>
+            ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
+          </div>
+
+          <label class="export-field" style="margin-bottom:10px">
+            <span>Tên Bộ đề cương sẽ lưu / chia sẻ cho học sinh (${escapeHtml(gm.short)}):</span>
+            <input type="text" id="hk1-draft-title" value="${escapeHtml(st.draftTitle)}" />
+          </label>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            ${missingCount > 0 ? `<button type="button" id="btn-hk1-ai-solve-missing" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${st.busy ? 'disabled' : ''}>🤖 Nhờ AI giải ${missingCount} câu còn thiếu</button>` : ''}
+            ${dupSum.totalDupCount > 0 ? `<button type="button" id="btn-hk1-clean-dups" class="small-btn danger-outline">🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</button>` : ''}
+            <button type="button" id="btn-hk1-recheck-dups" class="small-btn">🔍 Kiểm tra trùng lặp</button>
+            <button type="button" id="btn-hk1-save-local" class="small-btn primary-outline">💾 Lưu trên máy</button>
+            <button type="button" id="btn-hk1-save-cloud" class="ctrl-btn export-primary">☁️ Lưu Cloud & Tạo mã QR cho HS</button>
+            <button type="button" id="btn-hk1-practice-draft" class="small-btn">📘 Luyện thử ngay</button>
+          </div>
+          ${dupSum.totalDupCount > 0 ? `
+            <div class="feedback-box error" style="margin:6px 0 10px">
+              ⚠️ Phát hiện <strong>${dupSum.totalDupCount} câu hỏi có dấu hiệu trùng lặp</strong> (<strong>${dupSum.exactCount}</strong> câu trùng 100%, <strong>${dupSum.nearCount}</strong> câu gần giống ≥ 85%) so với nội dung trong file, ngân hàng chuẩn hoặc các bộ đề hiện có của thầy/cô. Bấm <strong>🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</strong> để dọn trước khi lưu!
+            </div>
+          ` : ''}
+          <p class="helper-text" style="margin:0 0 12px;font-size:0.8rem">
+            ℹ️ Bộ đề lưu lên Cloud sẽ mang nhãn <strong>${escapeHtml(gm.short)}</strong> kèm cấu trúc điểm đã cấu hình ở Tab 2, và mặc định cho phép quản trị viên (<code>lythanhthanh1990d@gmail.com</code>) truy xuất xây dựng nguồn chung.
+          </p>
+
+          <div class="hk1-draft-list">
+            ${st.draftQuestions.map((q, idx) => renderDraftQuestionRow(q, idx)).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    const getChosenModel = () => {
+      const selVal = $('hk1-ai-model') ? $('hk1-ai-model').value : PARSER.DEFAULT_MODEL;
+      if (selVal === '__custom__') {
+        const customVal = $('hk1-ai-model-custom') ? $('hk1-ai-model-custom').value.trim() : '';
+        return customVal || PARSER.DEFAULT_MODEL;
+      }
+      return selVal;
+    };
+
+    if ($('hk1-ai-model')) {
+      $('hk1-ai-model').onchange = () => {
+        const isC = $('hk1-ai-model').value === '__custom__';
+        if ($('hk1-ai-custom-wrap')) $('hk1-ai-custom-wrap').classList.toggle('hidden', !isC);
+      };
+    }
+
+    if ($('btn-hk1-paste-key')) {
+      $('btn-hk1-paste-key').onclick = async () => {
+        try {
+          const clip = await navigator.clipboard.readText();
+          if (clip && clip.trim()) {
+            $('hk1-ai-key').value = clip.trim();
+            PARSER.saveApiKey(clip.trim());
+            setStudioStatus('✅ Đã dán & lưu Gemini API Key từ Clipboard!', 'success');
+            renderStudioTab();
+          } else {
+            setStudioStatus('⚠️ Clipboard đang trống. Hãy Copy API Key từ Google AI Studio trước.', 'error');
+            renderStudioTab();
+          }
+        } catch (e) {
+          setStudioStatus('ℹ️ Trình duyệt chưa cấp quyền đọc Clipboard — thầy/cô bấm vào ô API Key rồi nhấn Ctrl+V nhé.', 'info');
+          renderStudioTab();
+        }
+      };
+    }
+
+    $('btn-hk1-save-key').onclick = () => {
+      PARSER.saveApiKey($('hk1-ai-key').value);
+      PARSER.saveModel(getChosenModel());
+      setStudioStatus(`✅ Đã lưu Gemini API Key & Model (${getChosenModel()}) trên trình duyệt này.`, 'success');
+      renderStudioTab();
+    };
+    $('btn-hk1-clear-key').onclick = () => {
+      PARSER.saveApiKey('');
+      setStudioStatus('ℹ️ Đã xóa API Key khỏi trình duyệt.', 'info');
+      renderStudioTab();
+    };
+
+    const pasteEl = $('hk1-paste-rich');
+    pasteEl.addEventListener('paste', e => {
+      const html = e.clipboardData && e.clipboardData.getData('text/html');
+      if (html) {
+        e.preventDefault();
+        const marked = PARSER.extractRichHtmlToMarkedText(html);
+        st.rawText = marked;
+        pasteEl.innerText = marked;
+        setStudioStatus('✅ Đã nhận diện nội dung dán từ Word (bao gồm các phương án tô đỏ/gạch chân).', 'success');
+        const msgBox = box.querySelector('.feedback-box');
+        if (msgBox) msgBox.textContent = st.statusMsg;
+      }
+    });
+    pasteEl.addEventListener('input', () => {
+      st.rawText = pasteEl.innerText || '';
+    });
+
+    $('btn-hk1-load-sample').onclick = () => {
+      st.rawText = SAMPLE_DOCS_BY_GRADE[state.activeGrade] || SAMPLE_DOCS_BY_GRADE[12];
+      st.fileName = `De-cuong-mau-Sinh${state.activeGrade}.txt`;
+      st.fileBuffer = null;
+      setStudioStatus(`📋 Đã nạp đề cương mẫu Sinh học ${state.activeGrade} (gồm câu tô đỏ sẵn và câu chưa có đáp án để thử AI).`, 'info');
+      renderStudioTab();
+    };
+
+    $('hk1-file-input').onchange = async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      st.fileName = file.name;
+      st.fileMime = file.type || '';
+      const lower = file.name.toLowerCase();
+      setStudioStatus(`⏳ Đang đọc file ${file.name}...`, 'info');
+      renderStudioTab();
+
+      try {
+        const buf = await file.arrayBuffer();
+        st.fileBuffer = buf;
+        if (lower.endsWith('.docx')) {
+          const xml = await PARSER.extractDocxXml(buf);
+          st.rawText = PARSER.parseDocxXmlToMarkedText(xml);
+          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}". Bấm "Tách nhanh tại chỗ" hoặc "Phân tích bằng Gemini AI"!`, 'success');
+        } else if (lower.endsWith('.pdf')) {
+          st.fileMime = 'application/pdf';
+          try {
+            const pdfText = await PARSER.extractPdfText(buf);
+            st.rawText = pdfText;
+            if (pdfText.trim().length > 40) {
+              setStudioStatus(`✅ Đã trích xuất chữ từ PDF "${file.name}". Bấm "Tách nhanh tại chỗ" hoặc "Phân tích bằng Gemini AI"!`, 'success');
+            } else {
+              setStudioStatus(`ℹ️ PDF "${file.name}" có thể là file ảnh scan. Hãy bấm "✨ Phân tích & Giải bằng Gemini AI" để AI đọc trực tiếp file PDF!`, 'info');
+            }
+          } catch (pdfErr) {
+            setStudioStatus(`ℹ️ Chưa trích chữ PDF trực tiếp (${pdfErr.message}). Hãy bấm "✨ Phân tích & Giải bằng Gemini AI" để AI đọc thẳng file PDF!`, 'info');
+          }
+        } else {
+          st.rawText = new TextDecoder('utf-8').decode(buf);
+          setStudioStatus(`✅ Đã đọc file văn bản "${file.name}".`, 'success');
+        }
+      } catch (err) {
+        setStudioStatus(`❌ Lỗi đọc file: ${err.message}`, 'error');
+      }
+      renderStudioTab();
+    };
+
+    $('btn-hk1-parse-local').onclick = () => {
+      const text = (pasteEl.innerText || st.rawText || '').trim();
+      st.rawText = text;
+      if (!text) {
+        setStudioStatus('⚠️ Vui lòng tải file hoặc dán nội dung đề cương trước.', 'error');
+        renderStudioTab();
+        return;
+      }
+      const parsed = PARSER.parseLocalTextToQuestions(text, state.activeGrade);
+      if (!parsed.length) {
+        setStudioStatus('⚠️ Không tách được câu theo mẫu "Câu 1...". Thầy/cô hãy dùng nút "✨ Phân tích & Giải bằng Gemini AI" cho tài liệu tự do!', 'error');
+      } else {
+        st.draftQuestions = parsed;
+        const dupInfo = runStudioDuplicateCheck();
+        const needCount = parsed.filter(q => q.needsAiSolve || q.needsAiExplain).length;
+        const dupNote = dupInfo.totalDupCount ? ` ⚠️ Có ${dupInfo.totalDupCount} câu trùng/gần giống.` : '';
+        setStudioStatus(`✅ Đã tách ${parsed.length} câu hỏi Sinh ${state.activeGrade} tại chỗ! ${needCount ? `Có ${needCount} câu chưa đủ đáp án/giải thích.` : ''}${dupNote}`, 'success');
+      }
+      renderStudioTab();
+    };
+
+    $('btn-hk1-parse-ai').onclick = async () => {
+      const apiKey = $('hk1-ai-key').value.trim();
+      PARSER.saveApiKey(apiKey);
+      const model = getChosenModel();
+      PARSER.saveModel(model);
+      const text = (pasteEl.innerText || st.rawText || '').trim();
+      st.rawText = text;
+
+      if (!text && !st.fileBuffer) {
+        setStudioStatus('⚠️ Vui lòng chọn file hoặc dán nội dung đề cương trước.', 'error');
+        renderStudioTab();
+        return;
+      }
+      st.busy = true;
+      setStudioStatus(`🤖 Gemini AI đang đọc đề cương Sinh học ${state.activeGrade}, nhận diện 3 dạng câu hỏi và tự giải các câu còn thiếu...`, 'info');
+      renderStudioTab();
+
+      try {
+        const usePdfBinary = st.fileBuffer && st.fileMime === 'application/pdf';
+        const res = await PARSER.parseAndSolveWithGemini({
+          apiKey,
+          model,
+          text,
+          fileBase64: usePdfBinary ? PARSER.arrayBufferToBase64(st.fileBuffer) : null,
+          mimeType: usePdfBinary ? 'application/pdf' : null,
+          grade: state.activeGrade
+        });
+        st.draftTitle = res.title || st.draftTitle;
+        st.draftQuestions = res.questions || [];
+        const dupInfo = runStudioDuplicateCheck();
+        const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
+        setStudioStatus(`✅ Gemini AI đã nhận diện và giải hoàn chỉnh ${st.draftQuestions.length} câu hỏi (Sinh ${state.activeGrade})!${dupNote}`, 'success');
+      } catch (err) {
+        setStudioStatus(`❌ ${err.message}`, 'error');
+      } finally {
+        st.busy = false;
+      }
+      renderStudioTab();
+    };
+
+    if ($('btn-hk1-ai-solve-missing')) {
+      $('btn-hk1-ai-solve-missing').onclick = async () => {
+        const apiKey = $('hk1-ai-key').value.trim();
+        PARSER.saveApiKey(apiKey);
+        const model = getChosenModel();
+        PARSER.saveModel(model);
+        st.busy = true;
+        setStudioStatus(`🤖 Gemini AI đang giải bổ sung các câu Sinh ${state.activeGrade} còn thiếu đáp án/lời giải...`, 'info');
+        renderStudioTab();
+        try {
+          st.draftQuestions = await PARSER.solveMissingWithGemini({ apiKey, model, questions: st.draftQuestions, grade: state.activeGrade });
+          runStudioDuplicateCheck();
+          setStudioStatus('✅ AI đã giải xong và điền đầy đủ giải thích!', 'success');
+        } catch (err) {
+          setStudioStatus(`❌ ${err.message}`, 'error');
+        } finally {
+          st.busy = false;
+        }
+        renderStudioTab();
+      };
+    }
+
+    if ($('hk1-draft-title')) {
+      $('hk1-draft-title').oninput = e => { st.draftTitle = e.target.value; };
+    }
+
+    if ($('btn-hk1-clean-dups')) {
+      $('btn-hk1-clean-dups').onclick = () => {
+        if (!window.APP_TEACHER_BANK) return;
+        const beforeCount = st.draftQuestions.length;
+        st.draftQuestions = window.APP_TEACHER_BANK.removeDuplicates(st.draftQuestions, true);
+        const removedCount = Math.max(0, beforeCount - st.draftQuestions.length);
+        runStudioDuplicateCheck();
+        setStudioStatus(`🧹 Đã bỏ nhanh ${removedCount} câu trùng lặp! Còn lại ${st.draftQuestions.length} câu chất lượng.`, 'success');
+        renderStudioTab();
+      };
+    }
+
+    if ($('btn-hk1-recheck-dups')) {
+      $('btn-hk1-recheck-dups').onclick = () => {
+        const res = runStudioDuplicateCheck();
+        setStudioStatus(res.totalDupCount ? `🔍 Phát hiện ${res.totalDupCount} câu trùng/gần giống trong danh sách.` : '✅ Không phát hiện câu nào bị trùng lặp!', res.totalDupCount ? 'error' : 'success');
+        renderStudioTab();
+      };
+    }
+
+    if ($('btn-hk1-save-local')) {
+      $('btn-hk1-save-local').onclick = () => {
+        const saved = saveDraftAsSet(false);
+        setStudioStatus(`💾 Đã lưu bộ đề "${saved.title}" (Khối ${saved.grade}) vào bộ nhớ máy (${saved.questions.length} câu).`, 'success');
+        renderStudioTab();
+      };
+    }
+
+    if ($('btn-hk1-save-cloud')) {
+      $('btn-hk1-save-cloud').onclick = async () => {
+        const saved = saveDraftAsSet(false);
+        if (!CLOUD || !CLOUD.isReady()) {
+          setStudioStatus('⚠️ Chưa kết nối Firebase Cloud.', 'error');
+          renderStudioTab();
+          return;
+        }
+        st.busy = true;
+        setStudioStatus('☁️ Đang lưu bộ đề lên Firebase sinhhoc12ab...', 'info');
+        renderStudioTab();
+        const res = await CLOUD.saveReviewSet(saved);
+        st.busy = false;
+        if (res.ok && res.set) {
+          setStudioStatus(`✅ Đã lưu Cloud & sẵn sàng chia sẻ mã QR cho bộ đề "${res.set.title}"!`, 'success');
+          await refreshCloudSets();
+          openShareForSet(res.set);
+        } else {
+          setStudioStatus(`❌ ${res.error || 'Lỗi lưu Cloud'}`, 'error');
+        }
+        renderStudioTab();
+      };
+    }
+
+    if ($('btn-hk1-practice-draft')) {
+      $('btn-hk1-practice-draft').onclick = () => {
+        const saved = saveDraftAsSet(false);
+        state.activeSetId = saved.id;
+        switchSubtab('practice');
+      };
+    }
+
+    box.querySelectorAll('[data-draft-del]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftDel);
+        st.draftQuestions.splice(idx, 1);
+        runStudioDuplicateCheck();
+        renderStudioTab();
+      };
+    });
+
+    box.querySelectorAll('[data-draft-ans]').forEach(sel => {
+      sel.onchange = () => {
+        const idx = Number(sel.dataset.draftAns);
+        const q = st.draftQuestions[idx];
+        if (!q) return;
+        q.answer = Number(sel.value);
+        q.needsAiSolve = false;
+      };
+    });
+
+    box.querySelectorAll('[data-draft-ch]').forEach(sel => {
+      sel.onchange = () => {
+        const idx = Number(sel.dataset.draftCh);
+        if (st.draftQuestions[idx]) st.draftQuestions[idx].chapter = Number(sel.value) || 1;
+      };
+    });
+
+    box.querySelectorAll('[data-draft-short-ans]').forEach(inp => {
+      inp.oninput = () => {
+        const idx = Number(inp.dataset.draftShortAns);
+        const q = st.draftQuestions[idx];
+        if (!q) return;
+        const val = parseNumericInput(inp.value);
+        if (Number.isFinite(val)) {
+          q.answer = val;
+          q.needsAiSolve = false;
+        }
+      };
+    });
+  }
+
+  function renderDraftQuestionRow(q, idx) {
+    const bank = getBankForGrade(state.activeGrade);
+    const needs = q.needsAiSolve || q.needsAiExplain;
+    const dup = q.dupInfo;
+    const isDup = dup && (dup.status === 'exact' || dup.status === 'near');
+    const typeLabel = q.type === 'mcq' ? 'Phần I (MCQ)' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
+    return `
+      <div class="hk1-draft-card ${needs ? 'needs-ai' : ''} ${isDup ? 'hk1-dup-card' : ''}" style="${isDup ? 'border-color:#fca5a5;background:#fff7ed' : ''}">
+        <div class="section-title-row" style="margin-bottom:6px">
+          <div class="title-row">
+            <strong>Câu ${idx + 1}</strong>
+            <span class="badge blue">${typeLabel}</span>
+            <span class="badge ${needs ? 'amber' : 'green'}">${q.needsAiSolve ? '⚠️ Chưa có đáp án' : '✓ Đủ đáp án'}</span>
+            ${dup && dup.status === 'exact' ? '<span class="badge amber" style="background:#fee2e2;color:#b91c1c">🔁 Trùng 100%</span>' : ''}
+            ${dup && dup.status === 'near' ? `<span class="badge amber">🔍 Gần giống ${Math.round((dup.similarity || 0.85) * 100)}%</span>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select data-draft-ch="${idx}" class="compact-select">
+              ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${Number(q.chapter) === ch.id ? 'selected' : ''}>${escapeHtml(ch.short)}</option>`).join('')}
+            </select>
+            <button type="button" class="small-btn danger-outline" data-draft-del="${idx}">✕</button>
+          </div>
+        </div>
+        ${isDup ? `<div style="font-size:0.78rem;color:#b91c1c;margin-bottom:4px">⚠️ Khớp với: <strong>${escapeHtml(dup.matchSource || 'Câu hỏi khác')}</strong></div>` : ''}
+        <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${escapeHtml(q.question)}</div>
+        ${q.type === 'mcq' ? `
+          <div style="font-size:0.84rem;display:grid;gap:2px;margin-bottom:6px">
+            ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✅ ' : ''}${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</div>`).join('')}
+          </div>
+          <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px">
+            <span>Đáp án đúng:</span>
+            <select data-draft-ans="${idx}" class="compact-select">
+              ${['A', 'B', 'C', 'D'].map((l, oi) => `<option value="${oi}" ${q.answer === oi ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </label>
+        ` : (q.type === 'tf' ? `
+          <div style="font-size:0.84rem;display:grid;gap:3px">
+            ${(q.statements || []).map(s => `<div>${escapeHtml(s.text)} → <strong>${s.answer === true ? 'Đúng' : (s.answer === false ? 'Sai' : '❓ Chưa rõ')}</strong></div>`).join('')}
+          </div>
+        ` : `
+          <div style="font-size:0.84rem;display:flex;align-items:center;gap:8px">
+            <span>Đáp án số:</span>
+            <input type="text" data-draft-short-ans="${idx}" value="${q.answer !== null && q.answer !== undefined ? escapeHtml(q.answer) : ''}" class="practice-input" style="max-width:140px" placeholder="Nhập số..." />
+          </div>
+        `)}
+        ${q.explanation ? `<div style="font-size:0.8rem;color:#475569;margin-top:6px">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function saveDraftAsSet(isCuratedPool) {
+    const rawClean = state.studio.draftQuestions.map(q => {
+      const item = { ...q };
+      delete item.dupInfo;
+      if (item.type === 'mcq') {
+        item.answer = typeof item.answer === 'number' && Number.isFinite(item.answer) ? item.answer : 0;
+      } else if (item.type === 'short') {
+        item.answer = Number.isFinite(Number(item.answer)) ? Number(item.answer) : 0;
+      } else {
+        delete item.answer;
+      }
+      Object.keys(item).forEach(k => {
+        if (item[k] === undefined) delete item[k];
+      });
+      return item;
+    });
+    const cleanQuestions = window.APP_TEACHER_BANK
+      ? window.APP_TEACHER_BANK.stripTransientFields(rawClean)
+      : rawClean;
+    const setObj = {
+      id: `set_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      title: (state.studio.draftTitle || `Bộ đề Ôn tập HK1 — Sinh học ${state.activeGrade}`).trim(),
+      grade: state.activeGrade,
+      examConfig: { ...(state.exam.config || getDefaultConfigForGrade(state.activeGrade)) },
+      questions: cleanQuestions,
+      isCuratedPool: Boolean(isCuratedPool),
+      updatedMs: Date.now()
+    };
+    state.library.localSets.unshift(setObj);
+    saveLocalSets();
+    return setObj;
+  }
+
+  function openShareForSet(setObj) {
+    if (!shellCtx || !shellCtx.openShareCustom) return;
+    const base = shellCtx.getShareBaseUrl ? shellCtx.getShareBaseUrl() : window.location.href.split('?')[0];
+    const g = Number(setObj.grade) || state.activeGrade || 12;
+    const rawUrl = `${base}?tpc=review-hk1&grade=${g}&set=${encodeURIComponent(setObj.id)}`;
+    const url = (CLOUD && CLOUD.appendTeacherParam) ? CLOUD.appendTeacherParam(rawUrl) : rawUrl;
+    shellCtx.openShareCustom({
+      customUrl: url,
+      customTitle: `📲 Chia sẻ Bộ đề Khối ${g}: ${setObj.title}`,
+      customInviteText: `📝 Thầy/cô gửi các em bộ đề ôn tập Sinh học ${g} (${setObj.title} • ${(setObj.questions || []).length} câu). Mở link hoặc quét mã QR để làm bài ngay: ${url}`
+    });
+  }
+
+  /* ================= SUBTAB 4: LIBRARY, CLOUD SHARE & SUPER-ADMIN CURATION ================= */
+  async function refreshCloudSets() {
+    if (!CLOUD || !CLOUD.isReady()) return;
+    const [poolRes, myRes] = await Promise.all([
+      CLOUD.fetchSharedPoolSets(),
+      CLOUD.fetchMyReviewSets()
+    ]);
+    if (poolRes.ok) {
+      state.library.cloudPoolSets = poolRes.items || [];
+      state.library.vipCatalog = poolRes.vipCatalog || [];
+    }
+    if (Array.isArray(poolRes.vipCatalog) && !state.library.vipCatalog.length) {
+      state.library.vipCatalog = poolRes.vipCatalog;
+    }
+    if (myRes.ok) state.library.cloudMySets = myRes.items || [];
+    if (CLOUD.isSuperAdmin() && window.APP_ANALYTICS && window.APP_ANALYTICS.isAdminAuthorized()) {
+      const adminRes = await CLOUD.fetchAllTeacherReviewSets();
+      if (adminRes.ok) state.library.adminAllSets = adminRes.items || [];
+    }
+    state.library.cloudLoaded = true;
+  }
+
+  function renderLibraryTab() {
+    const box = $('hk1-library-panel');
+    if (!box) return;
+
+    const isSuperAdmin = CLOUD && CLOUD.isSuperAdmin();
+    const isTeacher = shellCtx && shellCtx.getRole() === 'teacher';
+    const curUser = CLOUD ? CLOUD.getCurrentUser() : null;
+    const tState = (CLOUD && CLOUD.getCachedTeacherState) ? CLOUD.getCachedTeacherState() : {};
+    const canVip = Boolean(isSuperAdmin || tState.isVipActive);
+    const basicPools = state.library.cloudPoolSets.filter(s => s.poolTier !== 'vip');
+    const vipPools = state.library.cloudPoolSets.filter(s => s.poolTier === 'vip');
+    const unlockedIds = new Set(vipPools.map(s => s.id));
+    const lockedVipCatalog = (state.library.vipCatalog || []).filter(c => !unlockedIds.has(c.id));
+
+    box.innerHTML = `
+      <div class="section-box">
+        <div class="section-title-row">
+          <div>
+            <h3>🌐 Kho Dùng Chung Cơ Bản (Miễn phí • Biết, Hiểu &amp; ~40% Vận dụng)</h3>
+            <div class="helper-text" style="margin:2px 0 0">Phù hợp cho mọi Giáo viên, Học sinh &amp; Khách tự do trên toàn hệ thống.</div>
+          </div>
+          <button type="button" id="btn-hk1-lib-refresh" class="small-btn">🔄 Đồng bộ Cloud</button>
+        </div>
+        ${basicPools.length ? `
+          <div class="hk1-set-grid">
+            ${basicPools.map(s => renderSetCardHtml(s, 'pool')).join('')}
+          </div>
+        ` : '<p class="helper-text">Chưa có bộ đề Kho Cơ bản được xuất bản trên Cloud (vẫn luôn sẵn có ngân hàng chuẩn <strong>Khối 10, 11 và 12</strong> ở Tab 1 &amp; 2).</p>'}
+      </div>
+
+      <div class="section-box" style="border:2px solid #c084fc;background:#faf5ff">
+        <div class="section-title-row">
+          <div>
+            <h3>👑 Kho Dùng Chung VIP (Chuyên sâu VD/VDC • Dành riêng GV VIP)</h3>
+            <div class="helper-text" style="margin:2px 0 0">
+              ${canVip ? escapeHtml(tState.vipStatusLabel || 'Đã mở khóa toàn bộ Kho VIP') : 'Gồm các câu hỏi Vận dụng cao &amp; bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt kích hoạt theo năm).'}
+            </div>
+          </div>
+          ${isTeacher && !canVip ? `
+            <button type="button" id="btn-hk1-req-vip" class="ctrl-btn" style="background:linear-gradient(135deg,#9333ea,#db2777)" ${tState.vipRequested ? 'disabled' : ''}>
+              ${tState.vipRequested ? '⏳ Đã gửi yêu cầu kích hoạt VIP' : '👑 Gửi yêu cầu kích hoạt VIP'}
+            </button>
+          ` : ''}
+        </div>
+        ${canVip ? (vipPools.length ? `
+          <div class="hk1-set-grid">
+            ${vipPools.map(s => renderSetCardHtml(s, 'vip_pool')).join('')}
+          </div>
+        ` : '<p class="helper-text">Thầy/cô đã mở quyền VIP! Hiện chưa có bộ đề VIP nào được Admin xuất bản thêm trong mục này.</p>') : (lockedVipCatalog.length ? `
+          <div class="hk1-set-grid">
+            ${lockedVipCatalog.map(c => `
+              <div class="hk1-set-card" style="background:#ffffff;opacity:0.94">
+                <div class="section-title-row">
+                  <strong style="font-size:0.95rem">🔒 ${escapeHtml(c.title)}</strong>
+                  <div style="display:flex;gap:4px">
+                    <span class="badge purple">Khối ${Number(c.grade) || 12}</span>
+                    <span class="badge purple">👑 VIP</span>
+                  </div>
+                </div>
+                <div style="font-size:0.8rem;color:#475569">${Number(c.questionCount) || 0} câu hỏi chuyên sâu • ${escapeHtml(c.description || 'Cần kích hoạt VIP để xem & giao lớp')}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="helper-text">Kho VIP đang được Admin thẩm định và bổ sung. Giáo viên có thể bấm nút xin kích hoạt VIP hoặc mở <strong>📊 Lớp &amp; Link GV</strong> để đăng ký trước.</p>')}
+      </div>
+
+      <div class="section-box">
+        <div class="section-title-row">
+          <h3>📂 Bộ đề riêng của bạn (${state.library.cloudMySets.length} Cloud • ${state.library.localSets.length} Máy cục bộ)</h3>
+          ${!isTeacher ? '<span class="pill">Chuyển chế độ Giáo viên để tạo/tải đề mới</span>' : ''}
+        </div>
+        ${(state.library.cloudMySets.length || state.library.localSets.length) ? `
+          <div class="hk1-set-grid">
+            ${state.library.cloudMySets.map(s => renderSetCardHtml(s, 'cloud_mine')).join('')}
+            ${state.library.localSets.map(s => renderSetCardHtml(s, 'local')).join('')}
+          </div>
+        ` : '<p class="helper-text">Chưa có bộ đề tự tạo nào. Hãy sang Tab <strong>3. Tạo đề AI (Word/PDF)</strong> để tải đề cương lên!</p>'}
+      </div>
+
+      ${isTeacher && isSuperAdmin ? `
+        <div class="section-box" style="border:2px solid #f59e0b;background:#fffbeb">
+          <div class="section-title-row">
+            <h3>👑 Quản trị &amp; Phân bổ Nguồn Chung 2 Cấp (${escapeHtml(curUser.email)})</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="btn-hk1-open-curator" class="ctrl-btn export-primary">🤖 Phân tích &amp; Đề xuất phân bổ Cơ bản / VIP (7 Chuyên đề)</button>
+              <button type="button" id="btn-hk1-admin-load-all" class="small-btn accent-outline">🔐 Xem thô 500 GV (${state.library.adminAllSets.length})</button>
+            </div>
+          </div>
+          <p class="helper-text" style="margin-top:0">
+            Hệ thống Hybrid tự động lọc trùng lặp, phân loại mức độ (Biết / Hiểu / VD / VDC) và đề xuất chia <strong>Kho Cơ bản (60% Biết-Hiểu + 40% VD)</strong> và <strong>Kho VIP</strong> để Admin duyệt trước khi xuất bản.
+          </p>
+          ${state.library.adminAllSets.length ? `
+            <div class="hk1-set-grid" style="margin-bottom:12px">
+              ${state.library.adminAllSets.map(s => renderSetCardHtml(s, 'admin_all')).join('')}
+            </div>
+          ` : ''}
+
+          <div class="section-box" style="background:#ffffff">
+            <div class="section-title-row">
+              <strong>🧩 Giỏ ghép thủ công (${state.library.curatedDraftQuestions.length} câu đã chọn)</strong>
+              ${state.library.curatedDraftQuestions.length ? '<button type="button" id="btn-hk1-clear-curated" class="small-btn danger-outline">Xóa giỏ</button>' : ''}
+            </div>
+            <div class="practice-input-row" style="margin-top:8px">
+              <input type="text" id="hk1-curated-title" class="practice-input" value="${escapeHtml(state.library.curatedTitle)}" placeholder="Tên bộ nguồn chung..." />
+              <select id="hk1-curated-tier" class="compact-select">
+                <option value="basic" ${state.library.curatedTier === 'basic' ? 'selected' : ''}>🌐 Xuất bản vào Kho Cơ bản</option>
+                <option value="vip" ${state.library.curatedTier === 'vip' ? 'selected' : ''}>👑 Xuất bản vào Kho VIP</option>
+              </select>
+              <button type="button" id="btn-hk1-publish-curated" class="ctrl-btn export-primary" ${!state.library.curatedDraftQuestions.length ? 'disabled' : ''}>☁️ Xuất bản</button>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    $('btn-hk1-lib-refresh').onclick = async () => {
+      await refreshCloudSets();
+      renderLibraryTab();
+    };
+
+    if ($('btn-hk1-req-vip') && CLOUD && CLOUD.requestVipAccess) {
+      $('btn-hk1-req-vip').onclick = async () => {
+        const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho VIP (mặc định 1 năm):', 'Xin kích hoạt quyền truy cập Kho VIP Sinh học');
+        if (note === null) return;
+        const res = await CLOUD.requestVipAccess(note);
+        if (res.ok) renderLibraryTab();
+        else alert(`❌ ${res.error}`);
+      };
+    }
+
+    if ($('btn-hk1-open-curator') && window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openCuratorWorkbenchModal) {
+      $('btn-hk1-open-curator').onclick = () => {
+        const openIt = () => window.APP_TEACHER_BANK.openCuratorWorkbenchModal({
+          defaultTopicId: 'all',
+          defaultGrade: state.activeGrade,
+          onPublished: () => refreshCloudSets().then(renderLibraryTab)
+        });
+        if (shellCtx && shellCtx.ensureAdminGate) shellCtx.ensureAdminGate(openIt);
+        else openIt();
+      };
+    }
+
+    if ($('hk1-curated-tier')) {
+      $('hk1-curated-tier').onchange = e => { state.library.curatedTier = e.target.value; };
+    }
+
+    if ($('btn-hk1-admin-load-all')) {
+      $('btn-hk1-admin-load-all').onclick = () => {
+        const runLoad = async () => {
+          const adminRes = await CLOUD.fetchAllTeacherReviewSets();
+          if (adminRes.ok) state.library.adminAllSets = adminRes.items || [];
+          renderLibraryTab();
+        };
+        if (shellCtx && shellCtx.ensureAdminGate) shellCtx.ensureAdminGate(runLoad);
+        else runLoad();
+      };
+    }
+
+    if ($('btn-hk1-clear-curated')) {
+      $('btn-hk1-clear-curated').onclick = () => {
+        state.library.curatedDraftQuestions = [];
+        renderLibraryTab();
+      };
+    }
+
+    if ($('hk1-curated-title')) {
+      $('hk1-curated-title').oninput = e => { state.library.curatedTitle = e.target.value; };
+    }
+
+    if ($('btn-hk1-publish-curated')) {
+      $('btn-hk1-publish-curated').onclick = () => {
+        const runPublish = async () => {
+          if (!CLOUD || !CLOUD.isReady()) return;
+          const tier = state.library.curatedTier === 'vip' ? 'vip' : 'basic';
+          const res = await CLOUD.saveReviewSet({
+            title: state.library.curatedTitle || `Bộ Nguồn Chung Cuối Kỳ I (Khối ${state.activeGrade})`,
+            grade: state.activeGrade,
+            questions: state.library.curatedDraftQuestions,
+            isPublicShare: tier !== 'vip',
+            isCuratedPool: true,
+            poolTier: tier
+          });
+          if (res.ok) {
+            state.library.curatedDraftQuestions = [];
+            await refreshCloudSets();
+            renderLibraryTab();
+          }
+        };
+        if (shellCtx && shellCtx.ensureAdminGate) shellCtx.ensureAdminGate(runPublish);
+        else runPublish();
+      };
+    }
+
+    box.querySelectorAll('[data-set-use]').forEach(btn => {
+      btn.onclick = () => {
+        const setObj = findSetById(btn.dataset.setUse);
+        if (setObj) switchGrade(Number(setObj.grade) || 12, { keepExamState: true });
+        state.activeSetId = btn.dataset.setUse;
+        switchSubtab('practice');
+      };
+    });
+
+    box.querySelectorAll('[data-set-exam]').forEach(btn => {
+      btn.onclick = () => {
+        const setObj = findSetById(btn.dataset.setExam);
+        if (setObj) switchGrade(Number(setObj.grade) || 12);
+        state.exam.sourceSetId = btn.dataset.setExam;
+        if (setObj && setObj.examConfig) {
+          state.exam.config = { ...setObj.examConfig };
+          state.exam.preset = setObj.examConfig.preset || 'custom';
+        } else {
+          state.exam.preset = 'custom_set';
+        }
+        state.exam.phase = 'setup';
+        switchSubtab('exam');
+      };
+    });
+
+    box.querySelectorAll('[data-set-share]').forEach(btn => {
+      btn.onclick = () => {
+        const setObj = findSetById(btn.dataset.setShare);
+        if (setObj) openShareForSet(setObj);
+      };
+    });
+
+    box.querySelectorAll('[data-set-assign-vip]').forEach(btn => {
+      btn.onclick = async () => {
+        const vipSet = findSetById(btn.dataset.setAssignVip);
+        if (!vipSet || !CLOUD || !CLOUD.assignVipSetForClass) return;
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang tạo link...';
+        const res = await CLOUD.assignVipSetForClass(vipSet);
+        btn.disabled = false;
+        btn.textContent = '📲 Link/QR giao lớp';
+        if (res.ok && res.set) {
+          await refreshCloudSets();
+          openShareForSet(res.set);
+        } else {
+          alert(`❌ ${res.error || 'Không thể giao bộ đề VIP này.'}`);
+        }
+      };
+    });
+
+    box.querySelectorAll('[data-set-add-pool]').forEach(btn => {
+      btn.onclick = () => {
+        const setObj = findSetById(btn.dataset.setAddPool);
+        if (!setObj || !Array.isArray(setObj.questions)) return;
+        const BANK = window.APP_TEACHER_BANK;
+        const normFn = q => BANK ? BANK.normalizeQuestionStem(q.question || '') : String(q.question || '').trim().toLowerCase();
+        const existingKeys = new Set(state.library.curatedDraftQuestions.map(normFn));
+        setObj.questions.forEach(q => {
+          const k = normFn(q);
+          if (k && !existingKeys.has(k)) {
+            const cleanItem = { ...q };
+            delete cleanItem.dupInfo;
+            state.library.curatedDraftQuestions.push(cleanItem);
+            existingKeys.add(k);
+          }
+        });
+        renderLibraryTab();
+      };
+    });
+
+    box.querySelectorAll('[data-set-del]').forEach(btn => {
+      btn.onclick = async () => {
+        const sid = btn.dataset.setDel;
+        const kind = btn.dataset.setKind;
+        if (kind === 'local') {
+          state.library.localSets = state.library.localSets.filter(x => x.id !== sid);
+          saveLocalSets();
+        } else if (CLOUD && CLOUD.isReady()) {
+          await CLOUD.deleteReviewSet(sid);
+          await refreshCloudSets();
+        }
+        if (state.activeSetId === sid) state.activeSetId = 'builtin';
+        renderLibraryTab();
+      };
+    });
+  }
+
+  function renderSetCardHtml(s, kind) {
+    const qCount = (s.questions || []).length;
+    const isCloud = kind !== 'local';
+    const isVip = kind === 'vip_pool' || s.poolTier === 'vip';
+    const g = Number(s.grade) || 12;
+    return `
+      <div class="hk1-set-card" style="${isVip ? 'border-color:#c084fc;background:#ffffff' : ''}">
+        <div class="section-title-row">
+          <strong style="font-size:0.95rem">${escapeHtml(s.title)}</strong>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <span class="badge purple">Khối ${g}</span>
+            <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho VIP' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
+          </div>
+        </div>
+        <div style="font-size:0.8rem;color:#475569;margin-bottom:8px">
+          ${qCount} câu hỏi ${s.ownerName ? `• Tác giả: ${escapeHtml(s.ownerName)}` : ''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
+          <button type="button" class="small-btn" data-set-exam="${escapeHtml(s.id)}">⏱️ Thi thử</button>
+          ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
+          ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
+          ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  /* ================= SHELL INTEGRATION & EXPORT ================= */
+  function switchSubtab(tabName) {
+    state.activeSubtab = tabName;
+    if (!mountContainer) return;
+    mountContainer.querySelectorAll('.subtab').forEach(b => {
+      const ok = b.dataset.tab === tabName;
+      b.classList.toggle('active', ok);
+      b.setAttribute('aria-selected', ok ? 'true' : 'false');
+    });
+    mountContainer.querySelectorAll('.hk1-tab-panel').forEach(p => {
+      p.classList.toggle('active', p.id === `hk1-${tabName}-panel`);
+    });
+    if (tabName === 'practice') renderPracticeTab();
+    else if (tabName === 'exam') renderExamTab();
+    else if (tabName === 'studio') renderStudioTab();
+    else if (tabName === 'library') renderLibraryTab();
+  }
+
+  function buildTemplateHtml() {
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    return `
+      <div class="hk1-workspace">
+        <div class="card">
+          <div class="hk1-hero-head">
+            <div>
+              <div class="title-row">
+                <h2 id="hk1-hero-title" style="margin:0;font-size:1.25rem">📝 Ôn tập cuối kỳ I — ${escapeHtml(gm.label)}</h2>
+                <span id="hk1-hero-scope" class="badge green">${escapeHtml(gm.scopeBadge)}</span>
+                <span class="badge purple">Tùy biến Khối 10 • 11 • 12</span>
+              </div>
+              <p id="hk1-hero-sub" class="helper-text" style="margin:4px 0 0">${escapeHtml(gm.scopeDesc)}. Tùy biến cấu trúc đề theo khối/trường hoặc nạp đề cương Word/PDF để AI nhận diện.</p>
+              <div class="hk1-grade-bar" role="group" aria-label="Chọn khối lớp đang dạy hoặc ôn tập">
+                ${[10, 11, 12].map(g => {
+                  const m = GRADE_META[g];
+                  const active = state.activeGrade === g;
+                  return `<button type="button" class="hk1-grade-btn ${active ? 'active' : ''}" data-grade="${g}" aria-pressed="${active ? 'true' : 'false'}">${m.icon} ${m.label}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="subtabs hk1-subtabs" role="tablist">
+            <button class="subtab active" data-tab="practice" role="tab">1. Luyện theo dạng</button>
+            <button class="subtab" data-tab="exam" role="tab">2. Thi thử & Tùy biến đề</button>
+            <button class="subtab" data-tab="studio" role="tab">3. Tạo đề AI (Word/PDF)</button>
+            <button class="subtab" data-tab="library" role="tab">4. Kho đề & Nguồn chung</button>
+          </div>
+
+          <div id="hk1-practice-panel" class="hk1-tab-panel active"></div>
+          <div id="hk1-exam-panel" class="hk1-tab-panel"></div>
+          <div id="hk1-studio-panel" class="hk1-tab-panel"></div>
+          <div id="hk1-library-panel" class="hk1-tab-panel"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWorksheetExercise(ex, { exerciseNumber, totalExercises, isTeacherKey, incQuiz }) {
+    let questions = [];
+    if (ex.id.startsWith('hk1_exam_g')) {
+      const gNum = Number(ex.id.replace('hk1_exam_g', '')) || 12;
+      const gCfg = getDefaultConfigForGrade(gNum);
+      questions = buildExamQuestions(gCfg.preset, 'builtin', Math.random, gCfg);
+      const bank = getBankForGrade(gNum);
+      if (!questions.length) {
+        questions = [...(bank.mcq || []), ...(bank.tf || []), ...(bank.short || [])];
+      }
+    } else if (/^hk1_g(\d+)_ch(\d+)$/.test(ex.id)) {
+      const m = ex.id.match(/^hk1_g(\d+)_ch(\d+)$/);
+      const gNum = Number(m[1]);
+      const chNum = Number(m[2]);
+      questions = getBuiltinUnifiedList(gNum).filter(q => q.chapter === chNum);
+    } else {
+      const customSet = findSetById(ex.id);
+      questions = customSet ? (customSet.questions || []) : [];
+    }
+
+    if (!questions.length) return '';
+    const title = ex.fullName || ex.label;
+
+    let html = `
+      <div class="ws-exercise-block">
+        ${totalExercises > 1 ? `<div style="font-size:1.02rem;font-weight:800;color:#0369a1;margin-bottom:6px">PHẦN ${exerciseNumber}: ${escapeHtml(title)}</div>` : ''}
+    `;
+
+    if (incQuiz !== false) {
+      if (window.APP_EXPORT && window.APP_EXPORT.collectExportedQuestions) {
+        window.APP_EXPORT.collectExportedQuestions('review-hk1', questions);
+      }
+      if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml) {
+        html += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(questions, { isTeacherKey });
+      }
+    }
+
+    html += `</div>`;
+    return html;
+  }
+
+  TOPICS.register({
+    id: 'review-hk1',
+    status: 'ready',
+
+    async mount(containerEl, ctx) {
+      mountContainer = containerEl;
+      shellCtx = ctx;
+
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const urlGrade = Number(sp.get('grade'));
+        if ([10, 11, 12].includes(urlGrade)) {
+          switchGrade(urlGrade, { keepExamState: false, updateDraftTitle: true });
+        }
+      } catch (e) {}
+
+      containerEl.innerHTML = buildTemplateHtml();
+      containerEl.querySelectorAll('.subtab').forEach(btn => {
+        btn.addEventListener('click', () => switchSubtab(btn.dataset.tab));
+      });
+      containerEl.querySelectorAll('.hk1-grade-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchGrade(Number(btn.dataset.grade), { updateDraftTitle: true }));
+      });
+
+      if (ctx && ctx.trackView) ctx.trackView('review-hk1', 'home', 0, `Ôn tập HK1 (Khối ${state.activeGrade})`);
+
+      // Kiểm tra nếu mở từ link/QR bộ đề riêng (?set=...)
+      const pendingSetId = ctx && ctx.getPendingSetId ? ctx.getPendingSetId() : '';
+      if (pendingSetId && CLOUD) {
+        if (!CLOUD.isReady()) {
+          const cfg = ctx.getAdminConfig ? ctx.getAdminConfig() : {};
+          await CLOUD.init(cfg.firebaseConfigJson);
+        }
+        const res = await CLOUD.fetchReviewSetById(pendingSetId);
+        if (res.ok && res.set) {
+          const setGrade = [10, 11, 12].includes(Number(res.set.grade)) ? Number(res.set.grade) : 12;
+          switchGrade(setGrade, { keepExamState: false });
+          state.library.activeSharedSet = res.set;
+          state.activeSetId = res.set.id;
+          state.exam.sourceSetId = res.set.id;
+          if (res.set.examConfig && typeof res.set.examConfig === 'object') {
+            state.exam.config = { ...res.set.examConfig };
+            state.exam.preset = res.set.examConfig.preset || 'custom';
+          } else {
+            state.exam.preset = 'custom_set';
+          }
+          if (ctx.clearPendingSetId) ctx.clearPendingSetId();
+        }
+      }
+
+      if (CLOUD && CLOUD.isReady() && !state.library.cloudLoaded) {
+        refreshCloudSets().then(() => {
+          if (mountContainer && state.activeSubtab === 'library') renderLibraryTab();
+        });
+      }
+
+      updateHeaderForGrade();
+      switchSubtab(state.activeSubtab || 'practice');
+    },
+
+    unmount() {
+      stopExamTimer();
+      mountContainer = null;
+    },
+
+    onShellStateChange(ctx) {
+      shellCtx = ctx;
+      if (mountContainer) switchSubtab(state.activeSubtab || 'practice');
+    },
+
+    getProgressSummary(STUDENT) {
+      const done = STUDENT ? STUDENT.getCompletedByTopic('review-hk1').length : 0;
+      const total = getBuiltinUnifiedList(10).length + getBuiltinUnifiedList(11).length + getBuiltinUnifiedList(12).length;
+      return {
+        label: 'Câu ôn HK1 (10-11-12) đã giải',
+        done,
+        total,
+        pct: total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
+      };
+    },
+
+    getChallengeScopes() {
+      const bank = getBankForGrade(state.activeGrade);
+      const g = state.activeGrade;
+      return [
+        { id: `g${g}_all`, label: `🎲 Khối ${g} — Tổng hợp HK1 (P.I, II, III)` },
+        ...(bank.CHAPTERS || []).map(ch => ({ id: `g${g}_ch${ch.id}`, label: `📚 Khối ${g} — ${ch.name}` })),
+        { id: 'all_grades', label: '🌐 Trộn 3 Khối (10 • 11 • 12 KNTT)' }
+      ];
+    },
+
+    generateChallengeQuestions(rng, { count = 6, scopeId = 'all' }) {
+      let pool = [];
+      const gmMatch = String(scopeId || '').match(/^g(\d+)_(all|ch(\d+))$/);
+      if (gmMatch) {
+        const g = Number(gmMatch[1]);
+        pool = getBuiltinUnifiedList(g);
+        if (gmMatch[3]) pool = pool.filter(q => q.chapter === Number(gmMatch[3]));
+      } else if (scopeId === 'all_grades') {
+        pool = [...getBuiltinUnifiedList(10), ...getBuiltinUnifiedList(11), ...getBuiltinUnifiedList(12)];
+      } else {
+        pool = getBuiltinUnifiedList(state.activeGrade);
+        if (scopeId === 'ch1') pool = pool.filter(q => q.chapter === 1);
+        else if (scopeId === 'ch2') pool = pool.filter(q => q.chapter === 2);
+        else if (scopeId === 'ch3') pool = pool.filter(q => q.chapter === 3);
+      }
+
+      const picked = pickSeeded(pool, count, rng);
+      return picked.map(q => {
+        if (q.type === 'mcq') {
+          return {
+            topicId: 'review-hk1',
+            qKind: 'hk1_mcq',
+            kindLabel: 'Phần I • Trắc nghiệm 4 lựa chọn',
+            timeLimit: 45,
+            caseName: `HK1 Chương ${q.chapter}`,
+            prompt: q.question,
+            inputType: 'choices',
+            options: (q.options || []).map((o, idx) => ({ value: String(idx), label: `${String.fromCharCode(65 + idx)}. ${o}` })),
+            correctValue: String(q.answer),
+            correctLabel: `${String.fromCharCode(65 + q.answer)}. ${(q.options || [])[q.answer]}`,
+            explain: q.explanation || ''
+          };
+        }
+        if (q.type === 'tf') {
+          const st = (q.statements || [])[Math.floor(rng() * q.statements.length)];
+          return {
+            topicId: 'review-hk1',
+            qKind: 'hk1_tf',
+            kindLabel: 'Phần II • Đúng / Sai (TN THPT)',
+            timeLimit: 45,
+            caseName: `HK1 Chương ${q.chapter}`,
+            prompt: `${q.question}<br><div class="ch-tf-statement">${st.text}</div>`,
+            inputType: 'choices',
+            options: [{ value: 'true', label: '✅ Đúng' }, { value: 'false', label: '❌ Sai' }],
+            correctValue: st.answer ? 'true' : 'false',
+            correctLabel: st.answer ? 'Đúng' : 'Sai',
+            explain: st.explain || ''
+          };
+        }
+        return {
+          topicId: 'review-hk1',
+          qKind: 'hk1_short',
+          kindLabel: 'Phần III • Trả lời ngắn (Số)',
+          timeLimit: 60,
+          caseName: `HK1 Chương ${q.chapter}`,
+          prompt: q.question,
+          inputType: 'short_answer',
+          placeholder: 'Nhập đáp án là con số (VD: 2400 hoặc 0,48)',
+          targetNumber: q.answer,
+          tolerance: q.tolerance || 0.01,
+          correctValue: String(q.answer),
+          correctLabel: String(q.answer),
+          explain: q.explanation || ''
+        };
+      });
+    },
+
+    gradeChallengeAnswer(q, userAnswer) {
+      if (q.inputType === 'short_answer') {
+        const chk = checkNumericMatch(userAnswer, q.targetNumber, q.tolerance);
+        return {
+          isCorrect: chk.valid && chk.isCorrect,
+          timedOutOrEmpty: false,
+          userDisplay: String(userAnswer).trim()
+        };
+      }
+      return null;
+    },
+
+    getExportables() {
+      const g = state.activeGrade;
+      const bank = getBankForGrade(g);
+      const items = [
+        { id: `hk1_exam_g${g}`, label: `📝 Đề Cuối kỳ I — Khối ${g}`, fullName: `Đề Ôn tập Cuối kỳ I — Sinh học ${g} (KNTT)`, variantCount: 4 },
+        ...(bank.CHAPTERS || []).map(ch => ({
+          id: `hk1_g${g}_ch${ch.id}`,
+          label: `📚 K${g} • ${ch.short}`,
+          fullName: `Sinh học ${g} — ${ch.name}`,
+          variantCount: 1
+        }))
+      ];
+      getAllAvailableCustomSets().forEach(s => {
+        const sg = Number(s.grade) || 12;
+        items.push({ id: s.id, label: `📄 [K${sg}] ${s.title}`, fullName: s.title, variantCount: 1 });
+      });
+      return items;
+    },
+
+    getCurrentExportKey() {
+      return state.activeSetId && state.activeSetId !== 'builtin'
+        ? `review-hk1:${state.activeSetId}`
+        : `review-hk1:hk1_exam_g${state.activeGrade}`;
+    },
+
+    renderWorksheetExercise,
+
+    getGuideHtml() {
+      return `
+        <ul class="guide-list">
+          <li><strong>Hỗ trợ 3 khối (Khối 10 • 11 • 12 KNTT):</strong> Bấm chọn khối lớp ngay trên thanh đầu chuyên đề để đổi ngân hàng câu hỏi, cấu trúc đề thi và trợ lý AI tương ứng.</li>
+          <li><strong>Tùy biến cấu trúc đề theo trường:</strong> Ở tab <em>2. Thi thử & Tùy biến đề</em>, giáo viên có thể chọn mẫu sẵn hoặc tự chỉnh số câu Phần I/II/III, trọng số điểm, thời gian và lưu làm mặc định cho từng khối.</li>
+          <li><strong>Đồng hồ nổi & Bảng tổng hợp đáp án:</strong> Khi làm bài thi thử, đồng hồ đếm ngược luôn hiển thị kể cả khi cuộn trang, kèm bảng tổng hợp đáp án bên phải màn hình PC giúp kiểm tra nhanh câu đã làm/chưa làm và nhảy tới câu bất kỳ.</li>
+          <li><strong>Tải đề cương & Chia sẻ QR:</strong> Vào tab <em>3. Tạo đề AI (Word/PDF)</em> để nạp file Word/PDF, tách đáp án tô đỏ/gạch chân hoặc dùng Gemini AI giải tự động và xuất Link/QR chia sẻ cho học sinh.</li>
+        </ul>
+      `;
+    }
+  });
+})();

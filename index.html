@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
+  <script id="app-version-boot">
+    (function () {
+      window.__APP_BUILD_VERSION__ = "20261215-35ea6621";
+      // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
+      try {
+        var curUrl = new URL(window.location.href);
+        if (curUrl.searchParams.has('_cb')) {
+          curUrl.searchParams.delete('_cb');
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', curUrl.pathname + curUrl.search + curUrl.hash);
+          }
+        }
+      } catch (e) {}
+
+      window.__SH12_APPLY_UPDATE__ = function (ver) {
+        try {
+          var nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set('_cb', String(ver || Date.now()));
+          window.location.replace(nextUrl.toString());
+        } catch (e) {
+          window.location.reload();
+        }
+      };
+
+      // Chỉ kiểm tra phiên bản server khi chạy trên http/https (bỏ qua bản offline file://)
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        try {
+          fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r && r.ok ? r.json() : null; })
+            .then(function (remote) {
+              if (!remote || !remote.version || remote.version === window.__APP_BUILD_VERSION__) return;
+              window.__SH12_PENDING_UPDATE__ = remote;
+              var alreadyTried = '';
+              try { alreadyTried = sessionStorage.getItem('sh12_cb_ver') || ''; } catch (e) {}
+              if (alreadyTried !== remote.version && (typeof performance === 'undefined' || performance.now() < 4500)) {
+                try { sessionStorage.setItem('sh12_cb_ver', remote.version); } catch (e) {}
+                window.__SH12_APPLY_UPDATE__(remote.version);
+                return;
+              }
+              if (typeof window.__SH12_SHOW_UPDATE_BANNER__ === 'function') {
+                window.__SH12_SHOW_UPDATE_BANNER__(remote);
+              }
+            })
+            .catch(function () {});
+        } catch (e) {}
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/core.css?v=ccb647c4c6" />
+  <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
+  <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
+  <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
+  <link rel="stylesheet" href="css/modules/population.css?v=c2cce8c2a0" />
+  <link rel="stylesheet" href="css/modules/evolution.css?v=4f73ae3c52" />
+  <link rel="stylesheet" href="css/modules/ecology.css?v=02cd25b461" />
+  <link rel="stylesheet" href="css/modules/review-hk1.css?v=6ac5784585" />
+</head>
+<body class="role-student">
+  <header class="topbar">
+    <div class="topbar-brand" id="brand-home-trigger" role="button" tabindex="0" title="Về Trang Tổng quan Sinhhocthuvi-KNTT">
+      <div class="brand-icon" aria-hidden="true">🧬</div>
+      <div>
+        <h1>Sinhhocthuvi-KNTT <span id="app-version-pill" class="app-version-pill" role="button" tabindex="0" title="Kiểm tra phiên bản mới nhất">v...</span></h1>
+        <p class="brand-subtitle">Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề</p>
+      </div>
+    </div>
+
+    <button id="btn-nav-toggle" class="ctrl-btn nav-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-menu" title="Mở bảng công cụ">☰</button>
+
+    <div class="topbar-controls">
+      <button id="btn-student-profile" class="ctrl-btn student-pill-btn" type="button" title="Lưu Nickname, xem điểm XP và thăng cấp 12 Danh hiệu">
+        <span id="stu-pill-icon" class="btn-icon">🌱</span>
+        <span id="stu-pill-text">Đặt Nickname • Lv.1 (0 XP)</span>
+      </button>
+
+      <div id="student-mode-switch" class="mode-switch-group" role="group" aria-label="Chọn chế độ học tập">
+        <button type="button" class="mode-switch-btn active" data-appmode="practice">📘 Luyện tập</button>
+        <button type="button" class="mode-switch-btn" data-appmode="challenge">⏱️ Thử thách</button>
+      </div>
+
+      <div id="topbar-menu" class="topbar-utility-row">
+        <button id="btn-sound-toggle" class="ctrl-btn" type="button" title="Bật/tắt âm thanh hiệu ứng Đúng/Sai">
+          <span id="sound-icon" class="btn-icon">🔊</span>
+          <span>Âm thanh</span>
+        </button>
+
+        <button id="btn-fullscreen" class="ctrl-btn" type="button" title="Chiếu toàn màn hình (Fullscreen)">
+          <span class="btn-icon">⛶</span>
+          <span>Toàn màn hình</span>
+        </button>
+        <button id="btn-projector" class="ctrl-btn teacher-only" type="button" title="Tăng cỡ chữ và tương phản để trình chiếu trên lớp">
+          <span class="btn-icon">📽️</span>
+          <span>Trình chiếu</span>
+        </button>
+        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" title="Bật công cụ giáo viên: hiện đáp án, gợi ý, giải thích từng bước">
+          <span class="btn-icon">👩‍🏫</span>
+          <span>Chế độ Giáo viên</span>
+        </button>
+        <button id="btn-export" class="ctrl-btn" type="button" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
+          <span class="btn-icon">🖨️</span>
+          <span>Xuất Word/PDF</span>
+        </button>
+        <button id="btn-teacher-local-pin" class="ctrl-btn teacher-only non-admin-only" type="button" title="Đặt mã PIN riêng cho máy này để khóa nút Chế độ Giáo viên khi chiếu trên lớp">
+          <span class="btn-icon">🔑</span>
+          <span>PIN lớp học</span>
+        </button>
+        <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" title="Xem mã GV, link chia sẻ lớp học (?gv=...), hạn sử dụng & thống kê học sinh của riêng thầy/cô">
+          <span class="btn-icon">📊</span>
+          <span>Lớp & Link GV</span>
+        </button>
+        <button id="btn-admin" class="ctrl-btn teacher-only admin-only" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
+          <span class="btn-icon">🔐</span>
+          <span>Quản trị</span>
+        </button>
+        <button id="btn-tour" class="ctrl-btn" type="button" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
+          <span class="btn-icon">🧭</span>
+          <span>Hướng dẫn</span>
+        </button>
+        <button id="btn-guide" class="ctrl-btn" type="button" title="Xem quy ước ký hiệu & công thức chuẩn">
+          <span class="btn-icon">📖</span>
+          <span>Quy ước</span>
+        </button>
+        <button id="btn-leaderboard" class="ctrl-btn" type="button" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
+          <span class="btn-icon">🏆</span>
+          <span>Top 10</span>
+        </button>
+        <button id="btn-share" class="ctrl-btn" type="button" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
+          <span class="btn-icon">📤</span>
+          <span>Chia sẻ</span>
+        </button>
+        <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển đổi giữa giao diện Học sinh và Giáo viên">
+          <span class="btn-icon">👩‍🏫</span>
+          <span id="role-switch-label">Giáo viên</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Topic Switcher Bar -->
+  <nav id="topic-bar" class="topic-bar" aria-label="Điều hướng chuyên đề Sinh học 12">
+    <button id="btn-topic-toggle" class="topic-menu-toggle" type="button" aria-expanded="false" aria-controls="topic-tabs">
+      <span>Chuyên đề: <strong id="topic-toggle-name">🏠 Tổng quan Sinh học 12</strong></span>
+      <span class="disease-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div id="topic-tabs" class="topic-tabs"></div>
+  </nav>
+
+  <!-- Auto-Update Notification Banner (shown if a newer version is deployed mid-session) -->
+  <div id="app-update-banner" class="app-update-banner hidden" role="status" aria-live="polite"></div>
+
+  <!-- Active Teacher Attribution Banner (for Students joining via ?gv=...) -->
+  <div id="teacher-ref-bar" class="teacher-ref-bar hidden"></div>
+
+  <!-- Hub Dashboard (Home View) -->
+  <main id="hub-dashboard" class="hub-dashboard"></main>
+
+  <!-- Active Topic Workspace Mount -->
+  <section id="topic-mount" class="topic-mount hidden" aria-live="polite"></section>
+
+  <!-- Challenge (Timed Test) Workspace -->
+  <section id="challenge-workspace" class="challenge-workspace hidden" aria-label="Chế độ Thử thách tính giờ">
+    <div id="challenge-container" class="challenge-shell"></div>
+  </section>
+
+  <!-- Entry Welcome / Identity Gate Modal -->
+  <div id="entry-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+    <div class="modal-card entry-modal-card">
+      <div class="entry-hero">
+        <div class="entry-hero-badge">🧬 Sinhhocthuvi-KNTT • Sinh học 12 Kết nối tri thức</div>
+        <h2 id="entry-title">Chào mừng đến với Sinhhocthuvi-KNTT!</h2>
+        <p id="entry-subtitle">Xác nhận tên của bạn để lưu điểm XP, chinh phục 12 danh hiệu và chọn chuyên đề học tập.</p>
+      </div>
+      <div class="modal-body" id="entry-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Upcoming Topic Preview Modal -->
+  <div id="upcoming-topic-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="upcoming-topic-title">
+    <div class="modal-card" style="max-width:560px">
+      <div class="modal-header">
+        <h2 id="upcoming-topic-title">🚧 Chuyên đề sắp ra mắt</h2>
+        <button id="btn-close-upcoming" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="upcoming-topic-body"></div>
+    </div>
+  </div>
+
+  <!-- Onboarding Guided Tour Modal -->
+  <div id="tour-modal" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tour-step-title">
+    <div id="tour-card" class="tour-card"></div>
+  </div>
+
+  <!-- Publisher / Classroom Footer -->
+  <footer id="app-footer" class="app-footer"></footer>
+
+  <!-- Convention / Formula Guide Modal -->
+  <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guide-title">📖 Quy ước & Hướng dẫn chuẩn (Sinh học 12 — KNTT)</h2>
+        <button id="btn-close-guide" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="guide-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Export Worksheet Modal (Multi-topic) -->
+  <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <div class="modal-card export-modal-card">
+      <div class="modal-header">
+        <h2 id="export-title">🖨️ Xuất phiếu bài tập đa chuyên đề</h2>
+        <button id="btn-close-export" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="export-form">
+          <div class="admin-form-grid">
+            <label class="export-field">
+              <span>Tiêu đề đề kiểm tra / phiếu bài tập:</span>
+              <input id="exp-title" type="text" value="ĐỀ KIỂM TRA / PHIẾU LUYỆN TẬP SINH HỌC" />
+            </label>
+            <label class="export-field">
+              <span>Lọc theo chuyên đề:</span>
+              <select id="exp-topic-filter" class="compact-select"></select>
+            </label>
+          </div>
+
+          <div class="admin-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:8px">
+            <label class="export-field">
+              <span>Sở GD &amp; ĐT:</span>
+              <input id="exp-dept" type="text" value="SỞ GIÁO DỤC VÀ ĐÀO TẠO ............" />
+            </label>
+            <label class="export-field">
+              <span>Trường:</span>
+              <input id="exp-school" type="text" value="TRƯỜNG THPT ...................." />
+            </label>
+            <label class="export-field">
+              <span>Tổ chuyên môn:</span>
+              <input id="exp-group" type="text" value="TỔ SINH HỌC" />
+            </label>
+            <label class="export-field">
+              <span>Năm học:</span>
+              <input id="exp-year" type="text" value="2026 – 2027" />
+            </label>
+            <label class="export-field">
+              <span>Môn / Khối:</span>
+              <input id="exp-subject" type="text" value="SINH HỌC 12 (KNTT)" />
+            </label>
+            <label class="export-field">
+              <span>Thời gian (phút):</span>
+              <input id="exp-duration" type="text" value="45" />
+            </label>
+            <label class="export-field">
+              <span>Mã đề:</span>
+              <input id="exp-code" type="text" value="101" />
+            </label>
+          </div>
+
+          <div class="export-scope-box">
+            <div class="section-title-row">
+              <strong>Chọn bài tập & số lượng biến thể cần xuất:</strong>
+              <span id="exp-summary-pill" class="pill sync-pill">1 chủ đề con • Tổng 1 bài tập</span>
+            </div>
+
+            <div class="export-quick-bar">
+              <button type="button" id="btn-exp-current" class="small-btn">Bài hiện tại</button>
+              <button type="button" id="btn-exp-all" class="small-btn">Chọn tất cả</button>
+              <button type="button" id="btn-exp-none" class="small-btn">Bỏ chọn</button>
+              <div class="export-rand-wrap">
+                <span>Ngẫu nhiên</span>
+                <input type="number" id="exp-rand-count" min="1" max="20" value="3" class="num-input" />
+                <span>bài</span>
+                <button type="button" id="btn-exp-rand" class="small-btn primary-outline">🎲 Chọn</button>
+              </div>
+            </div>
+
+            <div id="exp-items-list" class="exp-disease-grid"></div>
+
+            <div class="export-variants-row">
+              <label class="variants-label">
+                <span>Số biến thể/mẫu cho mỗi bài đã chọn:</span>
+                <select id="exp-variants-count" class="compact-select">
+                  <option value="1">1 mẫu / bài</option>
+                  <option value="2">2 mẫu / bài</option>
+                  <option value="3">3 mẫu / bài</option>
+                  <option value="4">4 mẫu / bài (tối đa)</option>
+                </select>
+              </label>
+              <button type="button" id="btn-exp-reroll" class="small-btn">🎲 Đổi mẫu ngẫu nhiên</button>
+            </div>
+          </div>
+
+          <div class="export-options-grid">
+            <div class="export-group">
+              <strong>Loại phiếu:</strong>
+              <label class="toggle-chip">
+                <input type="radio" name="exp-role" value="student" checked />
+                <span>📝 Phiếu Học sinh (ẩn đáp án để phát in)</span>
+              </label>
+              <label class="toggle-chip teacher-only">
+                <input type="radio" name="exp-role" value="teacher" />
+                <span>🔑 Phiếu Giáo viên (kèm đáp án & giải thích)</span>
+              </label>
+            </div>
+
+            <div class="export-group">
+              <strong>Nội dung kèm theo:</strong>
+              <label class="toggle-chip">
+                <input type="checkbox" id="exp-inc-geno" checked />
+                <span>Bảng phân tích quy luật / dữ kiện cốt lõi</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="exp-inc-quiz" checked />
+                <span>Câu hỏi trắc nghiệm & Đúng/Sai</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="exp-inc-info" />
+                <span>Thông tin thực tiễn / y học & tư vấn</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-actions">
+            <button id="btn-do-download-docx" class="ctrl-btn export-primary" type="button">📘 Tải file Word (.docx)</button>
+            <button id="btn-do-print" class="ctrl-btn" style="background:linear-gradient(135deg,#dc2626,#b91c1c)" type="button">📕 In / Lưu PDF (A4)</button>
+            <button id="btn-do-download-html" class="small-btn primary-outline" type="button">🌐 Tải HTML</button>
+          </div>
+
+          <div class="export-preview-wrap">
+            <div class="export-preview-label">Xem trước bản in:</div>
+            <div id="export-preview" class="export-preview"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Auth & Registration Modal -->
+  <div id="teacher-auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-auth-title">
+    <div class="modal-card" style="max-width:540px">
+      <div class="modal-header">
+        <h2 id="teacher-auth-title">👩‍🏫 Xác thực & Hồ sơ Giáo viên</h2>
+        <button id="btn-close-teacher-auth" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="teacher-auth-body"></div>
+    </div>
+  </div>
+
+  <!-- PIN Unlock Modal -->
+  <div id="pin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+    <div class="modal-card" style="max-width:420px">
+      <div class="modal-header">
+        <h2 id="pin-title">🔐 Xác thực Giáo viên / Quản trị</h2>
+        <button id="btn-close-pin" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <p id="pin-modal-desc" class="helper-text" style="margin-top:0">Tính năng này đang được bảo vệ bằng mã PIN để học sinh không bấm nhầm xem đáp án khi luyện tập.</p>
+        <div class="practice-input-row">
+          <input id="pin-verify-input" type="password" class="practice-input" placeholder="Nhập mã PIN giáo viên..." autocomplete="off" />
+          <button id="btn-pin-submit" class="small-btn primary-outline" type="button">Mở khóa</button>
+        </div>
+        <div id="pin-error-box" class="feedback-box error hidden">❌ Mã PIN chưa chính xác. Vui lòng thử lại.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Local PIN Setup Modal (for non-admin teachers) -->
+  <div id="teacher-pin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-pin-title">
+    <div class="modal-card" style="max-width:460px">
+      <div class="modal-header">
+        <h2 id="teacher-pin-title">🔑 Mã PIN lớp học (Riêng máy này)</h2>
+        <button id="btn-close-teacher-pin" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="teacher-pin-body"></div>
+    </div>
+  </div>
+
+  <!-- Teacher Class Portal Modal (Link GV, Expiry Countdown & My Class Stats) -->
+  <div id="teacher-portal-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-portal-title">
+    <div class="modal-card export-modal-card" style="max-width:860px">
+      <div class="modal-header">
+        <h2 id="teacher-portal-title">📊 Lớp học, Link Chia sẻ & Thời hạn Giáo viên</h2>
+        <button id="btn-close-teacher-portal" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="teacher-portal-body"></div>
+    </div>
+  </div>
+
+  <!-- Admin & Statistics Modal -->
+  <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div class="modal-card export-modal-card">
+      <div class="modal-header">
+        <h2 id="admin-title">🔐 Quản trị & Thống kê số liệu</h2>
+        <button id="btn-close-admin" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="admin-subtabs">
+          <button type="button" class="admin-tab active" data-admintab="stats">📊 Thống kê luyện tập</button>
+          <button type="button" class="admin-tab" data-admintab="controls">🛡️ Quyền quản trị</button>
+          <button type="button" class="admin-tab" data-admintab="teachers">👨‍🏫 Quản lý Giáo viên (500 GV)</button>
+          <button type="button" class="admin-tab" data-admintab="cloud">🌐 Thống kê Toàn hệ thống</button>
+        </div>
+
+        <!-- Tab 1: Statistics -->
+        <div id="admin-tab-stats" class="admin-panel active">
+          <div id="admin-stats-content"></div>
+        </div>
+
+        <!-- Tab 2: Admin Controls -->
+        <div id="admin-tab-controls" class="admin-panel">
+          <div class="section-box">
+            <h3>🔑 Bảo vệ bằng Mã PIN Giáo viên</h3>
+            <p class="helper-text">Khi bật khóa PIN, mọi thao tác mở <strong>Chế độ Giáo viên</strong> hoặc <strong>Quản trị</strong> đều yêu cầu nhập PIN (lưu dạng băm SHA-256 trên trình duyệt).</p>
+            <label class="toggle-chip" style="margin-bottom:10px">
+              <input type="checkbox" id="adm-pin-enabled" />
+              <span>Bật khóa PIN bảo vệ Chế độ Giáo viên & Quản trị</span>
+            </label>
+            <div class="practice-input-row">
+              <input type="password" id="adm-new-pin" class="practice-input" placeholder="Nhập mã PIN mới (4–12 ký tự)..." maxlength="12" />
+              <button type="button" id="btn-adm-save-pin" class="small-btn primary-outline">💾 Lưu mã PIN</button>
+              <button type="button" id="btn-adm-lock-now" class="small-btn">🔒 Khóa lại ngay</button>
+            </div>
+            <div id="adm-pin-feedback" class="feedback-box hidden"></div>
+          </div>
+
+          <div class="section-box">
+            <h3>📝 Chế độ Kiểm tra & Hiển thị lớp học</h3>
+            <label class="toggle-chip" style="margin-bottom:10px">
+              <input type="checkbox" id="adm-exam-mode" />
+              <span>Bật <strong>Chế độ Kiểm tra</strong> (ẩn nút Gợi ý & nút Đáp án trong phần Thực hành)</span>
+            </label>
+            <div class="admin-form-grid">
+              <label class="export-field">
+                <span>Tên Giáo viên / Tác giả (chân trang & phiếu in):</span>
+                <input type="text" id="adm-teacher-name" placeholder="VD: Cô Lý Thanh Thanh — Tổ Sinh học" />
+              </label>
+              <label class="export-field">
+                <span>Đơn vị / Trường học:</span>
+                <input type="text" id="adm-school-name" />
+              </label>
+              <label class="export-field">
+                <span>Ghi chú chân trang xuất bản:</span>
+                <input type="text" id="adm-footer-note" />
+              </label>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+              <button type="button" id="btn-adm-save-cfg" class="ctrl-btn export-primary">💾 Lưu cấu hình quản trị</button>
+              <span id="adm-cfg-saved" class="pill sync-pill hidden">✅ Đã lưu!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Teacher Accounts Lifecycle Manager (Admin only) -->
+        <div id="admin-tab-teachers" class="admin-panel">
+          <div class="section-box">
+            <h3>📞 Thông tin liên hệ gia hạn & hỗ trợ Giáo viên (Đồng bộ toàn hệ thống)</h3>
+            <p class="helper-text" style="margin-top:0">Thông tin này hiển thị trực tiếp trong thông báo đếm ngược nhắc gia hạn hoặc khi tạm khóa tài khoản giáo viên.</p>
+            <div class="practice-input-row">
+              <input type="text" id="adm-renewal-contact" class="practice-input" placeholder="VD: Zalo Admin: 09xx.xxx.xxx • Email: lythanhthanh1990d@gmail.com" />
+              <button type="button" id="btn-adm-save-renewal-contact" class="ctrl-btn export-primary">💾 Lưu thông tin liên hệ Cloud</button>
+            </div>
+            <div id="adm-renewal-contact-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-title-row">
+              <h3>👩‍🏫 Danh sách Giáo viên đăng ký (Thời hạn 365 ngày • Đối soát khóa 7 ngày • VIP)</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" id="btn-adm-open-curator" class="small-btn accent-outline">👑 Phân bổ Kho Cơ bản / VIP (7 Chuyên đề)</button>
+                <button type="button" id="btn-adm-load-teachers" class="small-btn primary-outline">🔄 Tải danh sách Giáo viên</button>
+              </div>
+            </div>
+            <div class="admin-form-grid" style="margin-bottom:10px">
+              <label class="export-field">
+                <span>Tìm theo Tên / Email / Trường / Mã GV:</span>
+                <input type="text" id="adm-teacher-search" placeholder="Nhập từ khóa tìm kiếm..." />
+              </label>
+              <label class="export-field">
+                <span>Lọc trạng thái:</span>
+                <select id="adm-teacher-filter" class="compact-select">
+                  <option value="all">Tất cả Giáo viên</option>
+                  <option value="vip_req">👑 Đang xin mở Kho VIP</option>
+                  <option value="vip_active">👑 Đang sử dụng Kho VIP</option>
+                  <option value="appeal">📨 Đang tạm khóa / Chờ đối soát 7 ngày</option>
+                  <option value="renewal">⏳ Sắp hết hạn (≤30 ngày) / Xin gia hạn</option>
+                  <option value="expired">⏰ Đã hết hạn</option>
+                  <option value="perm_locked">⛔ Đã khóa vĩnh viễn</option>
+                  <option value="suspect">⚠️ Cảnh báo thiết bị từng làm Học sinh</option>
+                </select>
+              </label>
+            </div>
+            <div id="adm-teachers-list-wrap">
+              <p class="helper-text">Bấm <strong>🔄 Tải danh sách Giáo viên</strong> để xem, đặt thời hạn 365 ngày, khóa (7 ngày đối soát) hoặc gia hạn.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Online Analytics / Cloud Sync -->
+        <div id="admin-tab-cloud" class="admin-panel">
+          <div class="section-box">
+            <h3>☁️ Thống kê Toàn hệ thống & Bộ lọc từng Giáo viên (Firebase: sinhhoc12ab)</h3>
+            <p class="helper-text">
+              Số liệu học sinh vào qua link từng giáo viên được tách biệt hoàn toàn theo khóa <code>teacherUid</code> tại <code>hub_class_stats</code> và <code>hub_visits</code>. Admin có thể xem tổng toàn bộ hoặc chọn riêng từng Giáo viên.
+            </p>
+            <div class="admin-form-grid">
+              <label class="export-field">
+                <span>Email Google Giáo viên (được phép đọc báo cáo):</span>
+                <input type="email" id="adm-teacher-email" placeholder="VD: lythanhthanh1990d@gmail.com" />
+              </label>
+              <label class="toggle-chip" style="align-self:end;margin-bottom:6px">
+                <input type="checkbox" id="adm-require-auth" />
+                <span>🔐 Bắt buộc học sinh đăng nhập Google / Tài khoản khi mở app</span>
+              </label>
+            </div>
+            <label class="export-field" style="margin-top:8px">
+              <span>Firebase Web App Config (tùy chọn ghi đè cấu hình mặc định):</span>
+              <textarea id="adm-firebase-config" rows="3" class="practice-input" style="font-family:monospace;font-size:0.82rem;resize:vertical" placeholder="Đang dùng cấu hình mặc định của dự án sinhhoc12ab..."></textarea>
+            </label>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button type="button" id="btn-adm-save-firebase" class="ctrl-btn export-primary">💾 Lưu cài đặt Cloud</button>
+              <button type="button" id="btn-adm-google-signin" class="small-btn primary-outline">🔑 Đăng nhập Google Admin</button>
+            </div>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+              <label class="export-field" style="min-width:260px;flex:1">
+                <span>Phạm vi Thống kê Đa thiết bị (Admin):</span>
+                <select id="adm-cloud-teacher-filter" class="compact-select">
+                  <option value="all">🌐 Toàn bộ hệ thống (Tất cả GV + Khách tự nhiên)</option>
+                  <option value="organic">🌱 Chỉ Học sinh / Khách vãng lai tự nhiên (không qua link GV)</option>
+                </select>
+              </label>
+              <button type="button" id="btn-adm-load-cloud-report" class="ctrl-btn export-primary">📊 Tải báo cáo đa thiết bị</button>
+            </div>
+            <div id="adm-firebase-feedback" class="feedback-box hidden" style="margin-top:8px"></div>
+            <div id="adm-cloud-report-wrap" style="margin-top:12px"></div>
+          </div>
+
+          <div class="section-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h4 style="margin:0">🛡️ Quy tắc Firestore Bảo mật Quy mô 500 GV + 5.000 HS (Bắt buộc Publish)</h4>
+              <button type="button" id="btn-adm-copy-rules" class="small-btn primary-outline">📋 Sao chép Rules</button>
+            </div>
+            <pre id="adm-firestore-rules" class="code-snippet">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null &amp;&amp; request.auth.token.email == 'lythanhthanh1990d@gmail.com';
+    }
+    function isActiveTeacher(uid) {
+      return exists(/databases/$(database)/documents/hub_teachers/$(uid))
+        &amp;&amp; get(/databases/$(database)/documents/hub_teachers/$(uid)).data.isLocked != true
+        &amp;&amp; get(/databases/$(database)/documents/hub_teachers/$(uid)).data.permLocked != true
+        &amp;&amp; get(/databases/$(database)/documents/hub_teachers/$(uid)).data.expiresAtMs &gt; request.time.toMillis();
+    }
+    function isVipTeacher(uid) {
+      return isActiveTeacher(uid)
+        &amp;&amp; get(/databases/$(database)/documents/hub_teachers/$(uid)).data.vipEnabled == true
+        &amp;&amp; get(/databases/$(database)/documents/hub_teachers/$(uid)).data.vipExpiresAtMs &gt; request.time.toMillis();
+    }
+
+    // Web Phả hệ cũ
+    match /users/{docId} {
+      allow create, update: if request.resource.data.keys().hasAll(['clientId', 'lastDevice', 'lastSeenMs']);
+      allow read: if isAdmin();
+    }
+    match /visits/{visitId} {
+      allow create: if request.resource.data.keys().hasAll(['clientId', 'deviceLabel', 'tsMs']);
+      allow read: if isAdmin();
+    }
+    match /leaderboard/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['docId', 'nickname', 'xp', 'updatedDate', 'updatedMs']) &amp;&amp; request.resource.data.xp &gt;= 0 &amp;&amp; request.resource.data.xp &lt;= 500000;
+    }
+    match /duels/{duelId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['duelId', 'seed', 'count', 'createdMs']);
+    }
+
+    // Nền tảng mới Sinhhocthuvi-KNTT (500 GV + 5.000 HS)
+    match /hub_settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /hub_teacher_badges/{code} {
+      allow read: if true;
+      allow create, update: if isAdmin() || (request.auth != null &amp;&amp; request.resource.data.uid == request.auth.uid &amp;&amp; request.resource.data.keys().hasOnly(['teacherCode', 'uid', 'fullName', 'school', 'updatedMs']));
+    }
+    match /hub_vip_catalog/{setId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /hub_teachers/{uid} {
+      allow read: if request.auth != null &amp;&amp; (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null &amp;&amp; request.auth.uid == uid
+        &amp;&amp; request.resource.data.uid == uid
+        &amp;&amp; request.resource.data.isLocked == false
+        &amp;&amp; request.resource.data.permLocked == false
+        &amp;&amp; request.resource.data.vipEnabled == false
+        &amp;&amp; request.resource.data.vipExpiresAtMs == 0
+        &amp;&amp; request.resource.data.expiresAtMs &lt;= request.time.toMillis() + 31708800000;
+      allow update: if isAdmin() || (
+        request.auth != null &amp;&amp; request.auth.uid == uid
+        &amp;&amp; !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'teacherCode', 'status', 'isLocked', 'permLocked', 'lockedAtMs', 'lockGraceUntilMs', 'lockReason', 'expiresAtMs', 'createdAtMs', 'hadPriorStudentXp', 'vipEnabled', 'vipExpiresAtMs', 'vipGrantedAtMs'])
+        &amp;&amp; (resource.data.isLocked != true || (resource.data.permLocked != true &amp;&amp; resource.data.lockGraceUntilMs &gt; request.time.toMillis() &amp;&amp; request.resource.data.diff(resource.data).affectedKeys().hasOnly(['appealStatus', 'appealMessage', 'appealSentAtMs', 'updatedMs'])))
+      );
+      allow delete: if isAdmin();
+    }
+    match /hub_class_stats/{docId} {
+      allow create, update: if request.resource.data.keys().hasAll(['docId', 'teacherUid', 'clientId', 'lastSeenMs']) &amp;&amp; request.resource.data.xp &gt;= 0 &amp;&amp; request.resource.data.xp &lt;= 500000;
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid &amp;&amp; isActiveTeacher(request.auth.uid));
+    }
+    match /hub_users/{docId} {
+      allow create, update: if request.resource.data.keys().hasAll(['clientId', 'lastDevice', 'lastSeenMs']) &amp;&amp; (request.auth == null || request.auth.uid == docId || docId == request.resource.data.clientId);
+      allow read: if isAdmin();
+    }
+    match /hub_visits/{visitId} {
+      allow create: if request.resource.data.keys().hasAll(['clientId', 'deviceLabel', 'tsMs']);
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid &amp;&amp; isActiveTeacher(request.auth.uid));
+    }
+    match /hub_leaderboard/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['docId', 'nickname', 'xp', 'updatedDate', 'updatedMs']) &amp;&amp; request.resource.data.xp &gt;= 0 &amp;&amp; request.resource.data.xp &lt;= 500000;
+    }
+    match /hub_daily_leaderboard/{dateKey}/entries/{docId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['docId', 'nickname', 'dailyXp', 'dateKey', 'updatedMs']) &amp;&amp; request.resource.data.dailyXp &gt;= 0 &amp;&amp; request.resource.data.dailyXp &lt;= 50000;
+    }
+    match /hub_duels/{duelId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['duelId', 'seed', 'count', 'createdMs']);
+    }
+    match /hub_qstats/{docId} {
+      allow create, update: if request.resource.data.keys().hasAll(['docId', 'teacherUid', 'topicId', 'counts']);
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid &amp;&amp; isActiveTeacher(request.auth.uid));
+    }
+    match /hub_review_sets/{setId} {
+      allow get: if (resource.data.poolTier != 'vip' &amp;&amp; (resource.data.isPublicShare == true || resource.data.poolTier == 'basic' || resource.data.isCuratedPool == true))
+        || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
+        || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
+      allow list: if resource.data.poolTier == 'basic'
+        || (resource.data.isCuratedPool == true &amp;&amp; resource.data.poolTier != 'vip')
+        || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
+        || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
+      allow create: if request.auth != null &amp;&amp; request.resource.data.ownerUid == request.auth.uid &amp;&amp; (isActiveTeacher(request.auth.uid) || isAdmin());
+      allow update, delete: if request.auth != null &amp;&amp; ((resource.data.ownerUid == request.auth.uid &amp;&amp; isActiveTeacher(request.auth.uid)) || isAdmin());
+    }
+  }
+}</pre>
+          </div>
+
+          <div class="section-box">
+            <h3>🌐 Kênh bổ sung: Google Analytics 4 / Google Sheets Webhook</h3>
+            <div class="admin-form-grid">
+              <label class="export-field">
+                <span>1. Mã đo lường Google Analytics 4 (Measurement ID):</span>
+                <input type="text" id="adm-ga4-id" placeholder="VD: G-XXXXXXXXXX" />
+              </label>
+              <label class="export-field">
+                <span>2. Webhook URL nhận dữ liệu JSON (Google Apps Script / Supabase):</span>
+                <input type="text" id="adm-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" />
+              </label>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button type="button" id="btn-adm-save-cloud" class="ctrl-btn export-primary">💾 Lưu kết nối trực tuyến</button>
+              <span id="adm-cloud-saved" class="pill sync-pill hidden">✅ Đã lưu cấu hình!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Profile, Nickname & 12 Ranks Modal -->
+  <div id="student-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="student-modal-title">
+    <div class="modal-card export-modal-card" style="max-width:820px">
+      <div class="modal-header">
+        <h2 id="student-modal-title">🏅 Hồ sơ Luyện tập & 12 Danh hiệu Sinh học 12</h2>
+        <button id="btn-close-student" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div id="student-rank-hero" class="student-rank-hero"></div>
+
+        <div class="section-box">
+          <h3>🏷️ Lưu Nickname tích lũy điểm</h3>
+          <p class="helper-text" style="margin-top:0">Nhập tên hoặc Nickname (VD: <em>Minh Anh 12A1</em>) để lưu điểm XP, chuỗi đúng và mở khóa 12 danh hiệu trên thiết bị này.</p>
+          <div class="practice-input-row">
+            <input id="stu-nickname-input" type="text" class="practice-input" maxlength="32" placeholder="Nhập Nickname / Tên + Lớp của bạn..." autocomplete="off" />
+            <button type="button" id="btn-stu-save-name" class="ctrl-btn export-primary">💾 Lưu Nickname</button>
+            <button type="button" id="btn-stu-new-profile" class="small-btn primary-outline" title="Tạo hoặc chuyển sang hồ sơ học sinh khác khi dùng chung máy">➕ Học sinh khác</button>
+            <button type="button" id="btn-stu-share" class="small-btn accent-outline" title="Chia sẻ thành tích & rủ bạn bè cùng luyện tập">📤 Rủ bạn cùng học</button>
+          </div>
+          <div id="stu-name-feedback" class="feedback-box hidden"></div>
+        </div>
+
+        <div class="section-box">
+          <h3>🎖️ Lộ trình Thăng cấp 12 Danh hiệu Sinh học 12</h3>
+          <div id="student-ranks-grid" class="ranks-grid"></div>
+        </div>
+
+        <div class="section-box">
+          <div class="section-title-row">
+            <h3>🏆 Bảng xếp hạng Hồ sơ trên thiết bị</h3>
+            <span id="stu-count-pill" class="pill">0 hồ sơ</span>
+          </div>
+          <div id="student-leaderboard-wrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top 10 Leaderboard & Duel Modal -->
+  <div id="leaderboard-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="leaderboard-modal-title">
+    <div class="modal-card" style="max-width:740px">
+      <div class="modal-header">
+        <h2 id="leaderboard-modal-title">🏆 Bảng Xếp Hạng Top 10 & Thách Đấu</h2>
+        <button id="btn-close-leaderboard" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="leaderboard-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Quick Share Modal -->
+  <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card" style="max-width:540px">
+      <div class="modal-header">
+        <h2 id="share-modal-title">📤 Chia sẻ Sinhhocthuvi-KNTT</h2>
+        <button id="btn-close-share" class="small-btn" type="button">✕ Đóng</button>
+      </div>
+      <div class="modal-body" id="share-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Floating XP / Level-Up Toast -->
+  <div id="xp-toast" class="xp-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Hidden Print Area for window.print() -->
+  <div id="print-area" class="print-area"></div>
+
+  <!-- Core Platform Scripts -->
+  <script src="js/core/version-guard.js?v=fe368ccba0"></script>
+  <script src="js/core/topic-registry.js?v=6738ea6788"></script>
+  <script src="js/core/student.js?v=4d9c5c0e04"></script>
+  <script src="js/core/qr.js?v=4bab917df2"></script>
+  <script src="js/core/cloud.js?v=cc9f03030b"></script>
+  <script src="js/core/analytics.js?v=30484040bd"></script>
+  <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
+  <script src="js/core/docx-exporter.js?v=0f58eb025b"></script>
+  <script src="js/core/curated-curator.js?v=f741d12cb8"></script>
+  <script src="js/core/practice-session.js?v=eee7c92b48"></script>
+  <script src="js/core/teacher-bank.js?v=718de1660c"></script>
+  <script src="js/core/worksheet-export.js?v=b08d8cb1df"></script>
+
+  <!-- Chuyên đề 1: Di truyền phân tử -->
+  <script src="js/modules/molecular/molecular-data.js?v=2018591f06"></script>
+  <script src="js/modules/molecular/molecular-extra.js?v=d84b6c826a"></script>
+  <script src="js/modules/molecular/molecular-module.js?v=4eb0cf86ae"></script>
+
+  <!-- Chuyên đề 2: NST & Quy luật di truyền -->
+  <script src="js/modules/inheritance/inheritance-data.js?v=6c26fdc89c"></script>
+  <script src="js/modules/inheritance/inheritance-extra.js?v=1a61018938"></script>
+  <script src="js/modules/inheritance/inheritance-module.js?v=22f39e758e"></script>
+
+  <!-- Chuyên đề 3: Di truyền học quần thể -->
+  <script src="js/modules/population/population-data.js?v=8f22a5329f"></script>
+  <script src="js/modules/population/population-extra.js?v=5b0b1277d6"></script>
+  <script src="js/modules/population/population-module.js?v=23d3c54112"></script>
+
+  <!-- Chuyên đề 4: Phả hệ -->
+  <script src="js/modules/pedigree/pedigrees.js?v=4ba32df5ac"></script>
+  <script src="js/modules/pedigree/pedigree-extra.js?v=84b017553f"></script>
+  <script src="js/modules/pedigree/genetics.js?v=0c0cb83d99"></script>
+  <script src="js/modules/pedigree/variants.js?v=6be66bc7b7"></script>
+  <script src="js/modules/pedigree/pedigree-module.js?v=84c9f5412a"></script>
+
+  <!-- Chuyên đề 5: Tiến hóa -->
+  <script src="js/modules/evolution/evolution-data.js?v=4c7bfaa55d"></script>
+  <script src="js/modules/evolution/evolution-extra.js?v=f19e2182f1"></script>
+  <script src="js/modules/evolution/evolution-module.js?v=c03a3daa20"></script>
+
+  <!-- Chuyên đề 6: Sinh thái học -->
+  <script src="js/modules/ecology/ecology-data.js?v=c1d20ab103"></script>
+  <script src="js/modules/ecology/ecology-extra.js?v=22618da5bf"></script>
+  <script src="js/modules/ecology/ecology-module.js?v=dd929b1f8c"></script>
+
+  <!-- Chuyên đề 7: Ôn tập cuối kỳ I (Khối 10, 11, 12) -->
+  <script src="js/modules/review-hk1/hk1-bank.js?v=ba6fabe07f"></script>
+  <script src="js/modules/review-hk1/hk1-bank-10.js?v=bfd01e9873"></script>
+  <script src="js/modules/review-hk1/hk1-bank-11.js?v=e4dbe5ecdc"></script>
+  <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
+  <script src="js/modules/review-hk1/hk1-parser.js?v=e4c300d053"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=d6ca38e7c1"></script>
+
+  <!-- App Shell Bootstrap -->
+  <script src="js/core/app-shell.js?v=bb0d68fbff"></script>
+</body>
+</html>

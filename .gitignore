@@ -1,0 +1,21 @@
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Triển khai & biến môi trường
+.netlify/
+.env
+.env.*
+
+# Python / Script build
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Tệp tạm & log
+*.log
+*.tmp
+tmp/
