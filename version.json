@@ -1,7 +1,7 @@
 {
-  "version": "20261216-b4e98729",
-  "hash": "b4e98729",
-  "builtAt": "2026-12-16T22:07:36+07:00",
+  "version": "20261216-e0cead98",
+  "hash": "e0cead98",
+  "builtAt": "2026-12-16T22:15:25+07:00",
   "assetCount": 47,
   "assets": {
     "css/core.css": "3b1fd628ea",
@@ -16,7 +16,7 @@
     "js/core/topic-registry.js": "6738ea6788",
     "js/core/student.js": "4d9c5c0e04",
     "js/core/qr.js": "4bab917df2",
-    "js/core/cloud.js": "e38463461d",
+    "js/core/cloud.js": "57108891b3",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "0f58eb025b",

@@ -1548,7 +1548,14 @@ window.APP_CLOUD = (function () {
       items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
       return { ok: true, items };
     } catch (e) {
-      return { ok: false, items: [], error: e.message };
+      const perm = isPermissionErr(e);
+      return {
+        ok: false,
+        items: [],
+        error: perm
+          ? 'Chưa Publish Firestore Rules mới cho "hub_key_leases". Hãy sang tab "🌐 Thống kê & Cloud" → bấm "📋 Copy Rules" và Publish lên Firebase Console.'
+          : e.message
+      };
     }
   }
 
@@ -1810,7 +1817,14 @@ window.APP_CLOUD = (function () {
       snap.forEach(d => items.push({ id: d.id, ...d.data() }));
       return { ok: true, items };
     } catch (e) {
-      return { ok: false, items: [], error: e.message };
+      const perm = isPermissionErr(e);
+      return {
+        ok: false,
+        items: [],
+        error: perm
+          ? 'Chưa Publish Firestore Rules mới cho "hub_key_leases". Hãy sang tab "🌐 Thống kê & Cloud" → bấm "📋 Copy Rules" và Publish lên Firebase Console.'
+          : e.message
+      };
     }
   }
 
@@ -1878,7 +1892,13 @@ window.APP_CLOUD = (function () {
       }, { merge: true });
       return { ok: true, count: cleanKeys.length };
     } catch (e) {
-      return { ok: false, error: e.message || 'Không lưu được kho Key.' };
+      const perm = isPermissionErr(e);
+      return {
+        ok: false,
+        error: perm
+          ? 'Chưa cấp quyền cho bảng "hub_admin_key_pool" trên Firebase. Vui lòng sang tab "🌐 Thống kê & Cloud" ngay trong cửa sổ này → bấm "📋 Copy Rules" → dán và bấm Publish trên Firebase Console rồi quay lại bấm Lưu!'
+          : (e.message || 'Không lưu được kho Key.')
+      };
     }
   }
 
@@ -1974,7 +1994,14 @@ window.APP_CLOUD = (function () {
       snap.forEach(d => items.push({ id: d.id, ...d.data() }));
       return { ok: true, items };
     } catch (e) {
-      return { ok: false, items: [], error: e.message };
+      const perm = isPermissionErr(e);
+      return {
+        ok: false,
+        items: [],
+        error: perm
+          ? 'Chưa Publish Firestore Rules mới cho "hub_key_leases". Hãy sang tab "🌐 Thống kê & Cloud" → bấm "📋 Copy Rules" và Publish lên Firebase Console.'
+          : e.message
+      };
     }
   }
 
