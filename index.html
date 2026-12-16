@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261215-35ea6621";
+      window.__APP_BUILD_VERSION__ = "20261216-37d2600e";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -52,7 +52,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/core.css?v=ccb647c4c6" />
+  <link rel="stylesheet" href="css/core.css?v=3b1fd628ea" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -484,8 +484,8 @@
                 <span>Lọc trạng thái:</span>
                 <select id="adm-teacher-filter" class="compact-select">
                   <option value="all">Tất cả Giáo viên</option>
-                  <option value="vip_req">👑 Đang xin mở Kho VIP</option>
-                  <option value="vip_active">👑 Đang sử dụng Kho VIP</option>
+                  <option value="vip_req">👑 Đang xin mở Kho tài nguyên cấp cao</option>
+                  <option value="vip_active">👑 Đang sử dụng Kho tài nguyên cấp cao</option>
                   <option value="appeal">📨 Đang tạm khóa / Chờ đối soát 7 ngày</option>
                   <option value="renewal">⏳ Sắp hết hạn (≤30 ngày) / Xin gia hạn</option>
                   <option value="expired">⏰ Đã hết hạn</option>
@@ -601,7 +601,7 @@ service cloud.firestore {
         &amp;&amp; request.resource.data.permLocked == false
         &amp;&amp; request.resource.data.vipEnabled == false
         &amp;&amp; request.resource.data.vipExpiresAtMs == 0
-        &amp;&amp; request.resource.data.expiresAtMs &lt;= request.time.toMillis() + 31708800000;
+        &amp;&amp; request.resource.data.expiresAtMs &lt;= request.time.toMillis() + 32000000000;
       allow update: if isAdmin() || (
         request.auth != null &amp;&amp; request.auth.uid == uid
         &amp;&amp; !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'teacherCode', 'status', 'isLocked', 'permLocked', 'lockedAtMs', 'lockGraceUntilMs', 'lockReason', 'expiresAtMs', 'createdAtMs', 'hadPriorStudentXp', 'vipEnabled', 'vipExpiresAtMs', 'vipGrantedAtMs'])
@@ -636,6 +636,11 @@ service cloud.firestore {
     match /hub_qstats/{docId} {
       allow create, update: if request.resource.data.keys().hasAll(['docId', 'teacherUid', 'topicId', 'counts']);
       allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid &amp;&amp; isActiveTeacher(request.auth.uid));
+    }
+    match /hub_exchange_logs/{docId} {
+      allow create: if request.auth != null &amp;&amp; request.resource.data.teacherUid == request.auth.uid &amp;&amp; (isActiveTeacher(request.auth.uid) || isAdmin());
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid);
+      allow update, delete: if isAdmin();
     }
     match /hub_review_sets/{setId} {
       allow get: if (resource.data.poolTier != 'vip' &amp;&amp; (resource.data.isPublicShare == true || resource.data.poolTier == 'basic' || resource.data.isCuratedPool == true))
@@ -745,13 +750,13 @@ service cloud.firestore {
   <script src="js/core/topic-registry.js?v=6738ea6788"></script>
   <script src="js/core/student.js?v=4d9c5c0e04"></script>
   <script src="js/core/qr.js?v=4bab917df2"></script>
-  <script src="js/core/cloud.js?v=cc9f03030b"></script>
+  <script src="js/core/cloud.js?v=8d34a02d4e"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
   <script src="js/core/docx-exporter.js?v=0f58eb025b"></script>
-  <script src="js/core/curated-curator.js?v=f741d12cb8"></script>
+  <script src="js/core/curated-curator.js?v=cdc3ba40f3"></script>
   <script src="js/core/practice-session.js?v=eee7c92b48"></script>
-  <script src="js/core/teacher-bank.js?v=718de1660c"></script>
+  <script src="js/core/teacher-bank.js?v=ded66450ea"></script>
   <script src="js/core/worksheet-export.js?v=b08d8cb1df"></script>
 
   <!-- Chuyên đề 1: Di truyền phân tử -->
@@ -792,9 +797,9 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-bank-11.js?v=e4dbe5ecdc"></script>
   <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
   <script src="js/modules/review-hk1/hk1-parser.js?v=e4c300d053"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=d6ca38e7c1"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=8ba90b9301"></script>
 
   <!-- App Shell Bootstrap -->
-  <script src="js/core/app-shell.js?v=bb0d68fbff"></script>
+  <script src="js/core/app-shell.js?v=988de1d860"></script>
 </body>
 </html>

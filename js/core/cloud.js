@@ -26,6 +26,7 @@ window.APP_CLOUD = (function () {
     settings: 'hub_settings',
     vipCatalog: 'hub_vip_catalog',
     qstats: 'hub_qstats',
+    exchangeLogs: 'hub_exchange_logs',
     leaderboard: 'hub_leaderboard',
     dailyLeaderboard: 'hub_daily_leaderboard',
     duels: 'hub_duels',
@@ -781,7 +782,7 @@ window.APP_CLOUD = (function () {
         vipIsExpired: false,
         vipDaysRemaining: 9999,
         vipExpiresAtMs: 0,
-        vipStatusLabel: '👑 Toàn quyền Kho VIP (Admin)',
+        vipStatusLabel: '👑 Toàn quyền Kho tài nguyên cấp cao (Admin)',
         teacherCode: (docData && docData.teacherCode) || 'gv_admin',
         statusLabel: '👑 Quản trị viên Cấp cao',
         badgeColor: 'purple',
@@ -819,10 +820,10 @@ window.APP_CLOUD = (function () {
     const vipActiveRaw = vipEnabled && vipExpiresAtMs > now;
     const vipDaysRemaining = vipActiveRaw ? Math.max(1, Math.ceil((vipExpiresAtMs - now) / 86400000)) : 0;
     const vipStatusLabel = vipActiveRaw
-      ? `👑 Kho VIP đang mở (còn ${vipDaysRemaining} ngày)`
+      ? `👑 Kho tài nguyên cấp cao đang mở (còn ${vipDaysRemaining} ngày)`
       : (vipIsExpired
-        ? '⏰ Kho VIP đã hết hạn'
-        : (vipRequested ? '⏳ Đang chờ Admin duyệt VIP' : '🌐 Đang dùng Kho Cơ bản (Chưa kích hoạt VIP)'));
+        ? '⏰ Kho tài nguyên cấp cao đã hết hạn'
+        : (vipRequested ? '⏳ Đang chờ Admin duyệt Kho tài nguyên cấp cao' : '🌐 Đang dùng Kho Cơ bản (Chưa mở Kho tài nguyên cấp cao)'));
 
     if (isLocked) {
       const graceExpired = lockGraceUntilMs > 0 && now > lockGraceUntilMs;
@@ -1036,30 +1037,42 @@ window.APP_CLOUD = (function () {
           savedRecord = initialRecord;
         }
 
-        await fbDb.collection(COLLECTIONS.users).doc(user.uid).set({
-          docId: user.uid,
-          clientId,
-          uid: user.uid,
-          isAuthenticated: true,
-          isTeacher: true,
-          email: user.email || '',
-          displayName: cleanFields.fullName,
-          lastDevice: dev.deviceLabel,
-          lastSeenMs: now,
-          lastSeenIso: new Date().toISOString()
-        }, { merge: true });
+        // Các ghi nhận phụ (hub_users & hub_teacher_badges) bọc riêng để không chặn đăng ký giáo viên
+        try {
+          await fbDb.collection(COLLECTIONS.users).doc(user.uid).set({
+            docId: user.uid,
+            clientId,
+            uid: user.uid,
+            isAuthenticated: true,
+            isTeacher: true,
+            email: user.email || '',
+            displayName: cleanFields.fullName,
+            lastDevice: dev.deviceLabel,
+            lastSeenMs: now,
+            lastSeenIso: new Date().toISOString()
+          }, { merge: true });
+        } catch (eUser) {}
 
         if (savedRecord && savedRecord.teacherCode) {
-          await fbDb.collection(COLLECTIONS.teacherBadges).doc(savedRecord.teacherCode).set({
-            teacherCode: savedRecord.teacherCode,
-            uid: user.uid,
-            fullName: cleanFields.fullName,
-            school: cleanFields.school,
-            updatedMs: now
-          }, { merge: true });
+          try {
+            await fbDb.collection(COLLECTIONS.teacherBadges).doc(savedRecord.teacherCode).set({
+              teacherCode: savedRecord.teacherCode,
+              uid: user.uid,
+              fullName: cleanFields.fullName,
+              school: cleanFields.school,
+              updatedMs: now
+            }, { merge: true });
+          } catch (eBadge) {}
         }
       } catch (e) {
-        return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không lưu được hồ sơ lên Firebase.' };
+        const perm = isPermissionErr(e);
+        return {
+          ok: false,
+          isPermissionError: perm,
+          error: perm
+            ? 'Không đủ quyền ghi hồ sơ giáo viên (Firestore Rules). Vui lòng báo Quản trị viên (Admin) vào mục 🔐 Quản trị → Bảo mật Firestore để sao chép và Publish lại Rules mới nhất lên Firebase Console.'
+            : (e.message || 'Không lưu được hồ sơ lên Firebase.')
+        };
       }
     } else {
       savedRecord = {
@@ -1121,7 +1134,7 @@ window.APP_CLOUD = (function () {
       const patch = {
         vipRequested: true,
         vipRequestedAtMs: Date.now(),
-        vipNote: String(note || 'Xin kích hoạt quyền Kho dữ liệu VIP (1 năm)').trim().slice(0, 300),
+        vipNote: String(note || 'Xin kích hoạt quyền Kho tài nguyên cấp cao (1 năm)').trim().slice(0, 300),
         updatedMs: Date.now()
       };
       await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).update(patch);
@@ -1441,13 +1454,18 @@ window.APP_CLOUD = (function () {
     try {
       await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).set(payload, { merge: true });
       if (isSuperAdmin() && payload.isCuratedPool && payload.poolTier === 'vip') {
+        const CURATOR = window.APP_CURATOR;
+        const stemHashes = CURATOR && CURATOR.normalizeStemHash
+          ? rawQuestions.map(q => CURATOR.normalizeStemHash(q && q.question)).filter(Boolean)
+          : [];
         await fbDb.collection(COLLECTIONS.vipCatalog).doc(cleanId).set({
           id: cleanId,
           title: payload.title,
-          description: payload.description || 'Bộ câu hỏi Vận dụng & Vận dụng cao chọn lọc dành riêng cho Giáo viên VIP',
+          description: payload.description || 'Bộ câu hỏi chọn lọc thuộc Kho tài nguyên cấp cao',
           topicId: payload.topicId,
           grade: payload.grade,
           questionCount: payload.questionCount,
+          stemHashes,
           updatedMs: payload.updatedMs
         }, { merge: true });
       }
@@ -1558,7 +1576,7 @@ window.APP_CLOUD = (function () {
     }
     return saveReviewSet({
       title: (customTitle || `[Giao lớp] ${vipSetObj.title}`).slice(0, 120),
-      description: `Bài tập giao lớp từ Kho VIP • ${vipSetObj.title}`,
+      description: `Bài tập giao lớp từ Kho tài nguyên cấp cao • ${vipSetObj.title}`,
       topicId: vipSetObj.topicId || 'review-hk1',
       grade: Number(vipSetObj.grade) || 12,
       examConfig: vipSetObj.examConfig || null,
@@ -1650,6 +1668,45 @@ window.APP_CLOUD = (function () {
     }
   }
 
+  async function recordExchangeLog({ contributedQuestion, receivedQuestion, topicId, grade, sourceType, audit } = {}) {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, error: 'Chưa kết nối Cloud hoặc chưa đăng nhập.' };
+    const docId = `ex_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const payload = sanitizeForFirestore({
+      id: docId,
+      teacherUid: currentUser.uid,
+      teacherEmail: currentUser.email || '',
+      teacherName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+      topicId: String(topicId || 'review-hk1'),
+      grade: Number(grade) || 12,
+      sourceType: String(sourceType || 'curated_synthesized'),
+      level: audit && audit.level ? audit.level : 'vd',
+      qualityScore: audit && Number.isFinite(audit.qualityScore) ? audit.qualityScore : 75,
+      contributedQuestion,
+      receivedQuestion,
+      status: 'pending_review',
+      createdMs: Date.now(),
+      createdIso: new Date().toISOString()
+    });
+    try {
+      await fbDb.collection(COLLECTIONS.exchangeLogs).doc(docId).set(payload);
+      return { ok: true, id: docId };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không ghi được lịch sử trao đổi.' };
+    }
+  }
+
+  async function fetchExchangeLogs(limitCount = 60) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, items: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.exchangeLogs).orderBy('createdMs', 'desc').limit(limitCount).get();
+      const items = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], error: e.message };
+    }
+  }
+
   return {
     COLLECTIONS,
     SUPER_ADMIN_EMAIL,
@@ -1711,6 +1768,8 @@ window.APP_CLOUD = (function () {
     fetchReviewSetById,
     deleteReviewSet,
     syncTopicQuestionStats,
-    fetchTopicQuestionStats
+    fetchTopicQuestionStats,
+    recordExchangeLog,
+    fetchExchangeLogs
   };
 })();

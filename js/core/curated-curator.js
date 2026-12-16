@@ -1,11 +1,12 @@
 /**
- * Bộ phân tích & đề xuất phân bổ Kho Nguồn Chung 2 cấp (Cơ bản vs VIP):
+ * Bộ phân tích & đề xuất phân bổ Kho Nguồn Chung 2 cấp (Cơ bản vs Tài nguyên cấp cao):
  * - Kết hợp Heuristic GDPT 2018 (miễn phí tại chỗ) + tùy chọn Gemini AI (Hybrid).
  * - Tự động lọc câu trùng lặp (qua APP_TEACHER_BANK), chấm điểm chất lượng (0-100),
  *   phân loại 4 mức độ nhận thức: Biết / Hiểu / Vận dụng (VD) / Vận dụng cao (VDC).
  * - Đề xuất phân bổ theo Cách A:
  *     + Kho Cơ bản: ~60% câu Biết-Hiểu + ~40% câu Vận dụng (nền tảng vững + nhận thức vừa phải)
- *     + Kho VIP: ~60% câu Vận dụng cao hơn & toàn bộ câu VDC tinh túy chất lượng cao
+ *     + Kho tài nguyên cấp cao: ~60% câu Vận dụng cao hơn & toàn bộ câu VDC tinh túy chất lượng cao
+ * - Hỗ trợ cơ chế Trao đổi câu hỏi 1:1 giữa kho riêng Giáo viên và Kho tài nguyên cấp cao.
  * - Mọi phân bổ chỉ là ĐỀ XUẤT để Admin duyệt / đổi nhãn / loại bỏ trước khi xuất bản.
  */
 window.APP_CURATOR = (function () {
@@ -326,10 +327,294 @@ ${JSON.stringify(compactInput)}`;
     };
   }
 
+  function normalizeStemHash(text) {
+    const clean = String(text || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
+    let h = 2166136261;
+    for (let i = 0; i < clean.length; i += 1) {
+      h ^= clean.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  async function synthesizeEquivalentWithGemini({ apiKey, model, question, topicId, grade, levelMeta }) {
+    const PARSER = window.HK1_PARSER;
+    if (!PARSER || !apiKey) return null;
+    const qType = question && question.type ? question.type : 'mcq';
+    const topicNames = {
+      molecular: 'Di truyền học phân tử',
+      inheritance: 'Nhiễm sắc thể & Quy luật di truyền',
+      population: 'Di truyền học quần thể',
+      pedigree: 'Di truyền học người & Phả hệ',
+      evolution: 'Tiến hóa',
+      ecology: 'Sinh thái học',
+      'review-hk1': 'Ôn tập Sinh học (KNTT)'
+    };
+    const topicName = topicNames[topicId] || 'Sinh học 12 (Kết nối tri thức)';
+    const typeRule = qType === 'tf'
+      ? 'Dạng Đúng/Sai gồm 4 mệnh đề a, b, c, d: {"type":"tf","question":"...","statements":[{"text":"...","answer":true,"explain":"..."},...],"explanation":"..."}'
+      : (qType === 'short'
+        ? 'Dạng Trả lời ngắn (đáp án là một con số): {"type":"short","question":"...","answer":12,"explanation":"..."}'
+        : 'Dạng Trắc nghiệm 4 lựa chọn A/B/C/D: {"type":"mcq","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}');
+
+    const promptText = `Bạn là chuyên gia biên soạn đề thi Sinh học THPT (SGK Kết nối tri thức với cuộc sống).
+Hãy sáng tạo MỘT câu hỏi MỚI HOÀN TOÀN (không lặp lại ngữ liệu đề mẫu) có chất lượng sư phạm và mức độ nhận thức TƯƠNG ĐƯƠNG với câu hỏi tham chiếu sau:
+- Chuyên đề: ${topicName} (Khối ${grade || 12})
+- Mức độ nhận thức: ${levelMeta ? levelMeta.label : 'Vận dụng'}
+- Định dạng yêu cầu: ${typeRule}
+- Câu tham chiếu (chỉ để tham khảo độ khó, KHÔNG chép lại): "${String(question && question.question || '').slice(0, 220)}"
+
+Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).`;
+
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || PARSER.DEFAULT_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { temperature: 0.65, responseMimeType: 'application/json' }
+        })
+      });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const raw = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+        ? data.candidates[0].content.parts.map(p => p.text || '').join('')
+        : '';
+      const objMatch = raw.match(/\{[\s\S]*\}/);
+      if (!objMatch) return null;
+      const q = JSON.parse(objMatch[0]);
+      if (!q || !q.question) return null;
+      q.type = qType;
+      q.topic = topicId || 'review-hk1';
+      return q;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function buildLocalEquivalentQuestion({ topicId, grade, level, qType, excludeSet }) {
+    const BANK = window.APP_TEACHER_BANK;
+    const isExcluded = (cand) => {
+      if (!cand || !cand.question) return true;
+      if (BANK && BANK.analyzeDuplicates && excludeSet && excludeSet.length) {
+        const res = BANK.analyzeDuplicates([cand], { topicId: topicId || 'ex', builtinQuestions: excludeSet, extraSets: [] });
+        const d = res.questions[0] && res.questions[0].dupInfo;
+        if (d && (d.status === 'exact' || d.status === 'near')) return true;
+      }
+      return false;
+    };
+
+    const seedNum = Math.floor(Math.random() * 900) + 100;
+    const g = Number(grade) || 12;
+    const aPairs = [180, 240, 300, 360, 420][seedNum % 5];
+    const gPairs = [220, 260, 340, 400, 480][(seedNum >> 1) % 5];
+    const totalNu = (aPairs + gPairs) * 2;
+    const totalH = 2 * aPairs + 3 * gPairs;
+
+    const templates = [
+      {
+        topic: 'molecular',
+        type: 'short',
+        level: 'vd',
+        question: `[Đề xuất cấp cao #${seedNum}] Một đoạn phân tử DNA mạch kép ở sinh vật nhân sơ có ${aPairs} cặp nucleotide loại A-T và ${gPairs} cặp nucleotide loại G-C. Tổng số liên kết hydrogen của đoạn DNA này là bao nhiêu?`,
+        answer: totalH,
+        explanation: `Số liên kết hydrogen H = 2A + 3G = 2×${aPairs} + 3×${gPairs} = ${totalH} (Tổng N = ${totalNu} nucleotide).`
+      },
+      {
+        topic: 'molecular',
+        type: 'mcq',
+        level: 'vdc',
+        question: `[Đề xuất cấp cao #${seedNum}] Ở vi khuẩn E. coli, một đột biến làm vùng vận hành (O) của Operon lac mất khả năng liên kết với protein ức chế. Trong môi trường không có lactose, phát biểu nào sau đây đúng?`,
+        options: [
+          'Các gene cấu trúc lacZ, lacY, lacA vẫn được phiên mã liên tục.',
+          'Protein ức chế bám chặt vào vùng khởi động P ngăn cản phiên mã.',
+          'RNA polymerase không thể trượt qua vùng mã hóa của gene lacZ.',
+          'Operon lac bị bất hoạt hoàn toàn ngay cả khi bổ sung lactose.'
+        ],
+        answer: 0,
+        explanation: 'Khi vùng O mất khả năng gắn protein ức chế, RNA polymerase luôn khởi động phiên mã các gene cấu trúc ngay cả khi không có lactose.'
+      },
+      {
+        topic: 'population',
+        type: 'short',
+        level: 'vd',
+        question: `[Đề xuất cấp cao #${seedNum}] Một quần thể thực vật tự thụ phấn có cấu trúc di truyền ở thế hệ xuất phát (P): 0,4 AA : 0,4 Aa : 0,2 aa. Theo lí thuyết, tỉ lệ kiểu gene đồng hợp lặn (aa) ở thế hệ F2 là bao nhiêu phần trăm (%)?`,
+        answer: 35,
+        explanation: 'Sau 2 thế hệ tự thụ phấn, Aa còn 0,4 × (1/2)^2 = 0,1. Tỉ lệ aa = 0,2 + (0,4 - 0,1)/2 = 0,35 = 35%.'
+      },
+      {
+        topic: 'inheritance',
+        type: 'tf',
+        level: 'vdc',
+        question: `[Đề xuất cấp cao #${seedNum}] Ở một loài thực vật, xét phép lai P: AaBb × AaBb, biết các gene phân li độc lập, trội hoàn toàn và không có đột biến. Các nhận định sau đây về F1 đúng hay sai?`,
+        statements: [
+          { text: 'Tỉ lệ kiểu hình mang 2 tính trạng trội ở F1 chiếm 56,25%.', answer: true, explain: '3/4 × 3/4 = 9/16 = 56,25%.' },
+          { text: 'Trong số các cá thể mang 2 tính trạng trội, tỉ lệ cá thể thuần chủng chiếm 1/9.', answer: true, explain: 'AABB = 1/16 trong tổng 9/16 A-B- nên chiếm 1/9.' },
+          { text: 'F1 có tối đa 9 loại kiểu gene và 4 loại kiểu hình.', answer: true, explain: '3 × 3 = 9 kiểu gene; 2 × 2 = 4 kiểu hình.' },
+          { text: 'Cá thể có kiểu gene dị hợp 1 cặp chiếm tỉ lệ 25%.', answer: false, explain: 'Dị hợp 1 cặp = AABb + AaBB + Aabb + aaBb = 4/16 + 4/16? Thực tế: 2×(1/4×1/2) + 2×(1/4×1/2) = 4/16 + 4/16 = 8/16 = 50%.' }
+        ],
+        explanation: 'Áp dụng quy luật phân li độc lập của Mendel cho 2 cặp gene dị hợp.'
+      },
+      {
+        topic: 'ecology',
+        type: 'mcq',
+        level: 'vd',
+        question: `[Đề xuất cấp cao #${seedNum}] Trong một hệ sinh thái đồng cỏ, hiệu suất sinh thái của sinh vật tiêu thụ bậc 1 là 10% và của sinh vật tiêu thụ bậc 2 là 12%. Nếu sản lượng sinh vật sản xuất đạt 50.000 kcal, năng lượng tích lũy ở sinh vật tiêu thụ bậc 2 là bao nhiêu?`,
+        options: ['600 kcal', '5.000 kcal', '6.000 kcal', '500 kcal'],
+        answer: 0,
+        explanation: 'Bậc 2 = 50.000 × 10% = 5.000 kcal; Bậc 3 (tiêu thụ bậc 2) = 5.000 × 12% = 600 kcal.'
+      }
+    ];
+
+    const pool = templates.filter(t => (!topicId || t.topic === topicId) && (!qType || t.type === qType));
+    const ordered = pool.length ? pool : templates.filter(t => !topicId || t.topic === topicId).concat(templates);
+    for (let i = 0; i < ordered.length; i += 1) {
+      if (!isExcluded(ordered[i])) {
+        return { ...ordered[i], grade: g, exchangedGenerated: true };
+      }
+    }
+    return { ...ordered[0], grade: g, exchangedGenerated: true };
+  }
+
+  /**
+   * Cơ chế Trao đổi câu hỏi 1:1 với Kho tài nguyên cấp cao:
+   * - Kiểm tra chất lượng + mức độ nhận thức + chống trùng lặp với Kho tài nguyên cấp cao.
+   * - Tìm câu tương đương trong Kho tài nguyên cấp cao; nếu chưa có sẽ phân tích & tạo câu tương đương.
+   */
+  async function evaluateAndExchangeQuestion({
+    question,
+    topicId = 'review-hk1',
+    grade = 12,
+    teacherSetQuestions = [],
+    vipPoolSets = [],
+    vipCatalogHashes = [],
+    apiKey = '',
+    model = ''
+  } = {}) {
+    const BANK = window.APP_TEACHER_BANK;
+    if (!question || !String(question.question || '').trim()) {
+      return { ok: false, error: 'Câu hỏi không hợp lệ hoặc bị trống.' };
+    }
+
+    const curation = classifyQuestionCognitive(question);
+    if (!curation.hasAnswer || curation.qualityScore < 65) {
+      return {
+        ok: false,
+        audit: curation,
+        error: `Câu hỏi chưa đạt chuẩn trao đổi (Điểm CL: ${curation.qualityScore}/100). Lý do: ${(curation.qualityReasons || []).join('; ') || 'Thiếu đáp án/giải thích'}.`
+      };
+    }
+
+    // Kiểm tra trùng lặp với Kho tài nguyên cấp cao (qua tập đề đọc được + stemHashes công khai)
+    const stemHash = normalizeStemHash(question.question);
+    if (Array.isArray(vipCatalogHashes) && vipCatalogHashes.includes(stemHash)) {
+      return {
+        ok: false,
+        audit: curation,
+        error: 'Câu hỏi này đã có trong Kho tài nguyên cấp cao. Vui lòng chọn một câu hỏi mới khác từ kho riêng của bạn!'
+      };
+    }
+
+    const vipQuestions = [];
+    (vipPoolSets || []).forEach(ps => {
+      (ps.questions || []).forEach(q => vipQuestions.push({ ...q, __setTitle: ps.title, __topicId: ps.topicId || topicId }));
+    });
+
+    if (BANK && BANK.analyzeDuplicates && vipQuestions.length) {
+      const dupRes = BANK.analyzeDuplicates([question], {
+        topicId: `vip_ex_${topicId}`,
+        builtinQuestions: vipQuestions,
+        extraSets: []
+      });
+      const d = dupRes.questions[0] && dupRes.questions[0].dupInfo;
+      if (d && (d.status === 'exact' || d.status === 'near')) {
+        return {
+          ok: false,
+          audit: curation,
+          error: 'Câu hỏi này trùng hoặc gần giống câu đã có trong Kho tài nguyên cấp cao. Hãy chọn câu khác để trao đổi!'
+        };
+      }
+    }
+
+    // 1. Tìm câu tương đương từ Kho tài nguyên cấp cao (cùng chuyên đề + mức độ tương đương, chưa có trong kho GV)
+    const excludeTeacherQs = Array.isArray(teacherSetQuestions) ? teacherSetQuestions : [];
+    const targetWeight = curation.levelMeta.weight;
+    const isInTeacherSet = (cand) => {
+      if (!BANK || !BANK.analyzeDuplicates || !excludeTeacherQs.length) return false;
+      const r = BANK.analyzeDuplicates([cand], { topicId: `ex_chk_${topicId}`, builtinQuestions: excludeTeacherQs, extraSets: [] });
+      const d = r.questions[0] && r.questions[0].dupInfo;
+      return Boolean(d && (d.status === 'exact' || d.status === 'near'));
+    };
+
+    const candidates = vipQuestions
+      .filter(q => (q.__topicId === topicId || topicId === 'review-hk1') && !isInTeacherSet(q))
+      .map(q => {
+        const c = classifyQuestionCognitive(q);
+        return { q, diff: Math.abs(c.levelMeta.weight - targetWeight), score: c.qualityScore };
+      })
+      .sort((a, b) => (a.diff - b.diff) || (b.score - a.score));
+
+    if (candidates.length > 0 && candidates[0].diff <= 1) {
+      const picked = { ...candidates[0].q };
+      delete picked.__setTitle;
+      delete picked.__topicId;
+      return {
+        ok: true,
+        sourceType: 'vip_pool',
+        sourceLabel: 'Trích xuất trực tiếp từ Kho tài nguyên cấp cao',
+        audit: curation,
+        receivedQuestion: picked
+      };
+    }
+
+    // 2. Nếu Kho cấp cao chưa có câu phù hợp -> Phân tích & tạo câu mới chất lượng tương đương
+    if (apiKey) {
+      const aiQ = await synthesizeEquivalentWithGemini({
+        apiKey,
+        model,
+        question,
+        topicId,
+        grade,
+        levelMeta: curation.levelMeta
+      });
+      if (aiQ && !isInTeacherSet(aiQ)) {
+        return {
+          ok: true,
+          sourceType: 'ai_synthesized',
+          sourceLabel: 'Kho cấp cao chưa có câu khớp → AI phân tích & biên soạn câu tương đương',
+          audit: curation,
+          receivedQuestion: aiQ
+        };
+      }
+    }
+
+    const fallbackQ = buildLocalEquivalentQuestion({
+      topicId,
+      grade,
+      level: curation.level,
+      qType: question.type || 'mcq',
+      excludeSet: excludeTeacherQs
+    });
+    return {
+      ok: true,
+      sourceType: 'curated_synthesized',
+      sourceLabel: 'Hệ thống phân tích & tạo câu hỏi tương đương chuẩn KNTT',
+      audit: curation,
+      receivedQuestion: fallbackQ
+    };
+  }
+
   return {
     LEVEL_META,
     classifyQuestionCognitive,
     analyzeAndDistribute,
-    summarizeProposal
+    summarizeProposal,
+    normalizeStemHash,
+    evaluateAndExchangeQuestion
   };
 })();

@@ -2200,22 +2200,23 @@ window.APP_SHELL = (function () {
           ${!tState.isAdmin ? `
             <div class="feedback-box ${tState.showRenewalWarning ? 'error' : 'info'}" style="margin:8px 0">
               <div><strong>⏳ Thời hạn tài khoản GV:</strong> Còn <strong>${tState.daysRemaining} ngày</strong> (hết hạn ngày <strong>${escapeHtml(expDateStr)}</strong>).</div>
-              <div style="margin-top:4px"><strong>👑 Kho Dùng Chung VIP:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn VIP: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
-              <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / kích hoạt VIP (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
+              <div style="margin-top:4px"><strong>👑 Kho tài nguyên cấp cao:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
+              <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / mở Kho tài nguyên cấp cao (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
               <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" id="btn-tp-req-renew" class="small-btn primary-outline" ${rec && rec.renewalRequested ? 'disabled' : ''}>
                   ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn thêm 1 năm'}
                 </button>
+                <button type="button" id="btn-tp-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>
                 ${!tState.isVipActive ? `
                   <button type="button" id="btn-tp-req-vip" class="small-btn accent-outline" ${tState.vipRequested ? 'disabled' : ''}>
-                    ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho VIP' : '👑 Gửi yêu cầu kích hoạt Kho VIP (1 năm)'}
+                    ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho tài nguyên cấp cao' : '👑 Gửi yêu cầu mở Kho tài nguyên cấp cao (1 năm)'}
                   </button>
                 ` : ''}
               </div>
             </div>
           ` : `
             <div class="feedback-box info" style="margin:8px 0">
-              <strong>👑 Toàn quyền Admin:</strong> Truy cập đầy đủ cả Kho Cơ bản &amp; Kho VIP, quản lý thời hạn 500 GV và phê duyệt phân bổ nguồn chung.
+              <strong>👑 Toàn quyền Admin:</strong> Truy cập đầy đủ cả Kho Cơ bản &amp; Kho tài nguyên cấp cao, quản lý thời hạn 500 GV và duyệt từng câu hỏi nguồn chung.
             </div>
           `}
 
@@ -2287,16 +2288,22 @@ window.APP_SHELL = (function () {
           }
         };
       }
+      if ($('btn-tp-exchange-11') && window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openQuestionExchangeModal) {
+        $('btn-tp-exchange-11').onclick = () => {
+          modal.classList.add('hidden');
+          window.APP_TEACHER_BANK.openQuestionExchangeModal({ defaultTopicId: state.activeTopicId || 'review-hk1', defaultGrade: 12 });
+        };
+      }
       if ($('btn-tp-req-vip') && CLOUD && CLOUD.requestVipAccess) {
         $('btn-tp-req-vip').onclick = async () => {
-          const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho dùng chung VIP (mặc định 1 năm):', 'Xin kích hoạt quyền Kho VIP 1 năm');
+          const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho tài nguyên cấp cao (mặc định 1 năm):', 'Xin kích hoạt quyền Kho tài nguyên cấp cao 1 năm');
           if (note === null) return;
           const res = await CLOUD.requestVipAccess(note);
           if (res.ok) {
-            $('btn-tp-req-vip').textContent = '⏳ Đã gửi yêu cầu mở Kho VIP';
+            $('btn-tp-req-vip').textContent = '⏳ Đã gửi yêu cầu mở Kho tài nguyên cấp cao';
             $('btn-tp-req-vip').disabled = true;
           } else {
-            alert(`❌ ${res.error || 'Lỗi gửi yêu cầu VIP'}`);
+            alert(`❌ ${res.error || 'Lỗi gửi yêu cầu'}`);
           }
         };
       }
@@ -2988,7 +2995,7 @@ window.APP_SHELL = (function () {
           const act = btn.dataset.tact;
           let payload = {};
           if (act === 'set_days' || act === 'set_vip_days') {
-            const raw = window.prompt(act === 'set_vip_days' ? 'Nhập số ngày sử dụng Kho VIP tính từ hôm nay (VD: 30, 180, 365):' : 'Nhập số ngày sử dụng tài khoản tính từ hôm nay (VD: 30, 180, 365):', '365');
+            const raw = window.prompt(act === 'set_vip_days' ? 'Nhập số ngày sử dụng Kho tài nguyên cấp cao tính từ hôm nay (VD: 30, 180, 365):' : 'Nhập số ngày sử dụng tài khoản tính từ hôm nay (VD: 30, 180, 365):', '365');
             if (!raw) return;
             payload.days = Number(raw);
           } else if (act === 'temp_lock') {

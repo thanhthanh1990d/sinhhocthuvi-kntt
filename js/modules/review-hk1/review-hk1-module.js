@@ -2244,22 +2244,25 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       <div class="section-box" style="border:2px solid #c084fc;background:#faf5ff">
         <div class="section-title-row">
           <div>
-            <h3>👑 Kho Dùng Chung VIP (Chuyên sâu VD/VDC • Dành riêng GV VIP)</h3>
+            <h3>👑 Kho Tài Nguyên Cấp Cao (Chuyên sâu VD/VDC)</h3>
             <div class="helper-text" style="margin:2px 0 0">
-              ${canVip ? escapeHtml(tState.vipStatusLabel || 'Đã mở khóa toàn bộ Kho VIP') : 'Gồm các câu hỏi Vận dụng cao &amp; bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt kích hoạt theo năm).'}
+              ${canVip ? escapeHtml(tState.vipStatusLabel || 'Đã mở khóa toàn bộ Kho tài nguyên cấp cao') : 'Gồm các câu hỏi Vận dụng cao &amp; bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt theo năm hoặc đổi 1:1 từ kho riêng).'}
             </div>
           </div>
-          ${isTeacher && !canVip ? `
-            <button type="button" id="btn-hk1-req-vip" class="ctrl-btn" style="background:linear-gradient(135deg,#9333ea,#db2777)" ${tState.vipRequested ? 'disabled' : ''}>
-              ${tState.vipRequested ? '⏳ Đã gửi yêu cầu kích hoạt VIP' : '👑 Gửi yêu cầu kích hoạt VIP'}
-            </button>
-          ` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${isTeacher ? `<button type="button" id="btn-hk1-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>` : ''}
+            ${isTeacher && !canVip ? `
+              <button type="button" id="btn-hk1-req-vip" class="ctrl-btn" style="background:linear-gradient(135deg,#9333ea,#db2777)" ${tState.vipRequested ? 'disabled' : ''}>
+                ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho' : '👑 Xin mở Kho tài nguyên cấp cao'}
+              </button>
+            ` : ''}
+          </div>
         </div>
         ${canVip ? (vipPools.length ? `
           <div class="hk1-set-grid">
             ${vipPools.map(s => renderSetCardHtml(s, 'vip_pool')).join('')}
           </div>
-        ` : '<p class="helper-text">Thầy/cô đã mở quyền VIP! Hiện chưa có bộ đề VIP nào được Admin xuất bản thêm trong mục này.</p>') : (lockedVipCatalog.length ? `
+        ` : '<p class="helper-text">Thầy/cô đã mở quyền truy cập! Hiện chưa có bộ đề nào được Admin xuất bản thêm trong mục này.</p>') : (lockedVipCatalog.length ? `
           <div class="hk1-set-grid">
             ${lockedVipCatalog.map(c => `
               <div class="hk1-set-card" style="background:#ffffff;opacity:0.94">
@@ -2267,14 +2270,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
                   <strong style="font-size:0.95rem">🔒 ${escapeHtml(c.title)}</strong>
                   <div style="display:flex;gap:4px">
                     <span class="badge purple">Khối ${Number(c.grade) || 12}</span>
-                    <span class="badge purple">👑 VIP</span>
+                    <span class="badge purple">👑 Cấp cao</span>
                   </div>
                 </div>
-                <div style="font-size:0.8rem;color:#475569">${Number(c.questionCount) || 0} câu hỏi chuyên sâu • ${escapeHtml(c.description || 'Cần kích hoạt VIP để xem & giao lớp')}</div>
+                <div style="font-size:0.8rem;color:#475569">${Number(c.questionCount) || 0} câu hỏi chuyên sâu • ${escapeHtml(c.description || 'Cần mở quyền Kho tài nguyên cấp cao hoặc Đổi 1:1')}</div>
               </div>
             `).join('')}
           </div>
-        ` : '<p class="helper-text">Kho VIP đang được Admin thẩm định và bổ sung. Giáo viên có thể bấm nút xin kích hoạt VIP hoặc mở <strong>📊 Lớp &amp; Link GV</strong> để đăng ký trước.</p>')}
+        ` : '<p class="helper-text">Kho tài nguyên cấp cao đang được Admin thẩm định và bổ sung. Giáo viên có thể bấm <strong>🔄 Đổi câu 1:1</strong> hoặc xin mở toàn bộ trong <strong>📊 Lớp &amp; Link GV</strong>.</p>')}
       </div>
 
       <div class="section-box">
@@ -2295,12 +2298,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <div class="section-title-row">
             <h3>👑 Quản trị &amp; Phân bổ Nguồn Chung 2 Cấp (${escapeHtml(curUser.email)})</h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" id="btn-hk1-open-curator" class="ctrl-btn export-primary">🤖 Phân tích &amp; Đề xuất phân bổ Cơ bản / VIP (7 Chuyên đề)</button>
+              <button type="button" id="btn-hk1-open-curator" class="ctrl-btn export-primary">🤖 Duyệt từng câu &amp; Phân bổ Cơ bản / Tài nguyên cấp cao</button>
               <button type="button" id="btn-hk1-admin-load-all" class="small-btn accent-outline">🔐 Xem thô 500 GV (${state.library.adminAllSets.length})</button>
             </div>
           </div>
           <p class="helper-text" style="margin-top:0">
-            Hệ thống Hybrid tự động lọc trùng lặp, phân loại mức độ (Biết / Hiểu / VD / VDC) và đề xuất chia <strong>Kho Cơ bản (60% Biết-Hiểu + 40% VD)</strong> và <strong>Kho VIP</strong> để Admin duyệt trước khi xuất bản.
+            Hệ thống Hybrid tự động lọc trùng lặp, phân loại mức độ (Biết / Hiểu / VD / VDC) và đề xuất chia <strong>Kho Cơ bản (60% Biết-Hiểu + 40% VD)</strong> và <strong>Kho tài nguyên cấp cao</strong> để Admin xem nội dung từng câu và duyệt trước khi xuất bản.
           </p>
           ${state.library.adminAllSets.length ? `
             <div class="hk1-set-grid" style="margin-bottom:12px">
@@ -2317,7 +2320,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               <input type="text" id="hk1-curated-title" class="practice-input" value="${escapeHtml(state.library.curatedTitle)}" placeholder="Tên bộ nguồn chung..." />
               <select id="hk1-curated-tier" class="compact-select">
                 <option value="basic" ${state.library.curatedTier === 'basic' ? 'selected' : ''}>🌐 Xuất bản vào Kho Cơ bản</option>
-                <option value="vip" ${state.library.curatedTier === 'vip' ? 'selected' : ''}>👑 Xuất bản vào Kho VIP</option>
+                <option value="vip" ${state.library.curatedTier === 'vip' ? 'selected' : ''}>👑 Xuất bản vào Kho tài nguyên cấp cao</option>
               </select>
               <button type="button" id="btn-hk1-publish-curated" class="ctrl-btn export-primary" ${!state.library.curatedDraftQuestions.length ? 'disabled' : ''}>☁️ Xuất bản</button>
             </div>
@@ -2331,9 +2334,19 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       renderLibraryTab();
     };
 
+    if ($('btn-hk1-exchange-11') && window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openQuestionExchangeModal) {
+      $('btn-hk1-exchange-11').onclick = () => {
+        window.APP_TEACHER_BANK.openQuestionExchangeModal({
+          defaultTopicId: 'review-hk1',
+          defaultGrade: state.activeGrade,
+          onExchanged: () => refreshCloudSets().then(renderLibraryTab)
+        });
+      };
+    }
+
     if ($('btn-hk1-req-vip') && CLOUD && CLOUD.requestVipAccess) {
       $('btn-hk1-req-vip').onclick = async () => {
-        const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho VIP (mặc định 1 năm):', 'Xin kích hoạt quyền truy cập Kho VIP Sinh học');
+        const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho tài nguyên cấp cao (mặc định 1 năm):', 'Xin kích hoạt quyền truy cập Kho tài nguyên cấp cao Sinh học');
         if (note === null) return;
         const res = await CLOUD.requestVipAccess(note);
         if (res.ok) renderLibraryTab();
@@ -2474,6 +2487,25 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     });
 
+    box.querySelectorAll('[data-set-inspect]').forEach(btn => {
+      btn.onclick = () => {
+        const sid = btn.dataset.setInspect;
+        const setObj = findSetById(sid);
+        const openIt = () => {
+          if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openCuratorWorkbenchModal) {
+            window.APP_TEACHER_BANK.openCuratorWorkbenchModal({
+              defaultTopicId: (setObj && setObj.topicId) || 'review-hk1',
+              defaultGrade: (setObj && Number(setObj.grade)) || state.activeGrade,
+              focusSetId: sid,
+              onPublished: () => refreshCloudSets().then(renderLibraryTab)
+            });
+          }
+        };
+        if (shellCtx && shellCtx.ensureAdminGate) shellCtx.ensureAdminGate(openIt);
+        else openIt();
+      };
+    });
+
     box.querySelectorAll('[data-set-del]').forEach(btn => {
       btn.onclick = async () => {
         const sid = btn.dataset.setDel;
@@ -2502,7 +2534,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <strong style="font-size:0.95rem">${escapeHtml(s.title)}</strong>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="badge purple">Khối ${g}</span>
-            <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho VIP' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
+            <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho tài nguyên cấp cao' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
           </div>
         </div>
         <div style="font-size:0.8rem;color:#475569;margin-bottom:8px">
@@ -2512,6 +2544,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
           <button type="button" class="small-btn" data-set-exam="${escapeHtml(s.id)}">⏱️ Thi thử</button>
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
+          ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">🔍 Xem &amp; Duyệt từng câu</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
         </div>
