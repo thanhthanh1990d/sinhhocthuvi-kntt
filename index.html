@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261216-6e7d4d71";
+      window.__APP_BUILD_VERSION__ = "20261216-b4e98729";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -498,6 +498,23 @@
               <p class="helper-text">Bấm <strong>🔄 Tải danh sách Giáo viên</strong> để xem, đặt thời hạn 365 ngày, khóa (7 ngày đối soát) hoặc gia hạn.</p>
             </div>
           </div>
+
+          <div class="section-box" style="margin-top:12px;border-color:#0284c7;background:#f0f9ff">
+            <h3>🔑 Kho Gemini API Key Hỗ Trợ Tạm (Cấp tối đa 20 phút/GV/ngày • Ẩn Key)</h3>
+            <p class="helper-text" style="margin-top:0">
+              Khi giáo viên hết hạn mức miễn phí trong ngày và gửi đề nghị, Admin cấp quyền sử dụng tạm <strong>20 phút</strong> từ danh sách Key dưới đây. Giáo viên chỉ được dùng tạm thời trên RAM, <strong>không hiển thị mã Key</strong>.
+            </p>
+            <label class="export-field">
+              <span>Danh sách Gemini API Key dự phòng của Admin (mỗi dòng 1 Key <code>AIza...</code>):</span>
+              <textarea id="adm-support-keys-input" rows="3" class="practice-input" style="font-family:monospace;font-size:0.82rem" placeholder="AIzaSy... (mỗi dòng 1 key)"></textarea>
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" id="btn-adm-save-keypool" class="small-btn primary-outline">💾 Lưu kho Key hỗ trợ</button>
+              <button type="button" id="btn-adm-load-keyleases" class="small-btn accent-outline">🔄 Tải yêu cầu xin Key tạm (20 phút)</button>
+            </div>
+            <div id="adm-keypool-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+            <div id="adm-keyleases-wrap" style="margin-top:8px"></div>
+          </div>
         </div>
 
         <!-- Tab 4: Online Analytics / Cloud Sync -->
@@ -642,6 +659,14 @@ service cloud.firestore {
       allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
+    match /hub_admin_key_pool/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /hub_key_leases/{docId} {
+      allow create: if request.auth != null &amp;&amp; request.resource.data.teacherUid == request.auth.uid &amp;&amp; (isActiveTeacher(request.auth.uid) || isAdmin()) &amp;&amp; request.resource.data.status == 'pending';
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
     match /hub_review_sets/{setId} {
       allow get: if (resource.data.poolTier != 'vip' &amp;&amp; (resource.data.isPublicShare == true || resource.data.poolTier == 'basic' || resource.data.isCuratedPool == true))
         || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
@@ -750,7 +775,7 @@ service cloud.firestore {
   <script src="js/core/topic-registry.js?v=6738ea6788"></script>
   <script src="js/core/student.js?v=4d9c5c0e04"></script>
   <script src="js/core/qr.js?v=4bab917df2"></script>
-  <script src="js/core/cloud.js?v=2e2527a78c"></script>
+  <script src="js/core/cloud.js?v=e38463461d"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
   <script src="js/core/docx-exporter.js?v=0f58eb025b"></script>
@@ -796,10 +821,10 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-bank-10.js?v=bfd01e9873"></script>
   <script src="js/modules/review-hk1/hk1-bank-11.js?v=e4dbe5ecdc"></script>
   <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
-  <script src="js/modules/review-hk1/hk1-parser.js?v=e4c300d053"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=a67fc51ce6"></script>
+  <script src="js/modules/review-hk1/hk1-parser.js?v=9e55581381"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=4081ec45d8"></script>
 
   <!-- App Shell Bootstrap -->
-  <script src="js/core/app-shell.js?v=988de1d860"></script>
+  <script src="js/core/app-shell.js?v=03fe7b1934"></script>
 </body>
 </html>

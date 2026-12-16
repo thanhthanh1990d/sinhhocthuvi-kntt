@@ -3053,6 +3053,87 @@ window.APP_SHELL = (function () {
       };
     }
 
+    if ($('adm-support-keys-input') && CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin()) {
+      CLOUD.fetchAdminSupportKeyPool().then(res => {
+        if (res.ok && res.keys && res.keys.length && $('adm-support-keys-input')) {
+          $('adm-support-keys-input').value = res.keys.join('\n');
+        }
+      });
+    }
+
+    if ($('btn-adm-save-keypool')) {
+      $('btn-adm-save-keypool').onclick = async () => {
+        const fb = $('adm-keypool-fb');
+        if (!CLOUD || !CLOUD.isReady()) return;
+        const lines = ($('adm-support-keys-input') ? $('adm-support-keys-input').value : '').split(/\r?\n/);
+        const res = await CLOUD.saveAdminSupportKeyPool(lines);
+        if (fb) {
+          fb.classList.remove('hidden');
+          fb.className = `feedback-box ${res.ok ? 'success' : 'error'}`;
+          fb.textContent = res.ok ? `✅ Đã lưu bảo mật ${res.count} Gemini API Key dự phòng vào kho Admin (chỉ Admin đọc được).` : `❌ ${res.error}`;
+        }
+      };
+    }
+
+    const loadKeyLeasesUi = async () => {
+      const wrap = $('adm-keyleases-wrap');
+      if (!wrap || !CLOUD || !CLOUD.isReady()) return;
+      wrap.innerHTML = '<p class="helper-text">⏳ Đang tải danh sách yêu cầu xin Key tạm 20 phút...</p>';
+      const res = await CLOUD.fetchPendingKeyLeases(40);
+      if (!res.ok) {
+        wrap.innerHTML = `<div class="feedback-box error">❌ ${escapeHtml(res.error || 'Không tải được yêu cầu.')}</div>`;
+        return;
+      }
+      const items = res.items || [];
+      if (!items.length) {
+        wrap.innerHTML = '<div class="feedback-box info">Chưa có giáo viên nào gửi yêu cầu xin Key hỗ trợ tạm.</div>';
+        return;
+      }
+      const now = Date.now();
+      wrap.innerHTML = items.map(it => {
+        const activeMin = it.status === 'approved' && it.expiresAtMs > now ? Math.max(1, Math.ceil((it.expiresAtMs - now) / 60000)) : 0;
+        const statusBadge = it.status === 'pending'
+          ? '<span class="badge amber">⏳ Chờ cấp (20 phút)</span>'
+          : (activeMin > 0
+            ? `<span class="badge green">✅ Đang dùng (còn ${activeMin} phút • Slot #${it.keySlot || 1})</span>`
+            : (it.status === 'rejected' ? '<span class="badge red">✕ Đã từ chối</span>' : '<span class="badge">⏰ Đã hết hạn 20p</span>'));
+        return `
+          <div style="padding:8px 10px;margin-bottom:6px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="font-size:0.84rem">
+              <strong>${escapeHtml(it.teacherName || 'Giáo viên')}</strong> (${escapeHtml(it.teacherEmail || '')}) • Ngày ${escapeHtml(it.dateKey || '')}
+              <div style="font-size:0.76rem;color:#475569">Lý do: ${escapeHtml(it.reason || '')} • ${statusBadge}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              ${it.status === 'pending' ? `
+                <button type="button" class="small-btn primary-outline" data-lease-grant="${escapeHtml(it.id)}">✅ Cấp Key 20 phút</button>
+                <button type="button" class="small-btn danger-outline" data-lease-reject="${escapeHtml(it.id)}">✕ Từ chối</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-lease-grant]').forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          const r = await CLOUD.adminGrantTempKeyLease(btn.dataset.leaseGrant);
+          if (!r.ok) alert(`❌ ${r.error}`);
+          loadKeyLeasesUi();
+        };
+      });
+      wrap.querySelectorAll('[data-lease-reject]').forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          await CLOUD.adminRejectKeyLease(btn.dataset.leaseReject);
+          loadKeyLeasesUi();
+        };
+      });
+    };
+
+    if ($('btn-adm-load-keyleases')) {
+      $('btn-adm-load-keyleases').onclick = loadKeyLeasesUi;
+    }
+
     if ($('btn-adm-load-teachers')) {
       $('btn-adm-load-teachers').onclick = async () => {
         const wrap = $('adm-teachers-list-wrap');

@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261216-6e7d4d71";
+      window.__APP_BUILD_VERSION__ = "20261216-b4e98729";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -4250,6 +4250,23 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
               <p class="helper-text">Bấm <strong>🔄 Tải danh sách Giáo viên</strong> để xem, đặt thời hạn 365 ngày, khóa (7 ngày đối soát) hoặc gia hạn.</p>
             </div>
           </div>
+
+          <div class="section-box" style="margin-top:12px;border-color:#0284c7;background:#f0f9ff">
+            <h3>🔑 Kho Gemini API Key Hỗ Trợ Tạm (Cấp tối đa 20 phút/GV/ngày • Ẩn Key)</h3>
+            <p class="helper-text" style="margin-top:0">
+              Khi giáo viên hết hạn mức miễn phí trong ngày và gửi đề nghị, Admin cấp quyền sử dụng tạm <strong>20 phút</strong> từ danh sách Key dưới đây. Giáo viên chỉ được dùng tạm thời trên RAM, <strong>không hiển thị mã Key</strong>.
+            </p>
+            <label class="export-field">
+              <span>Danh sách Gemini API Key dự phòng của Admin (mỗi dòng 1 Key <code>AIza...</code>):</span>
+              <textarea id="adm-support-keys-input" rows="3" class="practice-input" style="font-family:monospace;font-size:0.82rem" placeholder="AIzaSy... (mỗi dòng 1 key)"></textarea>
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" id="btn-adm-save-keypool" class="small-btn primary-outline">💾 Lưu kho Key hỗ trợ</button>
+              <button type="button" id="btn-adm-load-keyleases" class="small-btn accent-outline">🔄 Tải yêu cầu xin Key tạm (20 phút)</button>
+            </div>
+            <div id="adm-keypool-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+            <div id="adm-keyleases-wrap" style="margin-top:8px"></div>
+          </div>
         </div>
 
         <!-- Tab 4: Online Analytics / Cloud Sync -->
@@ -4391,6 +4408,14 @@ service cloud.firestore {
     }
     match /hub_exchange_logs/{docId} {
       allow create: if request.auth != null &amp;&amp; request.resource.data.teacherUid == request.auth.uid &amp;&amp; (isActiveTeacher(request.auth.uid) || isAdmin());
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+    match /hub_admin_key_pool/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /hub_key_leases/{docId} {
+      allow create: if request.auth != null &amp;&amp; request.resource.data.teacherUid == request.auth.uid &amp;&amp; (isActiveTeacher(request.auth.uid) || isAdmin()) &amp;&amp; request.resource.data.status == 'pending';
       allow read: if isAdmin() || (request.auth != null &amp;&amp; resource.data.teacherUid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
@@ -5549,6 +5574,8 @@ window.APP_CLOUD = (function () {
     vipCatalog: 'hub_vip_catalog',
     qstats: 'hub_qstats',
     exchangeLogs: 'hub_exchange_logs',
+    adminKeyPool: 'hub_admin_key_pool',
+    keyLeases: 'hub_key_leases',
     leaderboard: 'hub_leaderboard',
     dailyLeaderboard: 'hub_daily_leaderboard',
     duels: 'hub_duels',
@@ -7357,6 +7384,187 @@ window.APP_CLOUD = (function () {
     }
   }
 
+  /* ================= ADMIN SUPPORT API KEY POOL (20-MIN LEASE, 1/DAY) ================= */
+  const TEMP_LEASE_DURATION_MS = 20 * 60 * 1000;
+
+  function obfuscateLeaseKey(rawKey, seedStr) {
+    const k = String(rawKey || '');
+    const s = String(seedStr || 'sinhhocthuvi');
+    let out = '';
+    for (let i = 0; i < k.length; i += 1) {
+      out += String.fromCharCode(k.charCodeAt(i) ^ s.charCodeAt(i % s.length));
+    }
+    return btoa(unescape(encodeURIComponent(out)));
+  }
+
+  function deobfuscateLeaseKey(encoded, seedStr) {
+    try {
+      const bin = decodeURIComponent(escape(atob(String(encoded || ''))));
+      const s = String(seedStr || 'sinhhocthuvi');
+      let out = '';
+      for (let i = 0; i < bin.length; i += 1) {
+        out += String.fromCharCode(bin.charCodeAt(i) ^ s.charCodeAt(i % s.length));
+      }
+      return out;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function saveAdminSupportKeyPool(keysList = []) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới được lưu kho API Key hỗ trợ.' };
+    const cleanKeys = (Array.isArray(keysList) ? keysList : String(keysList || '').split(/\r?\n/))
+      .map(s => String(s || '').trim())
+      .filter(s => s.length >= 20);
+    try {
+      await fbDb.collection(COLLECTIONS.adminKeyPool).doc('pool_v1').set({
+        keys: cleanKeys,
+        count: cleanKeys.length,
+        updatedMs: Date.now(),
+        updatedBy: currentUser ? currentUser.email : SUPER_ADMIN_EMAIL
+      }, { merge: true });
+      return { ok: true, count: cleanKeys.length };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không lưu được kho Key.' };
+    }
+  }
+
+  async function fetchAdminSupportKeyPool() {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, keys: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.adminKeyPool).doc('pool_v1').get();
+      const d = snap.exists ? snap.data() : {};
+      return { ok: true, keys: Array.isArray(d.keys) ? d.keys : [], rrIndex: Number(d.rrIndex) || 0 };
+    } catch (e) {
+      return { ok: false, keys: [], error: e.message };
+    }
+  }
+
+  async function requestTempSupportKey(reason = '') {
+    if (!fbDb || !currentUser || !currentUser.uid) {
+      return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên trước khi đề nghị cấp Key hỗ trợ.' };
+    }
+    const dateKey = todayDateKey();
+    const docId = `${currentUser.uid}__${dateKey}`;
+    const ref = fbDb.collection(COLLECTIONS.keyLeases).doc(docId);
+    const now = Date.now();
+    try {
+      const snap = await ref.get();
+      if (snap.exists) {
+        const d = snap.data();
+        if (d.status === 'approved' && Number(d.expiresAtMs) > now) {
+          const decoded = deobfuscateLeaseKey(d.encryptedKey, docId);
+          if (decoded && window.HK1_PARSER && window.HK1_PARSER.setTemporaryAdminLease) {
+            window.HK1_PARSER.setTemporaryAdminLease({ key: decoded, expiresAtMs: Number(d.expiresAtMs) });
+          }
+          return { ok: true, status: 'approved', expiresAtMs: Number(d.expiresAtMs) };
+        }
+        if (d.status === 'approved' && Number(d.expiresAtMs) <= now) {
+          return { ok: false, error: 'Thầy/cô đã sử dụng hết 1 lượt Key hỗ trợ tạm (20 phút) trong hôm nay. Vui lòng thử lại vào ngày mai hoặc dùng nút "⚡ Tách nhanh tại chỗ".' };
+        }
+        if (d.status === 'pending') {
+          return { ok: true, status: 'pending', message: 'Yêu cầu cấp Key tạm 20 phút đang chờ Admin duyệt.' };
+        }
+      }
+      await ref.set({
+        id: docId,
+        teacherUid: currentUser.uid,
+        teacherEmail: currentUser.email || '',
+        teacherName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+        dateKey,
+        reason: String(reason || 'Hết hạn mức miễn phí trong ngày').slice(0, 200),
+        status: 'pending',
+        requestedAtMs: now,
+        grantedAtMs: 0,
+        expiresAtMs: 0,
+        encryptedKey: ''
+      });
+      return { ok: true, status: 'pending', message: 'Đã gửi đề nghị cấp Key hỗ trợ tạm (20 phút) tới Admin!' };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không gửi được đề nghị cấp Key tạm.' };
+    }
+  }
+
+  async function fetchMyTodayKeyLease() {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, status: 'none' };
+    const dateKey = todayDateKey();
+    const docId = `${currentUser.uid}__${dateKey}`;
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.keyLeases).doc(docId).get();
+      if (!snap.exists) return { ok: true, status: 'none' };
+      const d = snap.data();
+      const now = Date.now();
+      if (d.status === 'approved' && Number(d.expiresAtMs) > now) {
+        const decoded = deobfuscateLeaseKey(d.encryptedKey, docId);
+        if (decoded && window.HK1_PARSER && window.HK1_PARSER.setTemporaryAdminLease) {
+          window.HK1_PARSER.setTemporaryAdminLease({ key: decoded, expiresAtMs: Number(d.expiresAtMs) });
+        }
+        return { ok: true, status: 'approved', expiresAtMs: Number(d.expiresAtMs) };
+      }
+      if (d.status === 'approved' && Number(d.expiresAtMs) <= now) {
+        if (window.HK1_PARSER && window.HK1_PARSER.clearTemporaryAdminLease) {
+          window.HK1_PARSER.clearTemporaryAdminLease();
+        }
+        return { ok: true, status: 'expired' };
+      }
+      return { ok: true, status: d.status || 'none' };
+    } catch (e) {
+      return { ok: false, status: 'none', error: e.message };
+    }
+  }
+
+  async function fetchPendingKeyLeases(limitCount = 50) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, items: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.keyLeases).orderBy('requestedAtMs', 'desc').limit(limitCount).get();
+      const items = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], error: e.message };
+    }
+  }
+
+  async function adminGrantTempKeyLease(leaseId) {
+    if (!fbDb || !isSuperAdmin() || !leaseId) return { ok: false, error: 'Thiếu quyền Admin hoặc mã yêu cầu.' };
+    try {
+      const poolRes = await fetchAdminSupportKeyPool();
+      if (!poolRes.ok || !poolRes.keys.length) {
+        return { ok: false, error: 'Kho API Key hỗ trợ của Admin đang trống. Hãy dán ít nhất 1 Gemini API Key vào mục Quản trị trước!' };
+      }
+      const pickIdx = (poolRes.rrIndex || 0) % poolRes.keys.length;
+      const pickedKey = poolRes.keys[pickIdx];
+      const now = Date.now();
+      const expiresAtMs = now + TEMP_LEASE_DURATION_MS;
+      await fbDb.collection(COLLECTIONS.keyLeases).doc(leaseId).update({
+        status: 'approved',
+        grantedAtMs: now,
+        expiresAtMs,
+        keySlot: pickIdx + 1,
+        encryptedKey: obfuscateLeaseKey(pickedKey, leaseId)
+      });
+      await fbDb.collection(COLLECTIONS.adminKeyPool).doc('pool_v1').set({
+        rrIndex: pickIdx + 1
+      }, { merge: true });
+      return { ok: true, expiresAtMs };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không cấp được Key tạm.' };
+    }
+  }
+
+  async function adminRejectKeyLease(leaseId) {
+    if (!fbDb || !isSuperAdmin() || !leaseId) return { ok: false };
+    try {
+      await fbDb.collection(COLLECTIONS.keyLeases).doc(leaseId).update({
+        status: 'rejected',
+        rejectedAtMs: Date.now()
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
   return {
     COLLECTIONS,
     SUPER_ADMIN_EMAIL,
@@ -7425,7 +7633,14 @@ window.APP_CLOUD = (function () {
     recordExchangeLog,
     fetchExchangeLogs,
     updateExchangeLogStatus,
-    deleteExchangeLog
+    deleteExchangeLog,
+    saveAdminSupportKeyPool,
+    fetchAdminSupportKeyPool,
+    requestTempSupportKey,
+    fetchMyTodayKeyLease,
+    fetchPendingKeyLeases,
+    adminGrantTempKeyLease,
+    adminRejectKeyLease
   };
 })();
 
@@ -30144,28 +30359,65 @@ window.HK1_PARSER = (function () {
   }
 
   /* ================= GEMINI AI INTEGRATION ================= */
-  async function discoverAvailableFlashModel(apiKey) {
+  let tempLeaseState = { key: '', expiresAtMs: 0 };
+
+  function setTemporaryAdminLease({ key = '', expiresAtMs = 0 } = {}) {
+    tempLeaseState = {
+      key: String(key || '').trim(),
+      expiresAtMs: Number(expiresAtMs) || 0
+    };
+  }
+
+  function clearTemporaryAdminLease() {
+    tempLeaseState = { key: '', expiresAtMs: 0 };
+  }
+
+  function getTempLeaseInfo() {
+    const now = Date.now();
+    if (tempLeaseState.key && tempLeaseState.expiresAtMs > now) {
+      return { active: true, remainingMs: tempLeaseState.expiresAtMs - now, expiresAtMs: tempLeaseState.expiresAtMs };
+    }
+    if (tempLeaseState.key) clearTemporaryAdminLease();
+    return { active: false, remainingMs: 0, expiresAtMs: 0 };
+  }
+
+  function getEffectiveApiKey(preferredKey = '') {
+    const lease = getTempLeaseInfo();
+    if (lease.active) return tempLeaseState.key;
+    const pref = String(preferredKey || '').trim();
+    return pref || getSavedApiKey();
+  }
+
+  function detectGradeFromTextOrFilename(text = '', filename = '') {
+    const sample = `${String(filename || '')}\n${String(text || '').slice(0, 600)}`.toLowerCase();
+    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*10\b|\bsinh10\b/i.test(sample)) return 10;
+    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*11\b|\bsinh11\b/i.test(sample)) return 11;
+    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*12\b|\bsinh12\b/i.test(sample)) return 12;
+    return 0;
+  }
+
+  async function discoverAvailableFlashModels(apiKey) {
     try {
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-      if (!resp.ok) return null;
+      if (!resp.ok) return [];
       const data = await resp.json();
       const models = (data && Array.isArray(data.models) ? data.models : [])
         .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => String(m.name || '').replace(/^models\//, ''));
-      const priority = [
-        m => /gemini-3\.5-flash-lite/i.test(m),
-        m => /gemini-3\.5-flash/i.test(m),
-        m => /gemini-3.*flash/i.test(m),
-        m => /flash-lite/i.test(m),
-        m => /flash/i.test(m)
-      ];
-      for (const pred of priority) {
-        const found = models.find(pred);
-        if (found) return found;
-      }
-      return models[0] || null;
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(m => /gemini/i.test(m) && !/embedding|imagen|veo|tts/i.test(m));
+      const scoreModel = (m) => {
+        if (/gemini-3\.5-flash-lite/i.test(m)) return 1;
+        if (/gemini-3\.5-flash/i.test(m)) return 2;
+        if (/gemini-3.*flash/i.test(m)) return 3;
+        if (/gemini-2\.5-flash-lite/i.test(m)) return 4;
+        if (/gemini-2\.5-flash/i.test(m)) return 5;
+        if (/flash-lite/i.test(m)) return 6;
+        if (/flash/i.test(m)) return 7;
+        return 10;
+      };
+      return models.sort((a, b) => scoreModel(a) - scoreModel(b));
     } catch (e) {
-      return null;
+      return [];
     }
   }
 
@@ -30187,28 +30439,60 @@ window.HK1_PARSER = (function () {
   }
 
   async function callGeminiJson({ apiKey, model, parts }) {
-    const cleanKey = String(apiKey || '').trim();
-    if (!cleanKey) throw new Error('Vui lòng nhập Gemini API Key của thầy/cô để sử dụng trợ lý AI.');
+    const cleanKey = getEffectiveApiKey(apiKey);
+    if (!cleanKey) {
+      const e = new Error('Vui lòng nhập Gemini API Key của thầy/cô (hoặc đề nghị Admin cấp Key hỗ trợ tạm 20 phút) để sử dụng trợ lý AI.');
+      e.isQuotaOrOverload = true;
+      throw e;
+    }
     let useModel = String(model || getSavedModel() || DEFAULT_MODEL).trim();
     if (DEPRECATED_MODELS.has(useModel)) useModel = DEFAULT_MODEL;
 
+    const isTransientOverload = (st, msg) => st === 503 || st === 429 || /high demand|overloaded|try again later|quota|RESOURCE_EXHAUSTED|rate limit/i.test(msg || '');
+    const isModelUnavailable = (st, msg) => st === 404 || /no longer available|not found|not supported|deprecated/i.test(msg || '');
+    const isQuotaExceeded = (st, msg) => st === 429 || /quota|RESOURCE_EXHAUSTED|exceeded/i.test(msg || '');
+
     let res = await requestGeminiModel(cleanKey, useModel, parts);
-    if (!res.ok) {
-      const errMsg = (res.data && res.data.error && res.data.error.message) || '';
-      const isModelIssue = res.status === 404 || /no longer available|not found|not supported|deprecated/i.test(errMsg);
-      if (isModelIssue) {
-        const discovered = await discoverAvailableFlashModel(cleanKey);
-        const fallbackModel = (discovered && discovered !== useModel) ? discovered : (useModel !== DEFAULT_MODEL ? DEFAULT_MODEL : null);
-        if (fallbackModel) {
-          saveModel(fallbackModel);
-          res = await requestGeminiModel(cleanKey, fallbackModel, parts);
+    let errMsg = (res.data && res.data.error && res.data.error.message) || '';
+
+    // 1. Nếu quá tải tạm thời (503/429/high demand) -> Chờ 1.5s và thử lại 1 lần
+    if (!res.ok && isTransientOverload(res.status, errMsg)) {
+      await new Promise(r => setTimeout(r, 1500));
+      res = await requestGeminiModel(cleanKey, useModel, parts);
+      errMsg = (res.data && res.data.error && res.data.error.message) || '';
+    }
+
+    // 2. Nếu vẫn lỗi model hoặc quá tải -> Thử tự động các model dự phòng khả dụng trên Key này
+    if (!res.ok && (isModelUnavailable(res.status, errMsg) || isTransientOverload(res.status, errMsg))) {
+      const discoveredList = await discoverAvailableFlashModels(cleanKey);
+      const fallbacks = [...new Set([
+        ...discoveredList,
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-3-flash-preview'
+      ])].filter(m => m && m !== useModel && !DEPRECATED_MODELS.has(m));
+
+      for (const fbModel of fallbacks.slice(0, 3)) {
+        const tryRes = await requestGeminiModel(cleanKey, fbModel, parts);
+        if (tryRes.ok) {
+          res = tryRes;
+          if (isModelUnavailable(res.status, errMsg)) saveModel(fbModel);
+          break;
         }
+        res = tryRes;
+        errMsg = (res.data && res.data.error && res.data.error.message) || '';
       }
     }
 
     if (!res.ok) {
-      const msg = (res.data && res.data.error && res.data.error.message) || `Lỗi Gemini API (${res.status})`;
-      throw new Error(msg);
+      const msg = errMsg || `Lỗi Gemini API (${res.status})`;
+      const quotaOrOverload = isTransientOverload(res.status, msg) || isQuotaExceeded(res.status, msg);
+      const friendly = quotaOrOverload
+        ? `Máy chủ Gemini AI đang quá tải hoặc API Key của thầy/cô đã hết hạn mức miễn phí trong ngày (${msg}). Thầy/cô có thể bấm "⚡ Tách nhanh tại chỗ (Không cần Key)" hoặc bấm nút "🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút)" bên dưới.`
+        : msg;
+      const err = new Error(friendly);
+      err.isQuotaOrOverload = quotaOrOverload;
+      throw err;
     }
 
     const data = res.data;
@@ -30398,6 +30682,11 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
     saveApiKey,
     getSavedModel,
     saveModel,
+    setTemporaryAdminLease,
+    clearTemporaryAdminLease,
+    getTempLeaseInfo,
+    getEffectiveApiKey,
+    detectGradeFromTextOrFilename,
     arrayBufferToBase64,
     extractDocxXml,
     parseDocxXmlToMarkedText,
@@ -32094,6 +32383,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
     const st = state.studio;
     const savedKey = PARSER.getSavedApiKey();
+    const leaseInfo = PARSER.getTempLeaseInfo ? PARSER.getTempLeaseInfo() : { active: false, remainingMs: 0 };
+    const leaseMinsLeft = leaseInfo.active ? Math.max(1, Math.ceil(leaseInfo.remainingMs / 60000)) : 0;
     const savedModel = PARSER.getSavedModel();
     const presetModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'];
     const isCustomModel = !presetModels.includes(savedModel);
@@ -32104,7 +32395,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       <div class="section-box">
         <div class="section-title-row">
           <h3>🤖 Cấu hình Gemini AI (Lưu riêng trên trình duyệt của thầy/cô)</h3>
-          <span class="badge ${savedKey ? 'green' : 'amber'}">${savedKey ? '✅ Đã có Gemini Key' : 'Chưa có Key (vẫn dùng được Tách nhanh tại chỗ)'}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${leaseInfo.active ? `<span class="badge purple">🔑 Key hỗ trợ tạm Admin (còn ${leaseMinsLeft} phút • Ẩn bảo mật)</span>` : ''}
+            <span class="badge ${savedKey ? 'green' : 'amber'}">${savedKey ? '✅ Đã có Gemini Key' : (leaseInfo.active ? 'Đang dùng Key tạm Admin' : 'Chưa có Key (vẫn dùng được Tách nhanh tại chỗ)')}</span>
+          </div>
         </div>
         <div class="feedback-box info" style="margin-top:4px;margin-bottom:10px">
           <strong>📌 Cách lấy Gemini API Key miễn phí trong 15 giây:</strong>
@@ -32137,10 +32431,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <input type="text" id="hk1-ai-model-custom" value="${escapeHtml(savedModel)}" placeholder="VD: gemini-3.5-flash-lite" />
           </label>
         </div>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" id="btn-hk1-save-key" class="small-btn primary-outline">💾 Lưu API Key & Model</button>
           <button type="button" id="btn-hk1-clear-key" class="small-btn">🗑️ Xóa Key</button>
+          ${!leaseInfo.active ? `<button type="button" id="btn-hk1-req-tempkey" class="small-btn accent-outline">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>` : ''}
+          <button type="button" id="btn-hk1-check-tempkey" class="small-btn">🔄 Kiểm tra Key tạm đã duyệt</button>
         </div>
+        ${st.tempKeyMsg ? `<div class="feedback-box ${st.tempKeyKind || 'info'}" style="margin-top:8px">${escapeHtml(st.tempKeyMsg)}</div>` : ''}
       </div>
 
       <div class="section-box">
@@ -32170,6 +32467,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <button type="button" id="btn-hk1-parse-ai" class="ctrl-btn export-primary" ${st.busy ? 'disabled' : ''}>✨ Phân tích & Giải bằng Gemini AI (${escapeHtml(gm.short)})</button>
         </div>
         ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
+        ${st.offerTempKeyLease && !leaseInfo.active ? `
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" id="btn-hk1-req-tempkey-inline" class="small-btn accent-outline">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>
+            <button type="button" id="btn-hk1-check-tempkey-inline" class="small-btn">🔄 Kiểm tra duyệt cấp Key tạm</button>
+          </div>
+        ` : ''}
       </div>
 
       ${st.draftQuestions.length ? `
@@ -32256,6 +32559,51 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       renderStudioTab();
     };
 
+    const handleRequestTempKey = async () => {
+      if (!CLOUD || !CLOUD.requestTempSupportKey) return;
+      st.tempKeyMsg = '⏳ Đang gửi đề nghị cấp Key hỗ trợ tạm (20 phút) tới Admin...';
+      st.tempKeyKind = 'info';
+      renderStudioTab();
+      const res = await CLOUD.requestTempSupportKey('Hết hạn mức miễn phí hoặc nghẽn Gemini API trong ngày');
+      if (res.ok && res.status === 'approved') {
+        st.tempKeyMsg = '✅ Đã kích hoạt Key hỗ trợ tạm từ Admin (hiệu lực 20 phút — ẩn bảo mật). Thầy/cô bấm "✨ Phân tích & Giải bằng Gemini AI" ngay!';
+        st.tempKeyKind = 'success';
+        st.offerTempKeyLease = false;
+      } else if (res.ok) {
+        st.tempKeyMsg = `⏳ ${res.message || 'Đã gửi yêu cầu tới Admin. Sau khi Admin duyệt, bấm "🔄 Kiểm tra Key tạm đã duyệt".'}`;
+        st.tempKeyKind = 'info';
+      } else {
+        st.tempKeyMsg = `❌ ${res.error || 'Không gửi được yêu cầu.'}`;
+        st.tempKeyKind = 'error';
+      }
+      renderStudioTab();
+    };
+
+    const handleCheckTempKey = async () => {
+      if (!CLOUD || !CLOUD.fetchMyTodayKeyLease) return;
+      const res = await CLOUD.fetchMyTodayKeyLease();
+      if (res.ok && res.status === 'approved') {
+        st.tempKeyMsg = '✅ Admin đã duyệt! Đang dùng Key hỗ trợ tạm (20 phút — ẩn bảo mật). Thầy/cô bấm "✨ Phân tích & Giải bằng Gemini AI" để tiếp tục!';
+        st.tempKeyKind = 'success';
+        st.offerTempKeyLease = false;
+      } else if (res.ok && res.status === 'pending') {
+        st.tempKeyMsg = '⏳ Yêu cầu của thầy/cô vẫn đang chờ Admin duyệt.';
+        st.tempKeyKind = 'info';
+      } else if (res.ok && res.status === 'expired') {
+        st.tempKeyMsg = '⏰ Lượt Key hỗ trợ tạm 20 phút hôm nay đã hết hạn.';
+        st.tempKeyKind = 'error';
+      } else {
+        st.tempKeyMsg = 'ℹ️ Hôm nay thầy/cô chưa có lượt Key tạm nào được cấp.';
+        st.tempKeyKind = 'info';
+      }
+      renderStudioTab();
+    };
+
+    if ($('btn-hk1-req-tempkey')) $('btn-hk1-req-tempkey').onclick = handleRequestTempKey;
+    if ($('btn-hk1-req-tempkey-inline')) $('btn-hk1-req-tempkey-inline').onclick = handleRequestTempKey;
+    if ($('btn-hk1-check-tempkey')) $('btn-hk1-check-tempkey').onclick = handleCheckTempKey;
+    if ($('btn-hk1-check-tempkey-inline')) $('btn-hk1-check-tempkey-inline').onclick = handleCheckTempKey;
+
     const pasteEl = $('hk1-paste-rich');
     pasteEl.addEventListener('paste', e => {
       const html = e.clipboardData && e.clipboardData.getData('text/html');
@@ -32313,6 +32661,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         } else {
           st.rawText = new TextDecoder('utf-8').decode(buf);
           setStudioStatus(`✅ Đã đọc file văn bản "${file.name}".`, 'success');
+        }
+        const detectedGrade = PARSER.detectGradeFromTextOrFilename ? PARSER.detectGradeFromTextOrFilename(st.rawText, file.name) : 0;
+        if (detectedGrade && detectedGrade !== state.activeGrade) {
+          switchGrade(detectedGrade, { keepExamState: true });
+          setStudioStatus(`✅ Đã đọc "${file.name}" và tự động chuyển sang Khối ${detectedGrade} theo nội dung đề cương!`, 'success');
         }
       } catch (err) {
         setStudioStatus(`❌ Lỗi đọc file: ${err.message}`, 'error');
@@ -32372,8 +32725,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         st.draftQuestions = res.questions || [];
         const dupInfo = runStudioDuplicateCheck();
         const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
+        st.offerTempKeyLease = false;
         setStudioStatus(`✅ Gemini AI đã nhận diện và giải hoàn chỉnh ${st.draftQuestions.length} câu hỏi (Sinh ${state.activeGrade})!${dupNote}`, 'success');
       } catch (err) {
+        st.offerTempKeyLease = Boolean(err && err.isQuotaOrOverload);
         setStudioStatus(`❌ ${err.message}`, 'error');
       } finally {
         st.busy = false;
@@ -36395,6 +36750,87 @@ window.APP_SHELL = (function () {
           window.APP_TEACHER_BANK.openCuratorWorkbenchModal({ defaultTopicId: 'all', defaultGrade: 0 });
         }
       };
+    }
+
+    if ($('adm-support-keys-input') && CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin()) {
+      CLOUD.fetchAdminSupportKeyPool().then(res => {
+        if (res.ok && res.keys && res.keys.length && $('adm-support-keys-input')) {
+          $('adm-support-keys-input').value = res.keys.join('\n');
+        }
+      });
+    }
+
+    if ($('btn-adm-save-keypool')) {
+      $('btn-adm-save-keypool').onclick = async () => {
+        const fb = $('adm-keypool-fb');
+        if (!CLOUD || !CLOUD.isReady()) return;
+        const lines = ($('adm-support-keys-input') ? $('adm-support-keys-input').value : '').split(/\r?\n/);
+        const res = await CLOUD.saveAdminSupportKeyPool(lines);
+        if (fb) {
+          fb.classList.remove('hidden');
+          fb.className = `feedback-box ${res.ok ? 'success' : 'error'}`;
+          fb.textContent = res.ok ? `✅ Đã lưu bảo mật ${res.count} Gemini API Key dự phòng vào kho Admin (chỉ Admin đọc được).` : `❌ ${res.error}`;
+        }
+      };
+    }
+
+    const loadKeyLeasesUi = async () => {
+      const wrap = $('adm-keyleases-wrap');
+      if (!wrap || !CLOUD || !CLOUD.isReady()) return;
+      wrap.innerHTML = '<p class="helper-text">⏳ Đang tải danh sách yêu cầu xin Key tạm 20 phút...</p>';
+      const res = await CLOUD.fetchPendingKeyLeases(40);
+      if (!res.ok) {
+        wrap.innerHTML = `<div class="feedback-box error">❌ ${escapeHtml(res.error || 'Không tải được yêu cầu.')}</div>`;
+        return;
+      }
+      const items = res.items || [];
+      if (!items.length) {
+        wrap.innerHTML = '<div class="feedback-box info">Chưa có giáo viên nào gửi yêu cầu xin Key hỗ trợ tạm.</div>';
+        return;
+      }
+      const now = Date.now();
+      wrap.innerHTML = items.map(it => {
+        const activeMin = it.status === 'approved' && it.expiresAtMs > now ? Math.max(1, Math.ceil((it.expiresAtMs - now) / 60000)) : 0;
+        const statusBadge = it.status === 'pending'
+          ? '<span class="badge amber">⏳ Chờ cấp (20 phút)</span>'
+          : (activeMin > 0
+            ? `<span class="badge green">✅ Đang dùng (còn ${activeMin} phút • Slot #${it.keySlot || 1})</span>`
+            : (it.status === 'rejected' ? '<span class="badge red">✕ Đã từ chối</span>' : '<span class="badge">⏰ Đã hết hạn 20p</span>'));
+        return `
+          <div style="padding:8px 10px;margin-bottom:6px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="font-size:0.84rem">
+              <strong>${escapeHtml(it.teacherName || 'Giáo viên')}</strong> (${escapeHtml(it.teacherEmail || '')}) • Ngày ${escapeHtml(it.dateKey || '')}
+              <div style="font-size:0.76rem;color:#475569">Lý do: ${escapeHtml(it.reason || '')} • ${statusBadge}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              ${it.status === 'pending' ? `
+                <button type="button" class="small-btn primary-outline" data-lease-grant="${escapeHtml(it.id)}">✅ Cấp Key 20 phút</button>
+                <button type="button" class="small-btn danger-outline" data-lease-reject="${escapeHtml(it.id)}">✕ Từ chối</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-lease-grant]').forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          const r = await CLOUD.adminGrantTempKeyLease(btn.dataset.leaseGrant);
+          if (!r.ok) alert(`❌ ${r.error}`);
+          loadKeyLeasesUi();
+        };
+      });
+      wrap.querySelectorAll('[data-lease-reject]').forEach(btn => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          await CLOUD.adminRejectKeyLease(btn.dataset.leaseReject);
+          loadKeyLeasesUi();
+        };
+      });
+    };
+
+    if ($('btn-adm-load-keyleases')) {
+      $('btn-adm-load-keyleases').onclick = loadKeyLeasesUi;
     }
 
     if ($('btn-adm-load-teachers')) {

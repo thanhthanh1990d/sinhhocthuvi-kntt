@@ -1680,6 +1680,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
     const st = state.studio;
     const savedKey = PARSER.getSavedApiKey();
+    const leaseInfo = PARSER.getTempLeaseInfo ? PARSER.getTempLeaseInfo() : { active: false, remainingMs: 0 };
+    const leaseMinsLeft = leaseInfo.active ? Math.max(1, Math.ceil(leaseInfo.remainingMs / 60000)) : 0;
     const savedModel = PARSER.getSavedModel();
     const presetModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'];
     const isCustomModel = !presetModels.includes(savedModel);
@@ -1690,7 +1692,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       <div class="section-box">
         <div class="section-title-row">
           <h3>🤖 Cấu hình Gemini AI (Lưu riêng trên trình duyệt của thầy/cô)</h3>
-          <span class="badge ${savedKey ? 'green' : 'amber'}">${savedKey ? '✅ Đã có Gemini Key' : 'Chưa có Key (vẫn dùng được Tách nhanh tại chỗ)'}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${leaseInfo.active ? `<span class="badge purple">🔑 Key hỗ trợ tạm Admin (còn ${leaseMinsLeft} phút • Ẩn bảo mật)</span>` : ''}
+            <span class="badge ${savedKey ? 'green' : 'amber'}">${savedKey ? '✅ Đã có Gemini Key' : (leaseInfo.active ? 'Đang dùng Key tạm Admin' : 'Chưa có Key (vẫn dùng được Tách nhanh tại chỗ)')}</span>
+          </div>
         </div>
         <div class="feedback-box info" style="margin-top:4px;margin-bottom:10px">
           <strong>📌 Cách lấy Gemini API Key miễn phí trong 15 giây:</strong>
@@ -1723,10 +1728,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <input type="text" id="hk1-ai-model-custom" value="${escapeHtml(savedModel)}" placeholder="VD: gemini-3.5-flash-lite" />
           </label>
         </div>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" id="btn-hk1-save-key" class="small-btn primary-outline">💾 Lưu API Key & Model</button>
           <button type="button" id="btn-hk1-clear-key" class="small-btn">🗑️ Xóa Key</button>
+          ${!leaseInfo.active ? `<button type="button" id="btn-hk1-req-tempkey" class="small-btn accent-outline">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>` : ''}
+          <button type="button" id="btn-hk1-check-tempkey" class="small-btn">🔄 Kiểm tra Key tạm đã duyệt</button>
         </div>
+        ${st.tempKeyMsg ? `<div class="feedback-box ${st.tempKeyKind || 'info'}" style="margin-top:8px">${escapeHtml(st.tempKeyMsg)}</div>` : ''}
       </div>
 
       <div class="section-box">
@@ -1756,6 +1764,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <button type="button" id="btn-hk1-parse-ai" class="ctrl-btn export-primary" ${st.busy ? 'disabled' : ''}>✨ Phân tích & Giải bằng Gemini AI (${escapeHtml(gm.short)})</button>
         </div>
         ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
+        ${st.offerTempKeyLease && !leaseInfo.active ? `
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" id="btn-hk1-req-tempkey-inline" class="small-btn accent-outline">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>
+            <button type="button" id="btn-hk1-check-tempkey-inline" class="small-btn">🔄 Kiểm tra duyệt cấp Key tạm</button>
+          </div>
+        ` : ''}
       </div>
 
       ${st.draftQuestions.length ? `
@@ -1842,6 +1856,51 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       renderStudioTab();
     };
 
+    const handleRequestTempKey = async () => {
+      if (!CLOUD || !CLOUD.requestTempSupportKey) return;
+      st.tempKeyMsg = '⏳ Đang gửi đề nghị cấp Key hỗ trợ tạm (20 phút) tới Admin...';
+      st.tempKeyKind = 'info';
+      renderStudioTab();
+      const res = await CLOUD.requestTempSupportKey('Hết hạn mức miễn phí hoặc nghẽn Gemini API trong ngày');
+      if (res.ok && res.status === 'approved') {
+        st.tempKeyMsg = '✅ Đã kích hoạt Key hỗ trợ tạm từ Admin (hiệu lực 20 phút — ẩn bảo mật). Thầy/cô bấm "✨ Phân tích & Giải bằng Gemini AI" ngay!';
+        st.tempKeyKind = 'success';
+        st.offerTempKeyLease = false;
+      } else if (res.ok) {
+        st.tempKeyMsg = `⏳ ${res.message || 'Đã gửi yêu cầu tới Admin. Sau khi Admin duyệt, bấm "🔄 Kiểm tra Key tạm đã duyệt".'}`;
+        st.tempKeyKind = 'info';
+      } else {
+        st.tempKeyMsg = `❌ ${res.error || 'Không gửi được yêu cầu.'}`;
+        st.tempKeyKind = 'error';
+      }
+      renderStudioTab();
+    };
+
+    const handleCheckTempKey = async () => {
+      if (!CLOUD || !CLOUD.fetchMyTodayKeyLease) return;
+      const res = await CLOUD.fetchMyTodayKeyLease();
+      if (res.ok && res.status === 'approved') {
+        st.tempKeyMsg = '✅ Admin đã duyệt! Đang dùng Key hỗ trợ tạm (20 phút — ẩn bảo mật). Thầy/cô bấm "✨ Phân tích & Giải bằng Gemini AI" để tiếp tục!';
+        st.tempKeyKind = 'success';
+        st.offerTempKeyLease = false;
+      } else if (res.ok && res.status === 'pending') {
+        st.tempKeyMsg = '⏳ Yêu cầu của thầy/cô vẫn đang chờ Admin duyệt.';
+        st.tempKeyKind = 'info';
+      } else if (res.ok && res.status === 'expired') {
+        st.tempKeyMsg = '⏰ Lượt Key hỗ trợ tạm 20 phút hôm nay đã hết hạn.';
+        st.tempKeyKind = 'error';
+      } else {
+        st.tempKeyMsg = 'ℹ️ Hôm nay thầy/cô chưa có lượt Key tạm nào được cấp.';
+        st.tempKeyKind = 'info';
+      }
+      renderStudioTab();
+    };
+
+    if ($('btn-hk1-req-tempkey')) $('btn-hk1-req-tempkey').onclick = handleRequestTempKey;
+    if ($('btn-hk1-req-tempkey-inline')) $('btn-hk1-req-tempkey-inline').onclick = handleRequestTempKey;
+    if ($('btn-hk1-check-tempkey')) $('btn-hk1-check-tempkey').onclick = handleCheckTempKey;
+    if ($('btn-hk1-check-tempkey-inline')) $('btn-hk1-check-tempkey-inline').onclick = handleCheckTempKey;
+
     const pasteEl = $('hk1-paste-rich');
     pasteEl.addEventListener('paste', e => {
       const html = e.clipboardData && e.clipboardData.getData('text/html');
@@ -1899,6 +1958,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         } else {
           st.rawText = new TextDecoder('utf-8').decode(buf);
           setStudioStatus(`✅ Đã đọc file văn bản "${file.name}".`, 'success');
+        }
+        const detectedGrade = PARSER.detectGradeFromTextOrFilename ? PARSER.detectGradeFromTextOrFilename(st.rawText, file.name) : 0;
+        if (detectedGrade && detectedGrade !== state.activeGrade) {
+          switchGrade(detectedGrade, { keepExamState: true });
+          setStudioStatus(`✅ Đã đọc "${file.name}" và tự động chuyển sang Khối ${detectedGrade} theo nội dung đề cương!`, 'success');
         }
       } catch (err) {
         setStudioStatus(`❌ Lỗi đọc file: ${err.message}`, 'error');
@@ -1958,8 +2022,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         st.draftQuestions = res.questions || [];
         const dupInfo = runStudioDuplicateCheck();
         const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
+        st.offerTempKeyLease = false;
         setStudioStatus(`✅ Gemini AI đã nhận diện và giải hoàn chỉnh ${st.draftQuestions.length} câu hỏi (Sinh ${state.activeGrade})!${dupNote}`, 'success');
       } catch (err) {
+        st.offerTempKeyLease = Boolean(err && err.isQuotaOrOverload);
         setStudioStatus(`❌ ${err.message}`, 'error');
       } finally {
         st.busy = false;

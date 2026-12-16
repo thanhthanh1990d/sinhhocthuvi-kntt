@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261216-6e7d4d71` |
+| **Phiên bản mới nhất đã đóng gói** | `20261216-b4e98729` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -22,7 +22,7 @@
 ### A. Lõi Nền Tảng (`js/core/`)
 - `version-guard.js` + `<script id="app-version-boot">` trong `index.html` + `netlify.toml`: Tự kiểm tra `version.json?t=...` (`no-store`), ép tải lại khi link cũ dính cache và tự xóa cờ `_cb` giữ nguyên `?gv=...&tpc=...&set=...&duel=...`.
 - `app-shell.js`: Điều phối giao diện chính (`TOPICS`, Header, Tour, Share/QR `openShareModal`, Challenge `finishChallengeRun`, Teacher Portal `openTeacherPortalModal`, Admin 500-Teacher Manager `openAdminModal`).
-- `cloud.js`: Firebase Auth + Firestore (`hub_teachers`, `hub_class_stats`, `hub_visits`, `hub_leaderboard`, `hub_daily_leaderboard`, `hub_duels`, `hub_review_sets`, `hub_vip_catalog`, `hub_settings`, `hub_qstats`, `hub_exchange_logs`).
+- `cloud.js`: Firebase Auth + Firestore (`hub_teachers`, `hub_class_stats`, `hub_visits`, `hub_leaderboard`, `hub_daily_leaderboard`, `hub_duels`, `hub_review_sets`, `hub_vip_catalog`, `hub_settings`, `hub_qstats`, `hub_exchange_logs`, `hub_admin_key_pool`, `hub_key_leases`).
 - `analytics.js`: PIN mặc định (`122026`), GA4, Webhook, Export CSV, `DEFAULT_ADMIN`.
 - `student.js` & `challenge-engine.js` & `qr.js`: Nickname, XP, 12 danh hiệu, Top 10, Thách đấu theo `seed`, QR SVG offline ISO 18004.
 - `practice-session.js`:
@@ -45,7 +45,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261216-6e7d4d71`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261216-b4e98729`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).

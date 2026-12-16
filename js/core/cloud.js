@@ -27,6 +27,8 @@ window.APP_CLOUD = (function () {
     vipCatalog: 'hub_vip_catalog',
     qstats: 'hub_qstats',
     exchangeLogs: 'hub_exchange_logs',
+    adminKeyPool: 'hub_admin_key_pool',
+    keyLeases: 'hub_key_leases',
     leaderboard: 'hub_leaderboard',
     dailyLeaderboard: 'hub_daily_leaderboard',
     duels: 'hub_duels',
@@ -1835,6 +1837,187 @@ window.APP_CLOUD = (function () {
     }
   }
 
+  /* ================= ADMIN SUPPORT API KEY POOL (20-MIN LEASE, 1/DAY) ================= */
+  const TEMP_LEASE_DURATION_MS = 20 * 60 * 1000;
+
+  function obfuscateLeaseKey(rawKey, seedStr) {
+    const k = String(rawKey || '');
+    const s = String(seedStr || 'sinhhocthuvi');
+    let out = '';
+    for (let i = 0; i < k.length; i += 1) {
+      out += String.fromCharCode(k.charCodeAt(i) ^ s.charCodeAt(i % s.length));
+    }
+    return btoa(unescape(encodeURIComponent(out)));
+  }
+
+  function deobfuscateLeaseKey(encoded, seedStr) {
+    try {
+      const bin = decodeURIComponent(escape(atob(String(encoded || ''))));
+      const s = String(seedStr || 'sinhhocthuvi');
+      let out = '';
+      for (let i = 0; i < bin.length; i += 1) {
+        out += String.fromCharCode(bin.charCodeAt(i) ^ s.charCodeAt(i % s.length));
+      }
+      return out;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function saveAdminSupportKeyPool(keysList = []) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới được lưu kho API Key hỗ trợ.' };
+    const cleanKeys = (Array.isArray(keysList) ? keysList : String(keysList || '').split(/\r?\n/))
+      .map(s => String(s || '').trim())
+      .filter(s => s.length >= 20);
+    try {
+      await fbDb.collection(COLLECTIONS.adminKeyPool).doc('pool_v1').set({
+        keys: cleanKeys,
+        count: cleanKeys.length,
+        updatedMs: Date.now(),
+        updatedBy: currentUser ? currentUser.email : SUPER_ADMIN_EMAIL
+      }, { merge: true });
+      return { ok: true, count: cleanKeys.length };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không lưu được kho Key.' };
+    }
+  }
+
+  async function fetchAdminSupportKeyPool() {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, keys: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.adminKeyPool).doc('pool_v1').get();
+      const d = snap.exists ? snap.data() : {};
+      return { ok: true, keys: Array.isArray(d.keys) ? d.keys : [], rrIndex: Number(d.rrIndex) || 0 };
+    } catch (e) {
+      return { ok: false, keys: [], error: e.message };
+    }
+  }
+
+  async function requestTempSupportKey(reason = '') {
+    if (!fbDb || !currentUser || !currentUser.uid) {
+      return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên trước khi đề nghị cấp Key hỗ trợ.' };
+    }
+    const dateKey = todayDateKey();
+    const docId = `${currentUser.uid}__${dateKey}`;
+    const ref = fbDb.collection(COLLECTIONS.keyLeases).doc(docId);
+    const now = Date.now();
+    try {
+      const snap = await ref.get();
+      if (snap.exists) {
+        const d = snap.data();
+        if (d.status === 'approved' && Number(d.expiresAtMs) > now) {
+          const decoded = deobfuscateLeaseKey(d.encryptedKey, docId);
+          if (decoded && window.HK1_PARSER && window.HK1_PARSER.setTemporaryAdminLease) {
+            window.HK1_PARSER.setTemporaryAdminLease({ key: decoded, expiresAtMs: Number(d.expiresAtMs) });
+          }
+          return { ok: true, status: 'approved', expiresAtMs: Number(d.expiresAtMs) };
+        }
+        if (d.status === 'approved' && Number(d.expiresAtMs) <= now) {
+          return { ok: false, error: 'Thầy/cô đã sử dụng hết 1 lượt Key hỗ trợ tạm (20 phút) trong hôm nay. Vui lòng thử lại vào ngày mai hoặc dùng nút "⚡ Tách nhanh tại chỗ".' };
+        }
+        if (d.status === 'pending') {
+          return { ok: true, status: 'pending', message: 'Yêu cầu cấp Key tạm 20 phút đang chờ Admin duyệt.' };
+        }
+      }
+      await ref.set({
+        id: docId,
+        teacherUid: currentUser.uid,
+        teacherEmail: currentUser.email || '',
+        teacherName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+        dateKey,
+        reason: String(reason || 'Hết hạn mức miễn phí trong ngày').slice(0, 200),
+        status: 'pending',
+        requestedAtMs: now,
+        grantedAtMs: 0,
+        expiresAtMs: 0,
+        encryptedKey: ''
+      });
+      return { ok: true, status: 'pending', message: 'Đã gửi đề nghị cấp Key hỗ trợ tạm (20 phút) tới Admin!' };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không gửi được đề nghị cấp Key tạm.' };
+    }
+  }
+
+  async function fetchMyTodayKeyLease() {
+    if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, status: 'none' };
+    const dateKey = todayDateKey();
+    const docId = `${currentUser.uid}__${dateKey}`;
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.keyLeases).doc(docId).get();
+      if (!snap.exists) return { ok: true, status: 'none' };
+      const d = snap.data();
+      const now = Date.now();
+      if (d.status === 'approved' && Number(d.expiresAtMs) > now) {
+        const decoded = deobfuscateLeaseKey(d.encryptedKey, docId);
+        if (decoded && window.HK1_PARSER && window.HK1_PARSER.setTemporaryAdminLease) {
+          window.HK1_PARSER.setTemporaryAdminLease({ key: decoded, expiresAtMs: Number(d.expiresAtMs) });
+        }
+        return { ok: true, status: 'approved', expiresAtMs: Number(d.expiresAtMs) };
+      }
+      if (d.status === 'approved' && Number(d.expiresAtMs) <= now) {
+        if (window.HK1_PARSER && window.HK1_PARSER.clearTemporaryAdminLease) {
+          window.HK1_PARSER.clearTemporaryAdminLease();
+        }
+        return { ok: true, status: 'expired' };
+      }
+      return { ok: true, status: d.status || 'none' };
+    } catch (e) {
+      return { ok: false, status: 'none', error: e.message };
+    }
+  }
+
+  async function fetchPendingKeyLeases(limitCount = 50) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, items: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.keyLeases).orderBy('requestedAtMs', 'desc').limit(limitCount).get();
+      const items = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      return { ok: true, items };
+    } catch (e) {
+      return { ok: false, items: [], error: e.message };
+    }
+  }
+
+  async function adminGrantTempKeyLease(leaseId) {
+    if (!fbDb || !isSuperAdmin() || !leaseId) return { ok: false, error: 'Thiếu quyền Admin hoặc mã yêu cầu.' };
+    try {
+      const poolRes = await fetchAdminSupportKeyPool();
+      if (!poolRes.ok || !poolRes.keys.length) {
+        return { ok: false, error: 'Kho API Key hỗ trợ của Admin đang trống. Hãy dán ít nhất 1 Gemini API Key vào mục Quản trị trước!' };
+      }
+      const pickIdx = (poolRes.rrIndex || 0) % poolRes.keys.length;
+      const pickedKey = poolRes.keys[pickIdx];
+      const now = Date.now();
+      const expiresAtMs = now + TEMP_LEASE_DURATION_MS;
+      await fbDb.collection(COLLECTIONS.keyLeases).doc(leaseId).update({
+        status: 'approved',
+        grantedAtMs: now,
+        expiresAtMs,
+        keySlot: pickIdx + 1,
+        encryptedKey: obfuscateLeaseKey(pickedKey, leaseId)
+      });
+      await fbDb.collection(COLLECTIONS.adminKeyPool).doc('pool_v1').set({
+        rrIndex: pickIdx + 1
+      }, { merge: true });
+      return { ok: true, expiresAtMs };
+    } catch (e) {
+      return { ok: false, error: e.message || 'Không cấp được Key tạm.' };
+    }
+  }
+
+  async function adminRejectKeyLease(leaseId) {
+    if (!fbDb || !isSuperAdmin() || !leaseId) return { ok: false };
+    try {
+      await fbDb.collection(COLLECTIONS.keyLeases).doc(leaseId).update({
+        status: 'rejected',
+        rejectedAtMs: Date.now()
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
   return {
     COLLECTIONS,
     SUPER_ADMIN_EMAIL,
@@ -1903,6 +2086,13 @@ window.APP_CLOUD = (function () {
     recordExchangeLog,
     fetchExchangeLogs,
     updateExchangeLogStatus,
-    deleteExchangeLog
+    deleteExchangeLog,
+    saveAdminSupportKeyPool,
+    fetchAdminSupportKeyPool,
+    requestTempSupportKey,
+    fetchMyTodayKeyLease,
+    fetchPendingKeyLeases,
+    adminGrantTempKeyLease,
+    adminRejectKeyLease
   };
 })();

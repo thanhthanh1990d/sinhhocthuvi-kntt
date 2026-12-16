@@ -508,28 +508,65 @@ window.HK1_PARSER = (function () {
   }
 
   /* ================= GEMINI AI INTEGRATION ================= */
-  async function discoverAvailableFlashModel(apiKey) {
+  let tempLeaseState = { key: '', expiresAtMs: 0 };
+
+  function setTemporaryAdminLease({ key = '', expiresAtMs = 0 } = {}) {
+    tempLeaseState = {
+      key: String(key || '').trim(),
+      expiresAtMs: Number(expiresAtMs) || 0
+    };
+  }
+
+  function clearTemporaryAdminLease() {
+    tempLeaseState = { key: '', expiresAtMs: 0 };
+  }
+
+  function getTempLeaseInfo() {
+    const now = Date.now();
+    if (tempLeaseState.key && tempLeaseState.expiresAtMs > now) {
+      return { active: true, remainingMs: tempLeaseState.expiresAtMs - now, expiresAtMs: tempLeaseState.expiresAtMs };
+    }
+    if (tempLeaseState.key) clearTemporaryAdminLease();
+    return { active: false, remainingMs: 0, expiresAtMs: 0 };
+  }
+
+  function getEffectiveApiKey(preferredKey = '') {
+    const lease = getTempLeaseInfo();
+    if (lease.active) return tempLeaseState.key;
+    const pref = String(preferredKey || '').trim();
+    return pref || getSavedApiKey();
+  }
+
+  function detectGradeFromTextOrFilename(text = '', filename = '') {
+    const sample = `${String(filename || '')}\n${String(text || '').slice(0, 600)}`.toLowerCase();
+    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*10\b|\bsinh10\b/i.test(sample)) return 10;
+    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*11\b|\bsinh11\b/i.test(sample)) return 11;
+    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*12\b|\bsinh12\b/i.test(sample)) return 12;
+    return 0;
+  }
+
+  async function discoverAvailableFlashModels(apiKey) {
     try {
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-      if (!resp.ok) return null;
+      if (!resp.ok) return [];
       const data = await resp.json();
       const models = (data && Array.isArray(data.models) ? data.models : [])
         .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => String(m.name || '').replace(/^models\//, ''));
-      const priority = [
-        m => /gemini-3\.5-flash-lite/i.test(m),
-        m => /gemini-3\.5-flash/i.test(m),
-        m => /gemini-3.*flash/i.test(m),
-        m => /flash-lite/i.test(m),
-        m => /flash/i.test(m)
-      ];
-      for (const pred of priority) {
-        const found = models.find(pred);
-        if (found) return found;
-      }
-      return models[0] || null;
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(m => /gemini/i.test(m) && !/embedding|imagen|veo|tts/i.test(m));
+      const scoreModel = (m) => {
+        if (/gemini-3\.5-flash-lite/i.test(m)) return 1;
+        if (/gemini-3\.5-flash/i.test(m)) return 2;
+        if (/gemini-3.*flash/i.test(m)) return 3;
+        if (/gemini-2\.5-flash-lite/i.test(m)) return 4;
+        if (/gemini-2\.5-flash/i.test(m)) return 5;
+        if (/flash-lite/i.test(m)) return 6;
+        if (/flash/i.test(m)) return 7;
+        return 10;
+      };
+      return models.sort((a, b) => scoreModel(a) - scoreModel(b));
     } catch (e) {
-      return null;
+      return [];
     }
   }
 
@@ -551,28 +588,60 @@ window.HK1_PARSER = (function () {
   }
 
   async function callGeminiJson({ apiKey, model, parts }) {
-    const cleanKey = String(apiKey || '').trim();
-    if (!cleanKey) throw new Error('Vui lòng nhập Gemini API Key của thầy/cô để sử dụng trợ lý AI.');
+    const cleanKey = getEffectiveApiKey(apiKey);
+    if (!cleanKey) {
+      const e = new Error('Vui lòng nhập Gemini API Key của thầy/cô (hoặc đề nghị Admin cấp Key hỗ trợ tạm 20 phút) để sử dụng trợ lý AI.');
+      e.isQuotaOrOverload = true;
+      throw e;
+    }
     let useModel = String(model || getSavedModel() || DEFAULT_MODEL).trim();
     if (DEPRECATED_MODELS.has(useModel)) useModel = DEFAULT_MODEL;
 
+    const isTransientOverload = (st, msg) => st === 503 || st === 429 || /high demand|overloaded|try again later|quota|RESOURCE_EXHAUSTED|rate limit/i.test(msg || '');
+    const isModelUnavailable = (st, msg) => st === 404 || /no longer available|not found|not supported|deprecated/i.test(msg || '');
+    const isQuotaExceeded = (st, msg) => st === 429 || /quota|RESOURCE_EXHAUSTED|exceeded/i.test(msg || '');
+
     let res = await requestGeminiModel(cleanKey, useModel, parts);
-    if (!res.ok) {
-      const errMsg = (res.data && res.data.error && res.data.error.message) || '';
-      const isModelIssue = res.status === 404 || /no longer available|not found|not supported|deprecated/i.test(errMsg);
-      if (isModelIssue) {
-        const discovered = await discoverAvailableFlashModel(cleanKey);
-        const fallbackModel = (discovered && discovered !== useModel) ? discovered : (useModel !== DEFAULT_MODEL ? DEFAULT_MODEL : null);
-        if (fallbackModel) {
-          saveModel(fallbackModel);
-          res = await requestGeminiModel(cleanKey, fallbackModel, parts);
+    let errMsg = (res.data && res.data.error && res.data.error.message) || '';
+
+    // 1. Nếu quá tải tạm thời (503/429/high demand) -> Chờ 1.5s và thử lại 1 lần
+    if (!res.ok && isTransientOverload(res.status, errMsg)) {
+      await new Promise(r => setTimeout(r, 1500));
+      res = await requestGeminiModel(cleanKey, useModel, parts);
+      errMsg = (res.data && res.data.error && res.data.error.message) || '';
+    }
+
+    // 2. Nếu vẫn lỗi model hoặc quá tải -> Thử tự động các model dự phòng khả dụng trên Key này
+    if (!res.ok && (isModelUnavailable(res.status, errMsg) || isTransientOverload(res.status, errMsg))) {
+      const discoveredList = await discoverAvailableFlashModels(cleanKey);
+      const fallbacks = [...new Set([
+        ...discoveredList,
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-3-flash-preview'
+      ])].filter(m => m && m !== useModel && !DEPRECATED_MODELS.has(m));
+
+      for (const fbModel of fallbacks.slice(0, 3)) {
+        const tryRes = await requestGeminiModel(cleanKey, fbModel, parts);
+        if (tryRes.ok) {
+          res = tryRes;
+          if (isModelUnavailable(res.status, errMsg)) saveModel(fbModel);
+          break;
         }
+        res = tryRes;
+        errMsg = (res.data && res.data.error && res.data.error.message) || '';
       }
     }
 
     if (!res.ok) {
-      const msg = (res.data && res.data.error && res.data.error.message) || `Lỗi Gemini API (${res.status})`;
-      throw new Error(msg);
+      const msg = errMsg || `Lỗi Gemini API (${res.status})`;
+      const quotaOrOverload = isTransientOverload(res.status, msg) || isQuotaExceeded(res.status, msg);
+      const friendly = quotaOrOverload
+        ? `Máy chủ Gemini AI đang quá tải hoặc API Key của thầy/cô đã hết hạn mức miễn phí trong ngày (${msg}). Thầy/cô có thể bấm "⚡ Tách nhanh tại chỗ (Không cần Key)" hoặc bấm nút "🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút)" bên dưới.`
+        : msg;
+      const err = new Error(friendly);
+      err.isQuotaOrOverload = quotaOrOverload;
+      throw err;
     }
 
     const data = res.data;
@@ -762,6 +831,11 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
     saveApiKey,
     getSavedModel,
     saveModel,
+    setTemporaryAdminLease,
+    clearTemporaryAdminLease,
+    getTempLeaseInfo,
+    getEffectiveApiKey,
+    detectGradeFromTextOrFilename,
     arrayBufferToBase64,
     extractDocxXml,
     parseDocxXmlToMarkedText,
