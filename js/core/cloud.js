@@ -1590,13 +1590,16 @@ window.APP_CLOUD = (function () {
     });
   }
 
-  async function fetchAllTeacherReviewSets() {
+  async function fetchAllTeacherReviewSets(includeCurated = false) {
     if (!fbDb) return { ok: false, items: [], error: 'Chưa kết nối Firebase.' };
     if (!isSuperAdmin()) return { ok: false, items: [], error: `Chỉ tài khoản quản trị (${SUPER_ADMIN_EMAIL}) mới có quyền truy xuất nguồn từ mọi giáo viên.` };
     try {
       const snap = await fbDb.collection(COLLECTIONS.reviewSets).limit(500).get();
       const items = [];
-      snap.forEach(doc => items.push(doc.data()));
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (includeCurated || !d.isCuratedPool) items.push(d);
+      });
       items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
       return { ok: true, items };
     } catch (e) {
@@ -1717,6 +1720,55 @@ window.APP_CLOUD = (function () {
       isPublicShare: cleanTier !== 'vip',
       createdMs: (targetDoc && targetDoc.createdMs) || Date.now()
     });
+  }
+
+  async function syncCuratedPoolChanges({ sourcePoolSet, basicQuestions = [], vipQuestions = [] } = {}) {
+    if (!fbDb || !isSuperAdmin() || !sourcePoolSet || !sourcePoolSet.id) {
+      return { ok: false, error: 'Thiếu thông tin kho cần cập nhật.' };
+    }
+    const curTier = sourcePoolSet.poolTier === 'vip' ? 'vip' : 'basic';
+    const topicId = sourcePoolSet.topicId || 'review-hk1';
+    const grade = Number(sourcePoolSet.grade) || 12;
+    const stayQuestions = curTier === 'vip' ? vipQuestions : basicQuestions;
+    const movedQuestions = curTier === 'vip' ? basicQuestions : vipQuestions;
+    const targetOtherTier = curTier === 'vip' ? 'basic' : 'vip';
+
+    // 1. Thay thế danh sách câu hỏi trên chính kho đang sửa (loại câu đã bỏ hoặc đã chuyển sang kho kia)
+    const rStay = await saveReviewSet({
+      ...sourcePoolSet,
+      questions: stayQuestions,
+      isCuratedPool: true,
+      poolTier: curTier,
+      isPublicShare: curTier !== 'vip'
+    });
+    if (!rStay.ok) return rStay;
+
+    // 2. Nếu có câu chuyển sang kho đối diện, gộp vào kho chuẩn của tier đó
+    if (movedQuestions.length) {
+      const rMove = await publishToCanonicalPool({
+        poolTier: targetOtherTier,
+        topicId,
+        grade,
+        newQuestions: movedQuestions
+      });
+      if (!rMove.ok) return rMove;
+    }
+
+    return { ok: true, stayed: stayQuestions.length, moved: movedQuestions.length };
+  }
+
+  async function markTeacherSetCurated(setId, curatedNote = '') {
+    if (!fbDb || !isSuperAdmin() || !setId) return { ok: false };
+    try {
+      await fbDb.collection(COLLECTIONS.reviewSets).doc(String(setId)).update({
+        curatedDone: true,
+        curatedAtMs: Date.now(),
+        curatedNote: String(curatedNote || '').slice(0, 160)
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false };
+    }
   }
 
   async function recordExchangeLog({ contributedQuestion, receivedQuestion, topicId, grade, sourceType, audit, status = 'approved', expiresAtMs = 0 } = {}) {
@@ -1846,6 +1898,8 @@ window.APP_CLOUD = (function () {
     syncTopicQuestionStats,
     fetchTopicQuestionStats,
     publishToCanonicalPool,
+    syncCuratedPoolChanges,
+    markTeacherSetCurated,
     recordExchangeLog,
     fetchExchangeLogs,
     updateExchangeLogStatus,

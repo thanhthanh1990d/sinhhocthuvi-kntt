@@ -2306,9 +2306,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <p class="helper-text" style="margin-top:0">
             Hệ thống Hybrid tự động lọc trùng lặp, phân loại mức độ (Biết / Hiểu / VD / VDC) và đề xuất chia <strong>Kho Cơ bản (60% Biết-Hiểu + 40% VD)</strong> và <strong>Kho tài nguyên cấp cao</strong> để Admin xem nội dung từng câu và duyệt trước khi xuất bản.
           </p>
-          ${state.library.adminAllSets.length ? `
+          ${state.library.adminAllSets.filter(s => !s.isCuratedPool).length ? `
             <div class="hk1-set-grid" style="margin-bottom:12px">
-              ${state.library.adminAllSets.map(s => renderSetCardHtml(s, 'admin_all')).join('')}
+              ${state.library.adminAllSets.filter(s => !s.isCuratedPool).map(s => renderSetCardHtml(s, 'admin_all')).join('')}
             </div>
           ` : ''}
 
@@ -2597,6 +2597,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="badge purple">Khối ${g}</span>
             <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho tài nguyên cấp cao' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
+            ${(kind === 'admin_all' && s.curatedDone) ? '<span class="badge green">✅ Đã duyệt</span>' : ''}
           </div>
         </div>
         <div style="font-size:0.8rem;color:#475569;margin-bottom:8px">
@@ -2606,7 +2607,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
           <button type="button" class="small-btn" data-set-exam="${escapeHtml(s.id)}">⏱️ Thi thử</button>
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
-          ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">🔍 Xem &amp; Duyệt từng câu</button>` : ''}
+          ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
         </div>
