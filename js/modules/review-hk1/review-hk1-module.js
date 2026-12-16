@@ -2299,6 +2299,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <h3>👑 Quản trị &amp; Phân bổ Nguồn Chung 2 Cấp (${escapeHtml(curUser.email)})</h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" id="btn-hk1-open-curator" class="ctrl-btn export-primary">🤖 Duyệt từng câu &amp; Phân bổ Cơ bản / Tài nguyên cấp cao</button>
+              <button type="button" id="btn-hk1-consolidate-pools" class="small-btn primary-outline">🧹 Gộp các kho trùng thành 1 kho chuẩn</button>
               <button type="button" id="btn-hk1-admin-load-all" class="small-btn accent-outline">🔐 Xem thô 500 GV (${state.library.adminAllSets.length})</button>
             </div>
           </div>
@@ -2366,6 +2367,59 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     }
 
+    if ($('btn-hk1-consolidate-pools')) {
+      $('btn-hk1-consolidate-pools').onclick = () => {
+        const runConsolidate = async () => {
+          if (!CLOUD || !CLOUD.isReady() || !CLOUD.publishToCanonicalPool) return;
+          const btn = $('btn-hk1-consolidate-pools');
+          btn.disabled = true;
+          btn.textContent = '⏳ Đang gộp kho...';
+          try {
+            const allPools = [...(state.library.cloudPoolSets || []), ...(state.library.cloudVipSets || [])];
+            const groups = new Map();
+            allPools.forEach(s => {
+              const tier = s.poolTier === 'vip' ? 'vip' : 'basic';
+              const t = s.topicId || 'review-hk1';
+              const g = Number(s.grade) || 12;
+              const k = `${tier}__${t}__${g}`;
+              if (!groups.has(k)) groups.set(k, { tier, topicId: t, grade: g, sets: [] });
+              groups.get(k).sets.push(s);
+            });
+            let mergedSetsCount = 0;
+            for (const grp of groups.values()) {
+              if (grp.sets.length <= 1) continue;
+              const allQs = grp.sets.flatMap(x => x.questions || []);
+              const canonicalId = `curated_${grp.tier}_${grp.topicId.replace(/[^a-zA-Z0-9_-]/g, '_')}_g${grp.grade}`;
+              const r = await CLOUD.publishToCanonicalPool({
+                poolTier: grp.tier,
+                topicId: grp.topicId,
+                grade: grp.grade,
+                newQuestions: allQs
+              });
+              if (r.ok) {
+                for (const oldSet of grp.sets) {
+                  if (oldSet.id !== canonicalId && oldSet.id !== (r.id || canonicalId)) {
+                    await CLOUD.deleteReviewSet(oldSet.id);
+                    mergedSetsCount += 1;
+                  }
+                }
+              }
+            }
+            await refreshCloudSets();
+            renderLibraryTab();
+            alert(mergedSetsCount ? `✅ Đã gộp xong ${mergedSetsCount} kho trùng lặp thành 1 kho chuẩn duy nhất cho mỗi nhóm!` : '✅ Các kho hiện tại đã gọn, không có kho trùng lặp.');
+          } finally {
+            if ($('btn-hk1-consolidate-pools')) {
+              $('btn-hk1-consolidate-pools').disabled = false;
+              $('btn-hk1-consolidate-pools').textContent = '🧹 Gộp các kho trùng thành 1 kho chuẩn';
+            }
+          }
+        };
+        if (shellCtx && shellCtx.ensureAdminGate) shellCtx.ensureAdminGate(runConsolidate);
+        else runConsolidate();
+      };
+    }
+
     if ($('hk1-curated-tier')) {
       $('hk1-curated-tier').onchange = e => { state.library.curatedTier = e.target.value; };
     }
@@ -2398,14 +2452,22 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const runPublish = async () => {
           if (!CLOUD || !CLOUD.isReady()) return;
           const tier = state.library.curatedTier === 'vip' ? 'vip' : 'basic';
-          const res = await CLOUD.saveReviewSet({
-            title: state.library.curatedTitle || `Bộ Nguồn Chung Cuối Kỳ I (Khối ${state.activeGrade})`,
-            grade: state.activeGrade,
-            questions: state.library.curatedDraftQuestions,
-            isPublicShare: tier !== 'vip',
-            isCuratedPool: true,
-            poolTier: tier
-          });
+          const res = CLOUD.publishToCanonicalPool
+            ? await CLOUD.publishToCanonicalPool({
+              poolTier: tier,
+              topicId: 'review-hk1',
+              grade: state.activeGrade,
+              title: state.library.curatedTitle || '',
+              newQuestions: state.library.curatedDraftQuestions
+            })
+            : await CLOUD.saveReviewSet({
+              title: state.library.curatedTitle || `Bộ Nguồn Chung Cuối Kỳ I (Khối ${state.activeGrade})`,
+              grade: state.activeGrade,
+              questions: state.library.curatedDraftQuestions,
+              isPublicShare: tier !== 'vip',
+              isCuratedPool: true,
+              poolTier: tier
+            });
           if (res.ok) {
             state.library.curatedDraftQuestions = [];
             await refreshCloudSets();

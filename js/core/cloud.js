@@ -1487,7 +1487,10 @@ window.APP_CLOUD = (function () {
     try {
       const snap = await fbDb.collection(COLLECTIONS.reviewSets).where('ownerUid', '==', currentUser.uid).get();
       const items = [];
-      snap.forEach(doc => items.push(doc.data()));
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (!d.isCuratedPool) items.push(d);
+      });
       items.sort((a, b) => (b.updatedMs || 0) - (a.updatedMs || 0));
       return { ok: true, items };
     } catch (e) {
@@ -1668,9 +1671,58 @@ window.APP_CLOUD = (function () {
     }
   }
 
-  async function recordExchangeLog({ contributedQuestion, receivedQuestion, topicId, grade, sourceType, audit } = {}) {
+  async function publishToCanonicalPool({ poolTier = 'basic', topicId = 'review-hk1', grade = 12, title = '', description = '', newQuestions = [] } = {}) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới được xuất bản vào Kho nguồn chung.' };
+    if (!Array.isArray(newQuestions) || !newQuestions.length) return { ok: true, count: 0, mergedCount: 0 };
+
+    const cleanTier = poolTier === 'vip' ? 'vip' : 'basic';
+    const cleanTopic = String(topicId || 'review-hk1');
+    const cleanGrade = Number(grade) || 12;
+    const canonicalId = `curated_${cleanTier}_${cleanTopic.replace(/[^a-zA-Z0-9_-]/g, '_')}_g${cleanGrade}`;
+
+    const existingPoolRes = cleanTier === 'vip' ? await fetchVipPoolSets(cleanTopic) : await fetchBasicPoolSets(cleanTopic);
+    const matchingExisting = (existingPoolRes.ok ? (existingPoolRes.items || []) : []).filter(s => Number(s.grade || 12) === cleanGrade);
+    const targetDoc = matchingExisting.find(s => s.id === canonicalId) || matchingExisting[0] || null;
+
+    const BANK = window.APP_TEACHER_BANK;
+    const merged = [];
+    const seen = new Set();
+    const pushUnique = (q) => {
+      if (!q || !q.question) return;
+      const key = BANK && BANK.normalizeQuestionStem ? BANK.normalizeQuestionStem(q.question) : String(q.question).trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      merged.push(q);
+    };
+
+    if (targetDoc && Array.isArray(targetDoc.questions)) {
+      targetDoc.questions.forEach(pushUnique);
+    }
+    newQuestions.forEach(pushUnique);
+
+    const targetId = targetDoc ? targetDoc.id : canonicalId;
+    const defaultTitle = cleanTier === 'vip'
+      ? `Kho Tài nguyên cấp cao — ${cleanTopic} (Khối ${cleanGrade})`
+      : `Kho Cơ bản Chọn lọc — ${cleanTopic} (Khối ${cleanGrade})`;
+
+    return saveReviewSet({
+      id: targetId,
+      title: (title && title.trim()) || (targetDoc && targetDoc.title) || defaultTitle,
+      description: description || (targetDoc && targetDoc.description) || (cleanTier === 'vip' ? 'Kho tài nguyên cấp cao tổng hợp' : 'Kho dùng chung Cơ bản tổng hợp'),
+      topicId: cleanTopic,
+      grade: cleanGrade,
+      questions: merged,
+      isCuratedPool: true,
+      poolTier: cleanTier,
+      isPublicShare: cleanTier !== 'vip',
+      createdMs: (targetDoc && targetDoc.createdMs) || Date.now()
+    });
+  }
+
+  async function recordExchangeLog({ contributedQuestion, receivedQuestion, topicId, grade, sourceType, audit, status = 'approved', expiresAtMs = 0 } = {}) {
     if (!fbDb || !currentUser || !currentUser.uid) return { ok: false, error: 'Chưa kết nối Cloud hoặc chưa đăng nhập.' };
     const docId = `ex_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const now = Date.now();
     const payload = sanitizeForFirestore({
       id: docId,
       teacherUid: currentUser.uid,
@@ -1681,11 +1733,12 @@ window.APP_CLOUD = (function () {
       sourceType: String(sourceType || 'curated_synthesized'),
       level: audit && audit.level ? audit.level : 'vd',
       qualityScore: audit && Number.isFinite(audit.qualityScore) ? audit.qualityScore : 75,
-      contributedQuestion,
-      receivedQuestion,
-      status: 'pending_review',
-      createdMs: Date.now(),
-      createdIso: new Date().toISOString()
+      contributedQuestion: contributedQuestion || null,
+      receivedQuestion: receivedQuestion || null,
+      status: String(status || 'approved'),
+      expiresAtMs: Number(expiresAtMs) || 0,
+      createdMs: now,
+      createdIso: new Date(now).toISOString()
     });
     try {
       await fbDb.collection(COLLECTIONS.exchangeLogs).doc(docId).set(payload);
@@ -1695,7 +1748,7 @@ window.APP_CLOUD = (function () {
     }
   }
 
-  async function fetchExchangeLogs(limitCount = 60) {
+  async function fetchExchangeLogs(limitCount = 80) {
     if (!fbDb || !isSuperAdmin()) return { ok: false, items: [] };
     try {
       const snap = await fbDb.collection(COLLECTIONS.exchangeLogs).orderBy('createdMs', 'desc').limit(limitCount).get();
@@ -1704,6 +1757,29 @@ window.APP_CLOUD = (function () {
       return { ok: true, items };
     } catch (e) {
       return { ok: false, items: [], error: e.message };
+    }
+  }
+
+  async function updateExchangeLogStatus(docId, newStatus) {
+    if (!fbDb || !isSuperAdmin() || !docId) return { ok: false };
+    try {
+      await fbDb.collection(COLLECTIONS.exchangeLogs).doc(docId).update({
+        status: String(newStatus || 'reviewed'),
+        reviewedMs: Date.now()
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  async function deleteExchangeLog(docId) {
+    if (!fbDb || !isSuperAdmin() || !docId) return { ok: false };
+    try {
+      await fbDb.collection(COLLECTIONS.exchangeLogs).doc(docId).delete();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
     }
   }
 
@@ -1769,7 +1845,10 @@ window.APP_CLOUD = (function () {
     deleteReviewSet,
     syncTopicQuestionStats,
     fetchTopicQuestionStats,
+    publishToCanonicalPool,
     recordExchangeLog,
-    fetchExchangeLogs
+    fetchExchangeLogs,
+    updateExchangeLogStatus,
+    deleteExchangeLog
   };
 })();

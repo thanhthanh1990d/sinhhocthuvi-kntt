@@ -553,12 +553,12 @@ window.APP_TEACHER_BANK = (function () {
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.innerHTML = `
-      <div class="modal-card" style="max-width:860px">
+      <div class="modal-card" style="max-width:min(1100px, 96vw)">
         <div class="modal-header">
           <h2 id="tbank-modal-title">📥 Nạp câu hỏi vào chuyên đề</h2>
           <button type="button" id="btn-close-tbank-modal" class="small-btn">✕ Đóng</button>
         </div>
-        <div class="modal-body" id="tbank-modal-body" style="max-height:80vh;overflow-y:auto"></div>
+        <div class="modal-body" id="tbank-modal-body" style="max-height:82vh;overflow-y:auto"></div>
       </div>
     `;
     document.body.appendChild(modal);
@@ -1073,6 +1073,7 @@ window.APP_TEACHER_BANK = (function () {
     const body = $('tbank-modal-body');
 
     const wState = {
+      activeTab: 'curator',
       topicId: defaultTopicId || 'all',
       grade: Number(defaultGrade) || 0,
       focusSetId: String(focusSetId || ''),
@@ -1085,13 +1086,26 @@ window.APP_TEACHER_BANK = (function () {
       meta: null,
       basicTitle: 'Kho Cơ bản Chọn lọc — Sinh học KNTT',
       vipTitle: 'Kho Tài nguyên cấp cao (VD & VDC) — Sinh học KNTT',
-      filterTier: 'all'
+      filterTier: 'all',
+      tempLogs: [],
+      tempLoaded: false
     };
 
     const topicOptions = [
       { id: 'all', title: 'Tất cả 7 Chuyên đề (Gom toàn bộ)' },
       ...(TOPICS ? TOPICS.listRoadmap().map(t => ({ id: t.id, title: `Chuyên đề ${t.order}: ${t.title}` })) : [])
     ];
+
+    const loadTempLogs = async () => {
+      if (!CLOUD || !CLOUD.fetchExchangeLogs) return;
+      const res = await CLOUD.fetchExchangeLogs(100);
+      const now = Date.now();
+      wState.tempLogs = (res.ok ? (res.items || []) : []).filter(
+        x => x.status === 'temp_7d_pending' && (!x.expiresAtMs || x.expiresAtMs > now) && x.receivedQuestion
+      );
+      wState.tempLoaded = true;
+      renderWorkbench();
+    };
 
     const runScan = async () => {
       wState.busy = true;
@@ -1123,7 +1137,7 @@ window.APP_TEACHER_BANK = (function () {
         wState.items = res.items;
         wState.meta = res;
         wState.statusMsg = res.items.length
-          ? `✅ Đã tải ${res.totalScanned} câu (${res.duplicateRemoved} câu trùng). Đề xuất: ${res.summary.basicCount} câu Kho Cơ bản (${res.summary.basicHighPct}% VD) • ${res.summary.vipCount} câu Kho tài nguyên cấp cao. Thầy/cô xem nội dung từng câu và chọn duyệt bên dưới!`
+          ? `✅ Đã tải ${res.totalScanned} câu (${res.duplicateRemoved} câu trùng). Đề xuất: ${res.summary.basicCount} câu Kho Cơ bản (${res.summary.basicHighPct}% VD) • ${res.summary.vipCount} câu Kho tài nguyên cấp cao. Khi xuất bản, hệ thống sẽ gộp chung vào 1 kho chuẩn cho mỗi khối/chuyên đề!`
           : 'ℹ️ Chưa tìm thấy câu hỏi mới nào khớp bộ lọc.';
         wState.statusKind = res.items.length ? 'success' : 'info';
       } catch (err) {
@@ -1136,6 +1150,7 @@ window.APP_TEACHER_BANK = (function () {
     };
 
     const renderWorkbench = () => {
+      const savedScrollTop = body.scrollTop || 0;
       const summary = CURATOR.summarizeProposal(wState.items);
       const hasAiKey = Boolean(PARSER && PARSER.getSavedApiKey());
       const shown = wState.items.filter(it => {
@@ -1146,86 +1161,102 @@ window.APP_TEACHER_BANK = (function () {
       });
 
       body.innerHTML = `
-        <div class="section-box">
-          <div class="admin-form-grid">
-            <label class="export-field">
-              <span>Chọn bộ đề cần xem &amp; duyệt câu hỏi:</span>
-              <select id="cur-source-set-sel" class="compact-select">
-                <option value="" ${!wState.focusSetId ? 'selected' : ''}>Tất cả bộ đề Giáo viên (${wState.allSourceSets.filter(s => !s.isCuratedPool).length} bộ)</option>
-                ${wState.allSourceSets.map(s => `<option value="${escapeHtml(s.id)}" ${wState.focusSetId === s.id ? 'selected' : ''}>${escapeHtml(s.title)} (${(s.questions || []).length} câu • ${escapeHtml(s.ownerName || 'GV')})</option>`).join('')}
-              </select>
-            </label>
-            <label class="export-field">
-              <span>Phạm vi Chuyên đề (khi quét tất cả):</span>
-              <select id="cur-topic-sel" class="compact-select" ${wState.focusSetId ? 'disabled' : ''}>
-                ${topicOptions.map(t => `<option value="${escapeHtml(t.id)}" ${wState.topicId === t.id ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
-              </select>
-            </label>
-            <label class="export-field">
-              <span>Khối lớp (khi quét tất cả):</span>
-              <select id="cur-grade-sel" class="compact-select" ${wState.focusSetId ? 'disabled' : ''}>
-                <option value="0" ${wState.grade === 0 ? 'selected' : ''}>Tất cả các khối (10 • 11 • 12)</option>
-                <option value="12" ${wState.grade === 12 ? 'selected' : ''}>Khối 12</option>
-                <option value="11" ${wState.grade === 11 ? 'selected' : ''}>Khối 11</option>
-                <option value="10" ${wState.grade === 10 ? 'selected' : ''}>Khối 10</option>
-              </select>
-            </label>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
-            <label class="toggle-chip">
-              <input type="checkbox" id="cur-use-ai" ${wState.useAi ? 'checked' : ''} ${!hasAiKey ? 'disabled' : ''} />
-              <span>✨ Kết hợp Gemini AI chấm mức độ sâu ${hasAiKey ? '(Đã có Key)' : '(Cần nhập Gemini Key ở Chuyên đề 7 Tab 3)'}</span>
-            </label>
-            <button type="button" id="btn-cur-analyze" class="ctrl-btn export-primary" ${wState.busy ? 'disabled' : ''}>🔍 Tải &amp; Phân tích câu hỏi</button>
-          </div>
-          ${wState.statusMsg ? `<div class="feedback-box ${wState.statusKind}" style="margin-top:8px">${escapeHtml(wState.statusMsg)}</div>` : ''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button type="button" class="small-btn ${wState.activeTab === 'curator' ? 'primary-outline' : ''}" id="btn-cur-tab-main">📋 Duyệt từng câu nguồn (500 GV)</button>
+          <button type="button" class="small-btn ${wState.activeTab === 'temp7d' ? 'primary-outline' : ''}" id="btn-cur-tab-temp7d">🕒 Câu hỏi đề xuất tạm (7 ngày)${wState.tempLoaded ? ` (${wState.tempLogs.length})` : ''}</button>
         </div>
 
-        ${wState.items.length ? `
+        ${wState.activeTab === 'temp7d' ? `
+          <div class="section-box" style="border-color:#c084fc;background:#faf5ff">
+            <div class="section-title-row">
+              <strong>🕒 Kho đề xuất tạm 7 ngày (Từ các lượt Đổi 1:1 chưa được GV duyệt)</strong>
+              <button type="button" id="btn-cur-refresh-temp" class="small-btn primary-outline">🔄 Làm mới</button>
+            </div>
+            <p class="helper-text" style="margin:4px 0 0">Các câu hỏi do hệ thống/AI biên soạn khi giáo viên đổi câu nhưng chưa chọn nhận sẽ lưu tạm 7 ngày tại đây để Admin xem xét đưa vào Kho Cơ bản hoặc Kho tài nguyên cấp cao.</p>
+          </div>
+          ${!wState.tempLogs.length ? '<div class="feedback-box info">Hiện không có câu hỏi đề xuất tạm nào đang chờ duyệt.</div>' : `
+            <div class="hk1-draft-list">
+              ${wState.tempLogs.map((lg, idx) => {
+                const daysLeft = lg.expiresAtMs ? Math.max(1, Math.ceil((lg.expiresAtMs - Date.now()) / 86400000)) : 7;
+                return `
+                  <div class="hk1-draft-card" style="padding:10px">
+                    <div class="section-title-row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap">
+                      <div class="title-row">
+                        <span class="pill">#${idx + 1}</span>
+                        <span class="badge blue">${escapeHtml(lg.topicId || 'review-hk1')} • K${Number(lg.grade) || 12}</span>
+                        <span class="pill">⏳ Còn ${daysLeft} ngày</span>
+                        <span class="pill">Từ lượt đổi của: ${escapeHtml(lg.teacherName || 'GV')}</span>
+                      </div>
+                      <div style="display:flex;gap:4px">
+                        <button type="button" class="small-btn primary-outline" data-temp-act="basic" data-temp-id="${escapeHtml(lg.id)}">🌐 Đưa vào Cơ bản</button>
+                        <button type="button" class="small-btn accent-outline" data-temp-act="vip" data-temp-id="${escapeHtml(lg.id)}">👑 Đưa vào Cấp cao</button>
+                        <button type="button" class="small-btn danger-outline" data-temp-act="delete" data-temp-id="${escapeHtml(lg.id)}">✕ Xóa</button>
+                      </div>
+                    </div>
+                    <div style="font-size:0.88rem;font-weight:700">${escapeHtml(lg.receivedQuestion.question)}</div>
+                    ${renderCuratorQuestionPreviewHtml(lg.receivedQuestion)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        ` : `
           <div class="section-box">
-            <div class="kpi-grid" style="margin-bottom:10px">
-              <div class="kpi-card">
-                <div class="kpi-label">🌐 Đề xuất Kho Cơ bản (Cách A)</div>
-                <div class="kpi-val">${summary.basicCount} câu</div>
-                <div class="kpi-sub">Biết/Hiểu: <strong>${summary.basicLowCount}</strong> • Vận dụng: <strong>${summary.basicHighCount}</strong> (${summary.basicHighPct}%)</div>
-              </div>
-              <div class="kpi-card" style="border-color:#c084fc;background:#faf5ff">
-                <div class="kpi-label">👑 Đề xuất Kho tài nguyên cấp cao</div>
-                <div class="kpi-val">${summary.vipCount} câu</div>
-                <div class="kpi-sub">Câu VD khó, VDC &amp; tinh túy (${wState.meta ? `Đã loại ${wState.meta.duplicateRemoved} trùng` : ''})</div>
-              </div>
-            </div>
-
-            <div class="admin-form-grid" style="margin-bottom:10px">
+            <div class="admin-form-grid">
               <label class="export-field">
-                <span>Tên bộ Kho Cơ bản sẽ xuất bản:</span>
-                <input type="text" id="cur-basic-title" value="${escapeHtml(wState.basicTitle)}" />
+                <span>Chọn bộ đề cần xem &amp; duyệt câu hỏi:</span>
+                <select id="cur-source-set-sel" class="compact-select">
+                  <option value="" ${!wState.focusSetId ? 'selected' : ''}>Tất cả bộ đề Giáo viên (${wState.allSourceSets.filter(s => !s.isCuratedPool).length} bộ)</option>
+                  ${wState.allSourceSets.map(s => `<option value="${escapeHtml(s.id)}" ${wState.focusSetId === s.id ? 'selected' : ''}>${escapeHtml(s.title)} (${(s.questions || []).length} câu • ${escapeHtml(s.ownerName || 'GV')})</option>`).join('')}
+                </select>
               </label>
               <label class="export-field">
-                <span>Tên bộ Kho tài nguyên cấp cao sẽ xuất bản:</span>
-                <input type="text" id="cur-vip-title" value="${escapeHtml(wState.vipTitle)}" />
+                <span>Phạm vi Chuyên đề (khi quét tất cả):</span>
+                <select id="cur-topic-sel" class="compact-select" ${wState.focusSetId ? 'disabled' : ''}>
+                  ${topicOptions.map(t => `<option value="${escapeHtml(t.id)}" ${wState.topicId === t.id ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
+                </select>
+              </label>
+              <label class="export-field">
+                <span>Khối lớp (khi quét tất cả):</span>
+                <select id="cur-grade-sel" class="compact-select" ${wState.focusSetId ? 'disabled' : ''}>
+                  <option value="0" ${wState.grade === 0 ? 'selected' : ''}>Tất cả các khối (10 • 11 • 12)</option>
+                  <option value="12" ${wState.grade === 12 ? 'selected' : ''}>Khối 12</option>
+                  <option value="11" ${wState.grade === 11 ? 'selected' : ''}>Khối 11</option>
+                  <option value="10" ${wState.grade === 10 ? 'selected' : ''}>Khối 10</option>
+                </select>
               </label>
             </div>
 
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <button type="button" class="small-btn ${wState.filterTier === 'all' ? 'primary-outline' : ''}" data-cur-flt="all">Tất cả (${wState.items.length})</button>
-                <button type="button" class="small-btn ${wState.filterTier === 'basic' ? 'primary-outline' : ''}" data-cur-flt="basic">🌐 Cơ bản (${summary.basicCount})</button>
-                <button type="button" class="small-btn ${wState.filterTier === 'vip' ? 'primary-outline' : ''}" data-cur-flt="vip">👑 Cấp cao (${summary.vipCount})</button>
-                <button type="button" class="small-btn ${wState.filterTier === 'excluded' ? 'primary-outline' : ''}" data-cur-flt="excluded">Loại (${summary.excludedCount})</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
+              <label class="toggle-chip">
+                <input type="checkbox" id="cur-use-ai" ${wState.useAi ? 'checked' : ''} ${!hasAiKey ? 'disabled' : ''} />
+                <span>✨ Kết hợp Gemini AI chấm mức độ sâu ${hasAiKey ? '(Đã có Key)' : '(Cần nhập Gemini Key ở Chuyên đề 7 Tab 3)'}</span>
+              </label>
+              <button type="button" id="btn-cur-analyze" class="ctrl-btn export-primary" ${wState.busy ? 'disabled' : ''}>🔍 Tải &amp; Phân tích câu hỏi</button>
+            </div>
+            ${wState.statusMsg ? `<div class="feedback-box ${wState.statusKind}" style="margin-top:8px">${escapeHtml(wState.statusMsg)}</div>` : ''}
+          </div>
+
+          ${wState.items.length ? `
+            <div class="section-box" style="position:sticky;top:-1px;z-index:5;background:#ffffff;box-shadow:0 4px 12px rgba(15,23,42,0.06)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="small-btn ${wState.filterTier === 'all' ? 'primary-outline' : ''}" data-cur-flt="all">Tất cả (${wState.items.length})</button>
+                  <button type="button" class="small-btn ${wState.filterTier === 'basic' ? 'primary-outline' : ''}" data-cur-flt="basic">🌐 Cơ bản (${summary.basicCount} • ${summary.basicHighPct}% VD)</button>
+                  <button type="button" class="small-btn ${wState.filterTier === 'vip' ? 'primary-outline' : ''}" data-cur-flt="vip">👑 Cấp cao (${summary.vipCount})</button>
+                  <button type="button" class="small-btn ${wState.filterTier === 'excluded' ? 'primary-outline' : ''}" data-cur-flt="excluded">Loại (${summary.excludedCount})</button>
+                </div>
+                <button type="button" id="btn-cur-publish" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${wState.busy || (!summary.basicCount && !summary.vipCount) ? 'disabled' : ''}>☁️ Gộp &amp; Xuất bản vào Kho chuẩn</button>
               </div>
-              <button type="button" id="btn-cur-publish" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${wState.busy || (!summary.basicCount && !summary.vipCount) ? 'disabled' : ''}>☁️ Duyệt &amp; Xuất bản Kho Cơ bản + Cấp cao</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span style="font-size:0.78rem;color:#475569;font-weight:700">Thao tác nhanh (${shown.length} câu đang lọc):</span>
+                <button type="button" id="btn-cur-bulk-basic" class="small-btn">🌐 Đưa tất cả vào Cơ bản</button>
+                <button type="button" id="btn-cur-bulk-vip" class="small-btn">👑 Đưa tất cả vào Cấp cao</button>
+                <button type="button" id="btn-cur-bulk-excl" class="small-btn danger-outline">✕ Bỏ tất cả</button>
+              </div>
             </div>
 
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding:6px 8px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;align-items:center">
-              <span style="font-size:0.78rem;color:#475569;font-weight:700">Thao tác nhanh (${shown.length} câu đang lọc):</span>
-              <button type="button" id="btn-cur-bulk-basic" class="small-btn">🌐 Đưa tất cả vào Cơ bản</button>
-              <button type="button" id="btn-cur-bulk-vip" class="small-btn">👑 Đưa tất cả vào Cấp cao</button>
-              <button type="button" id="btn-cur-bulk-excl" class="small-btn danger-outline">✕ Bỏ tất cả</button>
-            </div>
-
-            <div class="hk1-draft-list" style="max-height:420px;overflow-y:auto">
+            <div class="hk1-draft-list">
               ${shown.map((it, idx) => {
                 const lv = it.curation.levelMeta;
                 const isVip = it.selected && it.assignedTier === 'vip';
@@ -1261,9 +1292,48 @@ window.APP_TEACHER_BANK = (function () {
                 `;
               }).join('')}
             </div>
-          </div>
-        ` : ''}
+          ` : ''}
+        `}
       `;
+
+      // Giữ nguyên vị trí cuộn, không nhảy về câu #1
+      body.scrollTop = savedScrollTop;
+
+      if ($('btn-cur-tab-main')) {
+        $('btn-cur-tab-main').onclick = () => { wState.activeTab = 'curator'; renderWorkbench(); };
+      }
+      if ($('btn-cur-tab-temp7d')) {
+        $('btn-cur-tab-temp7d').onclick = () => {
+          wState.activeTab = 'temp7d';
+          if (!wState.tempLoaded) loadTempLogs();
+          else renderWorkbench();
+        };
+      }
+      if ($('btn-cur-refresh-temp')) $('btn-cur-refresh-temp').onclick = loadTempLogs;
+
+      body.querySelectorAll('[data-temp-act]').forEach(btn => {
+        btn.onclick = async () => {
+          const id = btn.dataset.tempId;
+          const act = btn.dataset.tempAct;
+          const logItem = wState.tempLogs.find(x => x.id === id);
+          if (!logItem) return;
+          btn.disabled = true;
+          if (act === 'basic' || act === 'vip') {
+            await CLOUD.publishToCanonicalPool({
+              poolTier: act,
+              topicId: logItem.topicId || 'review-hk1',
+              grade: Number(logItem.grade) || 12,
+              newQuestions: [stripTransientFields([logItem.receivedQuestion])[0]]
+            });
+            await CLOUD.updateExchangeLogStatus(id, `approved_${act}`);
+          } else if (act === 'delete') {
+            await CLOUD.deleteExchangeLog(id);
+          }
+          wState.tempLogs = wState.tempLogs.filter(x => x.id !== id);
+          renderWorkbench();
+          if (typeof onPublished === 'function') onPublished();
+        };
+      });
 
       if ($('cur-source-set-sel')) {
         $('cur-source-set-sel').onchange = e => {
@@ -1271,13 +1341,10 @@ window.APP_TEACHER_BANK = (function () {
           runScan();
         };
       }
-      $('cur-topic-sel').onchange = e => { wState.topicId = e.target.value; };
-      $('cur-grade-sel').onchange = e => { wState.grade = Number(e.target.value) || 0; };
+      if ($('cur-topic-sel')) $('cur-topic-sel').onchange = e => { wState.topicId = e.target.value; };
+      if ($('cur-grade-sel')) $('cur-grade-sel').onchange = e => { wState.grade = Number(e.target.value) || 0; };
       if ($('cur-use-ai')) $('cur-use-ai').onchange = e => { wState.useAi = e.target.checked; };
-      if ($('cur-basic-title')) $('cur-basic-title').oninput = e => { wState.basicTitle = e.target.value; };
-      if ($('cur-vip-title')) $('cur-vip-title').oninput = e => { wState.vipTitle = e.target.value; };
-
-      $('btn-cur-analyze').onclick = runScan;
+      if ($('btn-cur-analyze')) $('btn-cur-analyze').onclick = runScan;
 
       body.querySelectorAll('[data-cur-flt]').forEach(btn => {
         btn.onclick = () => {
@@ -1292,7 +1359,7 @@ window.APP_TEACHER_BANK = (function () {
           if (!it || !CURATOR.LEVEL_META[sel.value]) return;
           it.curation.level = sel.value;
           it.curation.levelMeta = CURATOR.LEVEL_META[sel.value];
-          renderWorkbench();
+          // Không cần render lại toàn bộ DOM để tuyệt đối không mất vị trí cuộn
         };
       });
 
@@ -1325,45 +1392,40 @@ window.APP_TEACHER_BANK = (function () {
 
       if ($('btn-cur-publish')) {
         $('btn-cur-publish').onclick = async () => {
-          const basicQs = stripTransientFields(wState.items.filter(i => i.selected && i.assignedTier === 'basic').map(i => i.question));
-          const vipQs = stripTransientFields(wState.items.filter(i => i.selected && i.assignedTier === 'vip').map(i => i.question));
-          const targetTopic = wState.topicId === 'all' ? 'review-hk1' : wState.topicId;
-          const targetGrade = wState.grade || 12;
+          const basicItems = wState.items.filter(i => i.selected && i.assignedTier === 'basic');
+          const vipItems = wState.items.filter(i => i.selected && i.assignedTier === 'vip');
 
           wState.busy = true;
-          wState.statusMsg = '☁️ Đang xuất bản Kho Cơ bản và Kho tài nguyên cấp cao lên Firebase Cloud...';
+          wState.statusMsg = '☁️ Đang gộp & xuất bản vào Kho Cơ bản và Kho tài nguyên cấp cao chuẩn...';
           wState.statusKind = 'info';
           renderWorkbench();
 
           try {
-            if (basicQs.length) {
-              const r1 = await CLOUD.saveReviewSet({
-                title: wState.basicTitle.trim() || `Kho Cơ bản — ${targetTopic}`,
-                description: `Kho dùng chung Cơ bản (~${CURATOR.summarizeProposal(wState.items).basicHighPct}% Vận dụng + Biết/Hiểu)`,
-                topicId: targetTopic,
-                grade: targetGrade,
-                questions: basicQs,
-                isCuratedPool: true,
-                poolTier: 'basic',
-                isPublicShare: true
+            const groupAndPublish = async (items, poolTier) => {
+              const groups = new Map();
+              items.forEach(it => {
+                const t = it.topicId || 'review-hk1';
+                const g = Number(it.grade) || 12;
+                const k = `${t}__${g}`;
+                if (!groups.has(k)) groups.set(k, { topicId: t, grade: g, qs: [] });
+                groups.get(k).qs.push(it.question);
               });
-              if (!r1.ok) throw new Error(r1.error || 'Lỗi xuất bản Kho Cơ bản');
-            }
-            if (vipQs.length) {
-              const r2 = await CLOUD.saveReviewSet({
-                title: wState.vipTitle.trim() || `Kho Tài nguyên cấp cao — ${targetTopic}`,
-                description: `Kho tài nguyên cấp cao (${vipQs.length} câu Vận dụng cao & chọn lọc)`,
-                topicId: targetTopic,
-                grade: targetGrade,
-                questions: vipQs,
-                isCuratedPool: true,
-                poolTier: 'vip',
-                isPublicShare: false
-              });
-              if (!r2.ok) throw new Error(r2.error || 'Lỗi xuất bản Kho tài nguyên cấp cao');
-            }
+              for (const grp of groups.values()) {
+                const r = await CLOUD.publishToCanonicalPool({
+                  poolTier,
+                  topicId: grp.topicId,
+                  grade: grp.grade,
+                  newQuestions: stripTransientFields(grp.qs)
+                });
+                if (!r.ok) throw new Error(r.error || 'Lỗi xuất bản kho chuẩn');
+              }
+            };
+
+            if (basicItems.length) await groupAndPublish(basicItems, 'basic');
+            if (vipItems.length) await groupAndPublish(vipItems, 'vip');
+
             wState.items = [];
-            wState.statusMsg = `✅ Đã xuất bản thành công ${basicQs.length} câu vào 🌐 Kho Cơ bản và ${vipQs.length} câu vào 👑 Kho tài nguyên cấp cao!`;
+            wState.statusMsg = `✅ Đã gộp & xuất bản thành công ${basicItems.length} câu vào 🌐 Kho Cơ bản và ${vipItems.length} câu vào 👑 Kho tài nguyên cấp cao (mỗi chuyên đề/khối gom chung 1 kho duy nhất)!`;
             wState.statusKind = 'success';
             if (typeof onPublished === 'function') onPublished();
           } catch (err) {
@@ -1384,15 +1446,15 @@ window.APP_TEACHER_BANK = (function () {
     }
   }
 
-  /* ================= 1:1 QUESTION EXCHANGE WITH KHO TÀI NGUYÊN CẤP CAO ================= */
+  /* ================= BATCH 1:1 QUESTION EXCHANGE WITH KHO TÀI NGUYÊN CẤP CAO ================= */
   function openQuestionExchangeModal({ defaultTopicId = 'review-hk1', defaultGrade = 12, onExchanged = null } = {}) {
     const CLOUD = window.APP_CLOUD;
     const CURATOR = window.APP_CURATOR;
     const PARSER = window.HK1_PARSER;
-    if (!CURATOR || !CURATOR.evaluateAndExchangeQuestion) return;
+    if (!CURATOR || !CURATOR.evaluateAndPrepareBatchExchange) return;
 
     const modal = ensureBankModal();
-    $('tbank-modal-title').textContent = '🔄 Trao đổi câu hỏi 1:1 với Kho tài nguyên cấp cao';
+    $('tbank-modal-title').textContent = '🔄 Trao đổi câu hỏi 1:1 (Hàng loạt) với Kho tài nguyên cấp cao';
     const body = $('tbank-modal-body');
 
     let localSets = [];
@@ -1402,16 +1464,15 @@ window.APP_TEACHER_BANK = (function () {
     } catch (e) {}
 
     const exState = {
-      loaded: false,
       busy: false,
       mySets: localSets.filter(s => !s.isCuratedPool),
       vipPoolSets: [],
       vipCatalogHashes: [],
       selectedSetId: '',
-      selectedIdx: 0,
+      checkedIndices: new Set(),
+      proposals: [],
       statusMsg: '',
-      statusKind: 'info',
-      result: null
+      statusKind: 'info'
     };
 
     const loadCloudData = async () => {
@@ -1442,21 +1503,20 @@ window.APP_TEACHER_BANK = (function () {
         const match = exState.mySets.find(s => (s.topicId || 'review-hk1') === defaultTopicId) || exState.mySets[0];
         exState.selectedSetId = match ? match.id : '';
       }
-      exState.loaded = true;
       renderExchange();
     };
 
     const renderExchange = () => {
+      const savedScrollTop = body.scrollTop || 0;
       const curSet = exState.mySets.find(s => s.id === exState.selectedSetId) || exState.mySets[0] || null;
       const qs = curSet && Array.isArray(curSet.questions) ? curSet.questions : [];
-      if (exState.selectedIdx >= qs.length) exState.selectedIdx = 0;
-      const curQ = qs[exState.selectedIdx] || null;
-      const audit = curQ ? CURATOR.classifyQuestionCognitive(curQ) : null;
+      const okProposals = exState.proposals.filter(p => p.ok);
+      const acceptedCount = okProposals.filter(p => p.accepted).length;
 
       body.innerHTML = `
         <div class="section-box" style="border-color:#c084fc;background:#faf5ff">
           <p class="helper-text" style="margin:0">
-            <strong>Cơ chế trao đổi 1:1 công bằng:</strong> Chọn <strong>1 câu hỏi chất lượng tốt</strong> từ kho riêng của thầy/cô (chưa có trong Kho tài nguyên cấp cao). Hệ thống sẽ tự thẩm định mức độ nhận thức, kiểm tra trùng lặp và bàn giao ngay <strong>1 câu hỏi mới có chất lượng tương đương</strong> từ Kho tài nguyên cấp cao (hoặc AI phân tích &amp; biên soạn mới tương đương nếu kho chưa có).
+            <strong>Cơ chế trao đổi 1:1 linh hoạt theo lô (1, 5, 10, 15... câu):</strong> Thầy/cô chọn các câu muốn trao đổi từ kho riêng → Hệ thống tìm/biên soạn đúng số lượng câu tương ứng từ <strong>Kho tài nguyên cấp cao</strong> để thầy/cô xem trước và duyệt từng câu. Các câu do hệ thống tạo ra nhưng chưa được thầy/cô chọn nhận sẽ được <strong>lưu tạm 7 ngày</strong> để Admin thẩm định bổ sung vào kho chung.
           </p>
         </div>
 
@@ -1464,81 +1524,139 @@ window.APP_TEACHER_BANK = (function () {
           <div class="feedback-box info">Thầy/cô chưa có bộ câu hỏi riêng nào. Hãy nạp câu hỏi từ Word/PDF ở Chuyên đề bất kỳ hoặc Chuyên đề 7 Tab 3 trước khi thực hiện trao đổi 1:1.</div>
         ` : `
           <div class="section-box">
-            <div class="admin-form-grid">
-              <label class="export-field">
-                <span>1. Chọn bộ đề từ kho riêng của bạn:</span>
-                <select id="ex-set-sel" class="compact-select">
-                  ${exState.mySets.map(s => `<option value="${escapeHtml(s.id)}" ${curSet && curSet.id === s.id ? 'selected' : ''}>${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
-                </select>
-              </label>
-              <label class="export-field">
-                <span>2. Chọn 1 câu hỏi mang đi trao đổi:</span>
-                <select id="ex-q-sel" class="compact-select">
-                  ${qs.map((q, i) => `<option value="${i}" ${i === exState.selectedIdx ? 'selected' : ''}>Câu ${i + 1}: ${escapeHtml(String(q.question || '').slice(0, 70))}</option>`).join('')}
-                </select>
-              </label>
+            <label class="export-field">
+              <span>1. Chọn bộ đề từ kho riêng của bạn:</span>
+              <select id="ex-set-sel" class="compact-select">
+                ${exState.mySets.map(s => `<option value="${escapeHtml(s.id)}" ${curSet && curSet.id === s.id ? 'selected' : ''}>${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+              </select>
+            </label>
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0">
+              <span style="font-size:0.82rem;font-weight:700">2. Chọn số lượng câu muốn đổi (Đã chọn ${exState.checkedIndices.size}/${qs.length}):</span>
+              <button type="button" class="small-btn" data-ex-quick="5">Chọn 5 câu</button>
+              <button type="button" class="small-btn" data-ex-quick="10">Chọn 10 câu</button>
+              <button type="button" class="small-btn" data-ex-quick="15">Chọn 15 câu</button>
+              <button type="button" class="small-btn" data-ex-quick="all">Tất cả</button>
+              <button type="button" class="small-btn danger-outline" data-ex-quick="none">Bỏ chọn</button>
             </div>
 
-            ${curQ && audit ? `
-              <div class="hk1-draft-card" style="margin-top:10px;background:#fff">
-                <div class="title-row" style="margin-bottom:6px">
-                  <span class="badge ${audit.levelMeta.badgeClass}">Mức độ: ${escapeHtml(audit.levelMeta.label)}</span>
-                  <span class="pill">Điểm chất lượng: ${audit.qualityScore}/100</span>
-                  <span class="pill">${audit.isHighQuality ? '✅ Đạt chuẩn trao đổi' : '⚠️ Cần bổ sung đủ đáp án/giải thích'}</span>
-                </div>
-                <div style="font-size:0.88rem;font-weight:700">${escapeHtml(curQ.question)}</div>
-                ${renderCuratorQuestionPreviewHtml(curQ)}
-              </div>
-            ` : ''}
+            <div style="max-height:220px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;padding:6px;background:#f8fafc">
+              ${qs.map((q, i) => {
+                const audit = CURATOR.classifyQuestionCognitive(q);
+                const checked = exState.checkedIndices.has(i);
+                return `
+                  <label style="display:flex;align-items:flex-start;gap:8px;padding:5px 6px;border-bottom:1px solid #e2e8f0;cursor:pointer;font-size:0.82rem">
+                    <input type="checkbox" data-ex-chk="${i}" ${checked ? 'checked' : ''} />
+                    <span style="flex:1"><strong>Câu ${i + 1}:</strong> ${escapeHtml(String(q.question || '').slice(0, 110))}</span>
+                    <span class="badge ${audit.levelMeta.badgeClass}" style="font-size:0.72rem">${escapeHtml(audit.levelMeta.short)} • ${audit.qualityScore}đ</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
 
             <div style="display:flex;justify-content:flex-end;margin-top:10px">
-              <button type="button" id="btn-ex-run" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${exState.busy || !curQ ? 'disabled' : ''}>
-                ${exState.busy ? '⏳ Đang thẩm định &amp; trao đổi...' : '🔄 Thực hiện Đổi 1:1 với Kho tài nguyên cấp cao'}
+              <button type="button" id="btn-ex-prepare" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${exState.busy || !exState.checkedIndices.size ? 'disabled' : ''}>
+                ${exState.busy ? '⏳ Đang tìm &amp; phân tích câu tương ứng...' : `🔄 Tìm ${exState.checkedIndices.size} câu tương ứng từ Kho tài nguyên cấp cao`}
               </button>
             </div>
             ${exState.statusMsg ? `<div class="feedback-box ${exState.statusKind}" style="margin-top:10px">${escapeHtml(exState.statusMsg)}</div>` : ''}
           </div>
         `}
 
-        ${exState.result && exState.result.receivedQuestion ? `
-          <div class="section-box" style="border:2px solid #16a34a;background:#f0fdf4">
-            <div class="section-title-row" style="margin-bottom:6px">
-              <strong style="color:#15803d">🎁 Câu hỏi nhận được từ Kho tài nguyên cấp cao</strong>
-              <span class="badge green">${escapeHtml(exState.result.sourceLabel)}</span>
+        ${exState.proposals.length ? `
+          <div class="section-box" style="border:2px solid #0284c7">
+            <div class="section-title-row" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+              <strong>3. Xem &amp; Duyệt các cặp câu hỏi đề xuất (${acceptedCount}/${okProposals.length} cặp sẽ nhận)</strong>
+              <button type="button" id="btn-ex-commit" class="ctrl-btn export-primary" ${exState.busy || !okProposals.length ? 'disabled' : ''}>
+                ✅ Xác nhận Duyệt Đổi (${acceptedCount} câu nhận • ${okProposals.length - acceptedCount} câu từ chối)
+              </button>
             </div>
-            <div style="font-size:0.9rem;font-weight:700;color:#0f172a">${escapeHtml(exState.result.receivedQuestion.question)}</div>
-            ${renderCuratorQuestionPreviewHtml(exState.result.receivedQuestion)}
-            <div class="helper-text" style="margin-top:8px">✅ Câu hỏi mới đã được tự động lưu vào bộ đề <strong>"${escapeHtml(curSet ? curSet.title : 'Kho của bạn')}"</strong> để thầy/cô sử dụng ngay!</div>
+            <div class="hk1-draft-list">
+              ${exState.proposals.map((p, idx) => `
+                <div class="hk1-draft-card" style="padding:10px;border-color:${!p.ok ? '#fca5a5' : (p.accepted ? '#16a34a' : '#cbd5e1')};background:${!p.ok ? '#fef2f2' : (p.accepted ? '#f0fdf4' : '#f8fafc')}">
+                  <div class="section-title-row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap">
+                    <strong>Cặp #${idx + 1} (${p.audit ? escapeHtml(p.audit.levelMeta.label) : 'N/A'})</strong>
+                    ${p.ok ? `
+                      <label class="toggle-chip" style="background:#fff">
+                        <input type="checkbox" data-ex-acc="${escapeHtml(p.uid)}" ${p.accepted ? 'checked' : ''} />
+                        <span>${p.accepted ? '✅ Chấp nhận đổi cặp này' : '⏭️ Không nhận câu đề xuất'}</span>
+                      </label>
+                    ` : `<span class="badge red">❌ ${escapeHtml(p.error)}</span>`}
+                  </div>
+                  <div style="font-size:0.8rem;color:#475569;margin-bottom:6px"><strong>Câu của bạn:</strong> ${escapeHtml(String(p.contributedQuestion.question || '').slice(0, 140))}</div>
+                  ${p.ok && p.receivedQuestion ? `
+                    <div style="padding:8px;background:#fff;border-radius:8px;border:1px solid #cbd5e1">
+                      <div style="font-size:0.75rem;color:#0369a1;font-weight:700;margin-bottom:4px">🎁 Đề xuất nhận: ${escapeHtml(p.sourceLabel)}</div>
+                      <div style="font-size:0.86rem;font-weight:700">${escapeHtml(p.receivedQuestion.question)}</div>
+                      ${renderCuratorQuestionPreviewHtml(p.receivedQuestion)}
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
           </div>
         ` : ''}
       `;
 
+      body.scrollTop = savedScrollTop;
+
       if ($('ex-set-sel')) {
         $('ex-set-sel').onchange = e => {
           exState.selectedSetId = e.target.value;
-          exState.selectedIdx = 0;
-          exState.result = null;
+          exState.checkedIndices = new Set();
+          exState.proposals = [];
           exState.statusMsg = '';
           renderExchange();
         };
       }
-      if ($('ex-q-sel')) {
-        $('ex-q-sel').onchange = e => {
-          exState.selectedIdx = Number(e.target.value) || 0;
-          exState.result = null;
-          exState.statusMsg = '';
+
+      body.querySelectorAll('[data-ex-quick]').forEach(btn => {
+        btn.onclick = () => {
+          const mode = btn.dataset.exQuick;
+          exState.checkedIndices = new Set();
+          if (mode === 'all') {
+            qs.forEach((_, i) => exState.checkedIndices.add(i));
+          } else if (mode !== 'none') {
+            const lim = Math.min(qs.length, Number(mode) || 0);
+            for (let i = 0; i < lim; i += 1) exState.checkedIndices.add(i);
+          }
           renderExchange();
         };
-      }
-      if ($('btn-ex-run') && curSet && curQ) {
-        $('btn-ex-run').onclick = async () => {
+      });
+
+      body.querySelectorAll('[data-ex-chk]').forEach(chk => {
+        chk.onchange = () => {
+          const idx = Number(chk.dataset.exChk);
+          if (chk.checked) exState.checkedIndices.add(idx);
+          else exState.checkedIndices.delete(idx);
+          const btnPrep = $('btn-ex-prepare');
+          if (btnPrep) {
+            btnPrep.disabled = !exState.checkedIndices.size;
+            btnPrep.textContent = `🔄 Tìm ${exState.checkedIndices.size} câu tương ứng từ Kho tài nguyên cấp cao`;
+          }
+        };
+      });
+
+      body.querySelectorAll('[data-ex-acc]').forEach(chk => {
+        chk.onchange = () => {
+          const p = exState.proposals.find(x => x.uid === chk.dataset.exAcc);
+          if (p) p.accepted = chk.checked;
+          renderExchange();
+        };
+      });
+
+      if ($('btn-ex-prepare') && curSet) {
+        $('btn-ex-prepare').onclick = async () => {
+          const selectedQs = Array.from(exState.checkedIndices).sort((a, b) => a - b).map(i => qs[i]).filter(Boolean);
+          if (!selectedQs.length) return;
           exState.busy = true;
-          exState.statusMsg = '⏳ Đang thẩm định chất lượng, kiểm tra trùng lặp và tìm/biên soạn câu hỏi tương đương...';
+          exState.proposals = [];
+          exState.statusMsg = `⏳ Đang thẩm định ${selectedQs.length} câu hỏi và tìm/biên soạn ${selectedQs.length} câu tương ứng...`;
           exState.statusKind = 'info';
           renderExchange();
 
-          const res = await CURATOR.evaluateAndExchangeQuestion({
-            question: curQ,
+          const resList = await CURATOR.evaluateAndPrepareBatchExchange({
+            questions: selectedQs,
             topicId: curSet.topicId || defaultTopicId || 'review-hk1',
             grade: Number(curSet.grade) || defaultGrade || 12,
             teacherSetQuestions: qs,
@@ -1548,47 +1666,76 @@ window.APP_TEACHER_BANK = (function () {
             model: PARSER ? PARSER.getSavedModel() : ''
           });
 
-          if (!res.ok) {
-            exState.busy = false;
-            exState.statusMsg = `❌ ${res.error}`;
-            exState.statusKind = 'error';
-            renderExchange();
-            return;
-          }
+          exState.busy = false;
+          exState.proposals = resList;
+          const okCount = resList.filter(p => p.ok).length;
+          exState.statusMsg = `✅ Đã chuẩn bị xong ${okCount}/${selectedQs.length} cặp câu hỏi tương ứng. Thầy/cô xem nội dung bên dưới và bấm "Xác nhận Duyệt Đổi"!`;
+          exState.statusKind = okCount ? 'success' : 'error';
+          renderExchange();
+        };
+      }
 
-          // Lưu câu hỏi nhận được vào bộ đề đang chọn
-          const updatedQuestions = [...qs, stripTransientFields([res.receivedQuestion])[0]];
-          curSet.questions = updatedQuestions;
-          if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet && curSet.ownerUid) {
-            await CLOUD.saveReviewSet({
-              ...curSet,
-              questions: updatedQuestions
-            });
-          } else {
-            try {
-              const allLoc = JSON.parse(localStorage.getItem('hk1_custom_sets_v1') || '[]');
-              const idxLoc = allLoc.findIndex(x => x.id === curSet.id);
-              if (idxLoc >= 0) allLoc[idxLoc].questions = updatedQuestions;
-              localStorage.setItem('hk1_custom_sets_v1', JSON.stringify(allLoc));
-            } catch (e) {}
+      if ($('btn-ex-commit') && curSet) {
+        $('btn-ex-commit').onclick = async () => {
+          const approvedPairs = exState.proposals.filter(p => p.ok && p.accepted && p.receivedQuestion);
+          const rejectedSynthesized = exState.proposals.filter(
+            p => p.ok && !p.accepted && p.receivedQuestion && (p.sourceType === 'ai_synthesized' || p.sourceType === 'curated_synthesized')
+          );
+
+          exState.busy = true;
+          exState.statusMsg = '☁️ Đang lưu câu hỏi đã duyệt vào kho của bạn và ghi nhận đề xuất tạm 7 ngày...';
+          exState.statusKind = 'info';
+          renderExchange();
+
+          if (approvedPairs.length) {
+            const addedQs = stripTransientFields(approvedPairs.map(p => p.receivedQuestion));
+            const updatedQuestions = [...qs, ...addedQs];
+            curSet.questions = updatedQuestions;
+            if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet && curSet.ownerUid) {
+              await CLOUD.saveReviewSet({ ...curSet, questions: updatedQuestions });
+            } else {
+              try {
+                const allLoc = JSON.parse(localStorage.getItem('hk1_custom_sets_v1') || '[]');
+                const idxLoc = allLoc.findIndex(x => x.id === curSet.id);
+                if (idxLoc >= 0) allLoc[idxLoc].questions = updatedQuestions;
+                localStorage.setItem('hk1_custom_sets_v1', JSON.stringify(allLoc));
+              } catch (e) {}
+            }
           }
 
           if (CLOUD && CLOUD.recordExchangeLog) {
-            await CLOUD.recordExchangeLog({
-              contributedQuestion: stripTransientFields([curQ])[0],
-              receivedQuestion: stripTransientFields([res.receivedQuestion])[0],
-              topicId: curSet.topicId || defaultTopicId,
-              grade: Number(curSet.grade) || defaultGrade,
-              sourceType: res.sourceType,
-              audit: res.audit
-            });
+            for (const p of approvedPairs) {
+              await CLOUD.recordExchangeLog({
+                contributedQuestion: stripTransientFields([p.contributedQuestion])[0],
+                receivedQuestion: stripTransientFields([p.receivedQuestion])[0],
+                topicId: curSet.topicId || defaultTopicId,
+                grade: Number(curSet.grade) || defaultGrade,
+                sourceType: p.sourceType,
+                audit: p.audit,
+                status: 'approved'
+              });
+            }
+            const exp7d = Date.now() + 7 * 86400000;
+            for (const p of rejectedSynthesized) {
+              await CLOUD.recordExchangeLog({
+                contributedQuestion: stripTransientFields([p.contributedQuestion])[0],
+                receivedQuestion: stripTransientFields([p.receivedQuestion])[0],
+                topicId: curSet.topicId || defaultTopicId,
+                grade: Number(curSet.grade) || defaultGrade,
+                sourceType: p.sourceType,
+                audit: p.audit,
+                status: 'temp_7d_pending',
+                expiresAtMs: exp7d
+              });
+            }
           }
 
           exState.busy = false;
-          exState.result = res;
-          exState.statusMsg = `✅ Trao đổi 1:1 thành công! (${res.sourceLabel})`;
+          exState.proposals = [];
+          exState.checkedIndices = new Set();
+          exState.statusMsg = `✅ Hoàn tất! Đã nhận ${approvedPairs.length} câu vào "${curSet.title}"${rejectedSynthesized.length ? ` và lưu tạm 7 ngày ${rejectedSynthesized.length} câu hệ thống tự tạo chưa duyệt để Admin xem xét.` : '.'}`;
           exState.statusKind = 'success';
-          if (typeof onExchanged === 'function') onExchanged(res);
+          if (typeof onExchanged === 'function') onExchanged({ approvedCount: approvedPairs.length });
           renderExchange();
         };
       }

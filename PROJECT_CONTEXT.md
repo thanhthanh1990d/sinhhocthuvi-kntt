@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261216-37d2600e` |
+| **Phiên bản mới nhất đã đóng gói** | `20261216-fda5fae4` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -45,12 +45,12 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261216-37d2600e`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261216-fda5fae4`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
   - Định dạng xuất phiếu / Word `.docx` / In PDF chuẩn đề kiểm tra 4 phần (header Sở/Trường/Tổ, mã đề `101`, bảng Đ/S 3 cột, chân trang số trang).
-  - Giao diện Admin xem đầy đủ & duyệt từng câu vào Kho Cơ bản / **Kho tài nguyên cấp cao**; sửa lỗi cuộn Entry Modal; tách lỗi phụ khi đăng ký GV lần đầu; bổ sung tính năng **Trao đổi câu hỏi 1:1** cho giáo viên.
+  - Giao diện Admin xem đầy đủ & duyệt từng câu vào Kho Cơ bản / **Kho tài nguyên cấp cao** (giữ nguyên vị trí cuộn, không nhảy về câu #1, gộp chung 1 kho chuẩn per tier/topic/grade); sửa phân loại Nhận biết/Thông hiểu cho câu trả lời ngắn; **Trao đổi câu hỏi 1:1 theo lô (1–15+ câu)** kèm **hàng đợi lưu tạm 7 ngày** cho câu hệ thống tự tạo chưa duyệt.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
   2. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.

@@ -19,18 +19,17 @@ window.APP_CURATOR = (function () {
 
   function hasNumericProblemSignals(text) {
     const t = String(text || '').toLowerCase();
-    return /\b(tính|bao nhiêu|tỉ lệ|xác suất|phần trăm|tần số|số lượng|chu kì|liên kết hydrogen|chiều dài|nm|å|angstrom|kilobase|f\s*=|p\s*=|q\s*=|aa\s*=|hoán vị|lai phân tích|phả hệ|thế hệ|cặp vợ chồng|sinh con)\b/i.test(t)
-      || /\d+\s*(%|nu|nucleotide|bp|cặp|bộ ba|amino acid|aa|cá thể|thế hệ)/i.test(t);
+    return /\b(tính|tỉ lệ|xác suất|phần trăm|tần số|chu kì|liên kết hydrogen|chiều dài|nm|å|angstrom|kilobase|f\s*=|p\s*=|q\s*=|aa\s*=|hoán vị|lai phân tích|phả hệ|f1|f2|cặp vợ chồng|sinh con)\b/i.test(t)
+      || /\d+\s*(%|nu|nucleotide|bp|cặp|bộ ba|amino acid|aa|cá thể|thế hệ|kcal)/i.test(t);
   }
 
   function hasHighCognitiveSignals(text, q) {
     const t = String(text || '').toLowerCase();
     let hits = 0;
-    if (/(giả sử|biện luận|tổ hợp|tính xác suất|ít nhất một|không mắc|sinh đứa con|mang hai cặp|tương tác|liên kết giới tính|từ 2 cặp|kết hợp|đột biến dịch khung|đa bội|tứ bội)/i.test(t)) hits += 2;
-    if (/(bao nhiêu phát biểu đúng|có bao nhiêu nhận định đúng|trong các phát biểu sau|kết luận nào sau đây đúng nhất|bảng sau|sơ đồ sau|thí nghiệm sau)/i.test(t)) hits += 1;
-    if (q && q.type === 'short') hits += 2;
-    if (q && q.type === 'tf' && Array.isArray(q.statements) && q.statements.length >= 4) hits += 1;
-    if (String(q && q.question || '').length >= 220) hits += 1;
+    if (/(giả sử|biện luận|tổ hợp|tính xác suất|ít nhất một|không mắc|sinh đứa con|mang hai cặp|tương tác|liên kết giới tính|từ 2 cặp|đột biến dịch khung|đa bội|tứ bội)/i.test(t)) hits += 2;
+    if (/(bảng sau|sơ đồ sau|thí nghiệm sau|kết luận nào sau đây đúng nhất)/i.test(t)) hits += 1;
+    if (q && q.type === 'tf' && Array.isArray(q.statements) && q.statements.length >= 4 && hasNumericProblemSignals(t)) hits += 1;
+    if (String(q && q.question || '').length >= 260 && hasNumericProblemSignals(t)) hits += 1;
     return hits;
   }
 
@@ -98,18 +97,20 @@ window.APP_CURATOR = (function () {
     const combined = `${stem} ${exp}`;
     const qMeta = evaluateQuality(q);
 
-    let level = 'hieu';
+    let level = 'biet';
     const highHits = hasHighCognitiveSignals(combined, q);
     const hasNum = hasNumericProblemSignals(combined);
+    const lowerStem = stem.toLowerCase();
+    const isMultiClause = /\(1\).*\(2\)/.test(stem) || (q && q.type === 'tf') || /(bao nhiêu phát biểu|bao nhiêu nhận định|bao nhiêu bằng chứng|vì sao|giải thích|phân biệt|khác nhau|nguyên nhân|ý nghĩa)/i.test(lowerStem);
 
-    if (highHits >= 3 || (q && q.type === 'short' && highHits >= 2)) {
+    if (highHits >= 3) {
       level = 'vdc';
-    } else if (highHits >= 1 || hasNum || (q && q.type === 'short')) {
+    } else if (highHits >= 1 || hasNum) {
       level = 'vd';
-    } else if (/^(chất nào|loại |đơn phân |cơ quan |trong các |phát biểu nào|khái niệm |bản chất |nguyên tắc |ở người|một bộ ba|enzim|enzyme)/i.test(stem.toLowerCase()) && stem.length < 130 && q && q.type === 'mcq') {
-      level = 'biet';
-    } else {
+    } else if (isMultiClause || stem.length >= 135) {
       level = 'hieu';
+    } else {
+      level = 'biet';
     }
 
     return {
@@ -609,12 +610,67 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     };
   }
 
+  /**
+   * Trao đổi hàng loạt (N câu hỏi cùng lúc, VD 15 câu -> tìm 15 câu tương ứng).
+   * Trả về danh sách các cặp { index, ok, error, contributedQuestion, receivedQuestion, sourceType, sourceLabel, audit, accepted }
+   */
+  async function evaluateAndPrepareBatchExchange({
+    questions = [],
+    topicId = 'review-hk1',
+    grade = 12,
+    teacherSetQuestions = [],
+    vipPoolSets = [],
+    vipCatalogHashes = [],
+    apiKey = '',
+    model = ''
+  } = {}) {
+    const runningExclude = Array.isArray(teacherSetQuestions) ? teacherSetQuestions.slice() : [];
+    const results = [];
+    for (let i = 0; i < questions.length; i += 1) {
+      const q = questions[i];
+      const res = await evaluateAndExchangeQuestion({
+        question: q,
+        topicId,
+        grade,
+        teacherSetQuestions: runningExclude,
+        vipPoolSets,
+        vipCatalogHashes,
+        apiKey,
+        model
+      });
+      if (res.ok && res.receivedQuestion) {
+        runningExclude.push(res.receivedQuestion);
+        results.push({
+          uid: `pair_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          ok: true,
+          accepted: true,
+          contributedQuestion: q,
+          receivedQuestion: res.receivedQuestion,
+          sourceType: res.sourceType,
+          sourceLabel: res.sourceLabel,
+          audit: res.audit
+        });
+      } else {
+        results.push({
+          uid: `pair_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          ok: false,
+          accepted: false,
+          contributedQuestion: q,
+          error: res.error || 'Không đủ điều kiện trao đổi.',
+          audit: res.audit || null
+        });
+      }
+    }
+    return results;
+  }
+
   return {
     LEVEL_META,
     classifyQuestionCognitive,
     analyzeAndDistribute,
     summarizeProposal,
     normalizeStemHash,
-    evaluateAndExchangeQuestion
+    evaluateAndExchangeQuestion,
+    evaluateAndPrepareBatchExchange
   };
 })();
