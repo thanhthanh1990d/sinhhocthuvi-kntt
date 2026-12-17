@@ -216,7 +216,8 @@ window.APP_SHELL = (function () {
         state.challenge.phase = 'setup';
         state.challenge.duel = null;
         setAppMode('challenge');
-      }
+      },
+      openTeacherPortal: (tab, prefill) => openTeacherPortalModal(tab, prefill)
     };
   }
 
@@ -2191,7 +2192,23 @@ window.APP_SHELL = (function () {
   }
 
   /* ================= TEACHER CLASS PORTAL MODAL (?gv= LINK, EXPIRY, CLASS STATS) ================= */
-  function openTeacherPortalModal() {
+  function buildStudentProgressReview(u) {
+    const total = Number(u.totalActions || 0);
+    const correct = Number(u.correctActions || 0);
+    const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
+    const exam = u.lastExamScore != null ? Number(u.lastExamScore) : null;
+    const weak = u.weakestTopic || '';
+    if (total === 0) return 'Mới vào lớp, chưa làm câu hỏi nào. Cần nhắc HS bắt đầu luyện tập.';
+    if (acc >= 85 && (exam === null || exam >= 8)) {
+      return `Tiến bộ rất tốt (${acc}% chính xác${exam !== null ? `, thi thử ${exam}/10` : ''}). Có thể giao thêm đề nâng cao.`;
+    }
+    if (acc >= 65) {
+      return `Mức khá (${acc}% chính xác, ${total} câu).${weak ? ` Cần củng cố thêm ${weak}.` : ' Nên luyện thêm đề tổng hợp.'}`;
+    }
+    return `Cần chú ý: tỷ lệ đúng ${acc}% (${total} câu)${exam !== null ? `, thi thử ${exam}/10` : ''}.${weak ? ` Yếu ở ${weak}.` : ' Cần ôn lại kiến thức nền.'}`;
+  }
+
+  function openTeacherPortalModal(initialTab = 'class', prefill = null) {
     const modal = $('teacher-portal-modal');
     const body = $('teacher-portal-body');
     const closeBtn = $('btn-close-teacher-portal');
@@ -2233,11 +2250,12 @@ window.APP_SHELL = (function () {
 
         <div class="section-box">
           <div class="subtabs" role="tablist" style="margin-bottom:12px">
-            <button type="button" class="subtab active" data-tp-tab="class" role="tab">📊 Thống kê Lớp học (?gv=)</button>
-            <button type="button" class="subtab" data-tp-tab="qstats" role="tab">📈 Tần suất Sử dụng Câu hỏi</button>
+            <button type="button" class="subtab ${initialTab === 'class' ? 'active' : ''}" data-tp-tab="class" role="tab">📊 Tiến độ Lớp học (?gv=)</button>
+            <button type="button" class="subtab ${initialTab === 'assign' ? 'active' : ''}" data-tp-tab="assign" role="tab">📤 Giao bài cho Lớp</button>
+            <button type="button" class="subtab ${initialTab === 'qstats' ? 'active' : ''}" data-tp-tab="qstats" role="tab">📈 Tần suất Câu hỏi</button>
           </div>
 
-          <div id="tp-panel-class">
+          <div id="tp-panel-class" class="${initialTab === 'class' ? '' : 'hidden'}">
             <div class="section-title-row">
               <h3>📊 Thống kê Học sinh vào từ Link của thầy/cô</h3>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -2250,7 +2268,51 @@ window.APP_SHELL = (function () {
             </div>
           </div>
 
-          <div id="tp-panel-qstats" class="hidden">
+          <div id="tp-panel-assign" class="${initialTab === 'assign' ? '' : 'hidden'}">
+            <div class="section-title-row" style="margin-bottom:8px">
+              <h3 style="margin:0">📤 Giao bài cho Học sinh (2 hình thức linh hoạt)</h3>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+              <div class="section-box" style="margin:0">
+                <strong style="display:block;margin-bottom:6px">⚡ 1. Giao nhanh (Link / QR trực tiếp)</strong>
+                <label class="export-field" style="margin-bottom:8px">
+                  <span>Chọn chuyên đề giao:</span>
+                  <select id="tp-assign-topic" class="compact-select">
+                    ${TOPICS.filter(t => t.id !== 'home').map(t => `<option value="${escapeHtml(t.id)}" ${(prefill && prefill.topicId === t.id) ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
+                  </select>
+                </label>
+                <div class="practice-input-row" style="margin-bottom:6px">
+                  <input type="text" id="tp-assign-quick-url" class="practice-input" readonly />
+                  <button type="button" id="btn-tp-copy-assign" class="small-btn primary-outline">📋 Copy Link</button>
+                </div>
+                <div id="tp-assign-qr" class="share-qr-svg-wrap" style="margin:6px auto;text-align:center"></div>
+                <div id="tp-assign-quick-fb" class="feedback-box success hidden"></div>
+              </div>
+
+              <div class="section-box" style="margin:0">
+                <strong style="display:block;margin-bottom:6px">📅 2. Giao theo đợt (Có hạn nộp &amp; yêu cầu)</strong>
+                <label class="export-field" style="margin-bottom:6px">
+                  <span>Tên đợt giao bài:</span>
+                  <input type="text" id="tp-assign-title" class="practice-input" placeholder="VD: Ôn tập HK1 - Tuần 15" value="${escapeHtml((prefill && prefill.title) || '')}" />
+                </label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+                  <label class="export-field">
+                    <span>Hạn nộp:</span>
+                    <input type="date" id="tp-assign-due" class="practice-input" />
+                  </label>
+                  <label class="export-field">
+                    <span>Yêu cầu tối thiểu:</span>
+                    <input type="text" id="tp-assign-req" class="practice-input" placeholder="VD: ≥ 20 câu hoặc ≥ 7đ" />
+                  </label>
+                </div>
+                <button type="button" id="btn-tp-save-assign" class="ctrl-btn export-primary" style="width:100%">📌 Lưu &amp; Phát hành đợt giao bài</button>
+                <div id="tp-assign-save-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
+                <div id="tp-assign-list" style="margin-top:8px;font-size:0.84rem"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tp-panel-qstats" class="${initialTab === 'qstats' ? '' : 'hidden'}">
             <div id="tp-qstats-wrap"></div>
           </div>
         </div>
@@ -2261,6 +2323,7 @@ window.APP_SHELL = (function () {
           const target = tabBtn.dataset.tpTab;
           body.querySelectorAll('[data-tp-tab]').forEach(b => b.classList.toggle('active', b === tabBtn));
           if ($('tp-panel-class')) $('tp-panel-class').classList.toggle('hidden', target !== 'class');
+          if ($('tp-panel-assign')) $('tp-panel-assign').classList.toggle('hidden', target !== 'assign');
           if ($('tp-panel-qstats')) $('tp-panel-qstats').classList.toggle('hidden', target !== 'qstats');
           if (target === 'qstats' && window.APP_QSTATS && $('tp-qstats-wrap')) {
             window.APP_QSTATS.renderTeacherQStatsPanel($('tp-qstats-wrap'), state.activeTopicId && state.activeTopicId !== 'home' ? state.activeTopicId : 'all');
@@ -2309,15 +2372,15 @@ window.APP_SHELL = (function () {
           ${rep.users.length ? `
             <div class="admin-table-wrap">
               <table class="ws-geno-table">
-                <thead><tr><th>Học sinh (Nickname)</th><th>Cấp & XP</th><th>Đúng/Tổng câu</th><th>Thiết bị</th><th>Gần nhất</th></tr></thead>
+                <thead><tr><th>Học sinh &amp; Lớp</th><th>Số câu đã làm</th><th>Điểm thi thử gần nhất</th><th>Chuyên đề còn yếu</th><th>Nhận xét tự động của hệ thống</th></tr></thead>
                 <tbody>
                   ${rep.users.map(u => `
                     <tr>
-                      <td><strong>${escapeHtml(u.nickname || '')}</strong></td>
-                      <td>Lv.${u.level || 1} (${u.xp || 0} XP)</td>
-                      <td>${u.correctActions || 0}/${u.totalActions || 0}</td>
-                      <td>${escapeHtml(u.lastDevice || '')}</td>
-                      <td style="font-size:0.78rem">${u.lastSeenMs ? new Date(u.lastSeenMs).toLocaleString('vi-VN') : ''}</td>
+                      <td><strong>${escapeHtml(u.nickname || '')}</strong><br><span class="helper-text" style="font-size:0.76rem">Lớp: ${escapeHtml(u.className || 'Chưa ghi')} • Lv.${u.level || 1}</span></td>
+                      <td><strong>${u.totalActions || 0}</strong> câu<br><span class="helper-text" style="font-size:0.76rem">Đúng ${u.correctActions || 0} (${u.totalActions ? Math.round(((u.correctActions || 0) / u.totalActions) * 100) : 0}%)</span></td>
+                      <td><strong>${u.lastExamScore != null ? `${u.lastExamScore}/10` : 'Chưa thi'}</strong></td>
+                      <td>${escapeHtml(u.weakestTopic || 'Chưa xác định')}</td>
+                      <td style="font-size:0.8rem;line-height:1.35">${escapeHtml(buildStudentProgressReview(u))}</td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -2332,6 +2395,76 @@ window.APP_SHELL = (function () {
           if (lastRep) CLOUD.exportCloudReportCsv(lastRep, `lop-${tState.teacherCode || 'giaovien'}`);
         };
       }
+
+      // Wire up Dual-Mode Assignment (Giao bài nhanh + Giao theo đợt)
+      const assignStorageKey = `sh_teacher_assignments_${tState.teacherCode || 'local'}`;
+      const loadAssignList = () => {
+        try { return JSON.parse(localStorage.getItem(assignStorageKey) || '[]'); } catch { return []; }
+      };
+      const renderAssignList = () => {
+        const listEl = $('tp-assign-list');
+        if (!listEl) return;
+        const items = loadAssignList();
+        if (!items.length) {
+          listEl.innerHTML = '<p class="helper-text" style="margin:0">Chưa có đợt giao bài nào được lưu.</p>';
+          return;
+        }
+        listEl.innerHTML = items.slice(0, 5).map((it, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;margin-top:6px">
+            <div>
+              <strong>${escapeHtml(it.title)}</strong>
+              <div class="helper-text" style="font-size:0.76rem">Hạn: ${escapeHtml(it.due || 'Không giới hạn')} • ${escapeHtml(it.req || 'Hoàn thành bài')}</div>
+            </div>
+            <button type="button" class="small-btn danger-outline" data-del-assign="${idx}" title="Xóa đợt này">🗑️</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-del-assign]').forEach(btn => {
+          btn.onclick = () => {
+            const arr = loadAssignList();
+            arr.splice(Number(btn.dataset.delAssign), 1);
+            localStorage.setItem(assignStorageKey, JSON.stringify(arr));
+            renderAssignList();
+          };
+        });
+      };
+      const updateQuickAssignUrl = () => {
+        const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
+        const sep = classUrl.includes('?') ? '&' : '?';
+        const setParam = (prefill && prefill.setId) ? `&set=${encodeURIComponent(prefill.setId)}` : '';
+        const qUrl = `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${setParam}`;
+        if ($('tp-assign-quick-url')) $('tp-assign-quick-url').value = qUrl;
+        if ($('tp-assign-qr') && window.APP_QR) $('tp-assign-qr').innerHTML = window.APP_QR.toSvg(qUrl, 120);
+      };
+      if ($('tp-assign-topic')) $('tp-assign-topic').onchange = updateQuickAssignUrl;
+      if ($('btn-tp-copy-assign')) {
+        $('btn-tp-copy-assign').onclick = async () => {
+          const ok = await copyTextToClipboard($('tp-assign-quick-url').value);
+          const fb = $('tp-assign-quick-fb');
+          if (fb) {
+            fb.textContent = ok ? '✅ Đã sao chép Link giao bài!' : 'Vui lòng copy ở ô trên.';
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-tp-save-assign')) {
+        $('btn-tp-save-assign').onclick = () => {
+          const title = ($('tp-assign-title') && $('tp-assign-title').value.trim()) || 'Bài tập ôn luyện';
+          const due = ($('tp-assign-due') && $('tp-assign-due').value) || '';
+          const req = ($('tp-assign-req') && $('tp-assign-req').value.trim()) || '';
+          const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
+          const arr = loadAssignList();
+          arr.unshift({ id: `asg_${Date.now()}`, title, due, req, topicId: tpc, createdAt: Date.now() });
+          localStorage.setItem(assignStorageKey, JSON.stringify(arr.slice(0, 20)));
+          renderAssignList();
+          const fb = $('tp-assign-save-fb');
+          if (fb) {
+            fb.textContent = '✅ Đã lưu & phát hành đợt giao bài! Hãy copy Link/QR bên trái gửi cho học sinh.';
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      updateQuickAssignUrl();
+      renderAssignList();
     };
 
     renderPortal();

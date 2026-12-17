@@ -1114,9 +1114,14 @@
           </div>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-            <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
-            <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
-            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `<button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất đề thi mẫu (Word / PDF)</button>` : ''}
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+              <button type="button" id="btn-hk1-ex-assign" class="ctrl-btn export-primary">📤 Giao bài cho lớp</button>
+              <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất đề thi mẫu (Word / PDF)</button>
+              <button type="button" id="btn-hk1-ex-preview" class="small-btn accent-outline">👁️ Xem thử như HS</button>
+            ` : `
+              <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
+              <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
+            `}
           </div>
 
           <details class="prac-cfg-details" style="margin-bottom:0">
@@ -1295,7 +1300,19 @@
         };
       }
 
-      $('btn-hk1-ex-start').onclick = startExamRun;
+      if ($('btn-hk1-ex-start')) $('btn-hk1-ex-start').onclick = startExamRun;
+      if ($('btn-hk1-ex-preview')) $('btn-hk1-ex-preview').onclick = startExamRun;
+      if ($('btn-hk1-ex-assign')) {
+        $('btn-hk1-ex-assign').onclick = () => {
+          if (shellCtx && typeof shellCtx.openTeacherPortal === 'function') {
+            shellCtx.openTeacherPortal('assign', {
+              topicId: 'review-hk1',
+              title: `Đề thi thử Cuối kỳ I — ${gm.label}`,
+              setId: ex.sourceSetId && ex.sourceSetId !== 'builtin' ? ex.sourceSetId : ''
+            });
+          }
+        };
+      }
       if ($('btn-hk1-ex-export')) {
         $('btn-hk1-ex-export').onclick = () => {
           if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
@@ -1318,9 +1335,11 @@
           });
         };
       }
-      $('btn-hk1-ex-duel').onclick = () => {
-        if (shellCtx) shellCtx.openChallengeForTopic('review-hk1', 'all');
-      };
+      if ($('btn-hk1-ex-duel')) {
+        $('btn-hk1-ex-duel').onclick = () => {
+          if (shellCtx) shellCtx.openChallengeForTopic('review-hk1', 'all');
+        };
+      }
       return;
     }
 
