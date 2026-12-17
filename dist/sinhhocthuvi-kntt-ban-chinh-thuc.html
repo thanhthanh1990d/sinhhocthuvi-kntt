@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-d0fd50e1";
+      window.__APP_BUILD_VERSION__ = "20261217-8fd33433";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -9420,12 +9420,132 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
 
     const templates = [
       {
+        grade: 10,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'th',
+        question: `Trong cơ chế truyền tin giữa các tế bào ở cơ thể đa bào, tế bào đích tiếp nhận thông tin từ phân tử tín hiệu nhờ cấu trúc nào sau đây?`,
+        options: [
+          'Thụ thể đặc hiệu trên màng sinh chất hoặc trong tế bào chất.',
+          'Kênh protein vận chuyển thụ động các ion qua màng.',
+          'Bơm Na+/K+ sử dụng năng lượng ATP.',
+          'Lớp kép phospholipid của màng tế bào.'
+        ],
+        answer: 0,
+        explanation: 'Tế bào đích chỉ đáp ứng với tín hiệu khi có thụ thể đặc hiệu gắn kết với phân tử tín hiệu.'
+      },
+      {
+        grade: 10,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'vd',
+        question: `Một tế bào sinh dưỡng có bộ NST 2n = 24 đang ở kì sau của nguyên phân. Số NST đơn và số tâm động có trong tế bào tại thời điểm này lần lượt là bao nhiêu?`,
+        options: [
+          '48 NST đơn và 48 tâm động.',
+          '24 NST đơn và 24 tâm động.',
+          '48 NST kép và 24 tâm động.',
+          '24 NST kép và 48 tâm động.'
+        ],
+        answer: 0,
+        explanation: 'Ở kì sau nguyên phân, các chromatid tách nhau ở tâm động thành 4n = 48 NST đơn, tương ứng 48 tâm động.'
+      },
+      {
+        grade: 11,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'th',
+        question: `Trong chu kì hoạt động của tim người trưởng thành (75 nhịp/phút), pha nào chiếm thời gian dài nhất giúp tim được nghỉ ngơi và hồi phục?`,
+        options: [
+          'Pha dãn chung (0,4 giây).',
+          'Pha co tâm nhĩ (0,1 giây).',
+          'Pha co tâm thất (0,3 giây).',
+          'Pha đóng van bán nguyệt (0,05 giây).'
+        ],
+        answer: 0,
+        explanation: 'Chu kì tim 0,8 giây gồm: co nhĩ (0,1s) → co thất (0,3s) → dãn chung (0,4s).'
+      },
+      {
+        grade: 11,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'vd',
+        question: `Vì sao ở cá xương, dòng nước chảy qua mang ngược chiều với dòng máu chảy trong mao mạch mang?`,
+        options: [
+          'Giúp duy trì sự chênh lệch phân áp O2 giữa nước và máu, tối ưu hóa hiệu quả trao đổi khí.',
+          'Giúp tăng tốc độ lưu thông máu trong động mạch chủ.',
+          'Giúp cá tiết kiệm năng lượng khi đóng mở nắp mang.',
+          'Giúp ngăn cản CO2 khuếch tán từ máu ra môi trường nước.'
+        ],
+        answer: 0,
+        explanation: 'Cơ chế trao đổi khí ngược dòng giúp hiệu suất hấp thụ O2 từ nước đạt tới ~80%.'
+      },
+      {
         topic: 'molecular',
         type: 'short',
         level: 'vd',
         question: `[Đề xuất cấp cao #${seedNum}] Một đoạn phân tử DNA mạch kép ở sinh vật nhân sơ có ${aPairs} cặp nucleotide loại A-T và ${gPairs} cặp nucleotide loại G-C. Tổng số liên kết hydrogen của đoạn DNA này là bao nhiêu?`,
         answer: totalH,
         explanation: `Số liên kết hydrogen H = 2A + 3G = 2×${aPairs} + 3×${gPairs} = ${totalH} (Tổng N = ${totalNu} nucleotide).`
+      },
+      {
+        grade: 10,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'th',
+        question: `Trong cơ chế truyền tin giữa các tế bào ở cơ thể đa bào, tế bào đích tiếp nhận thông tin từ phân tử tín hiệu nhờ cấu trúc nào sau đây?`,
+        options: [
+          'Thụ thể đặc hiệu trên màng sinh chất hoặc trong tế bào chất.',
+          'Kênh protein vận chuyển thụ động các ion qua màng.',
+          'Bơm Na+/K+ sử dụng năng lượng ATP.',
+          'Lớp kép phospholipid của màng tế bào.'
+        ],
+        answer: 0,
+        explanation: 'Tế bào đích chỉ đáp ứng với tín hiệu khi có thụ thể đặc hiệu gắn kết với phân tử tín hiệu.'
+      },
+      {
+        grade: 10,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'vd',
+        question: `Một tế bào sinh dưỡng có bộ NST 2n = 24 đang ở kì sau của nguyên phân. Số NST đơn và số tâm động có trong tế bào tại thời điểm này lần lượt là bao nhiêu?`,
+        options: [
+          '48 NST đơn và 48 tâm động.',
+          '24 NST đơn và 24 tâm động.',
+          '48 NST kép và 24 tâm động.',
+          '24 NST kép và 48 tâm động.'
+        ],
+        answer: 0,
+        explanation: 'Ở kì sau nguyên phân, các chromatid tách nhau ở tâm động thành 4n = 48 NST đơn, tương ứng 48 tâm động.'
+      },
+      {
+        grade: 11,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'th',
+        question: `Trong chu kì hoạt động của tim người trưởng thành (75 nhịp/phút), pha nào chiếm thời gian dài nhất giúp tim được nghỉ ngơi và hồi phục?`,
+        options: [
+          'Pha dãn chung (0,4 giây).',
+          'Pha co tâm nhĩ (0,1 giây).',
+          'Pha co tâm thất (0,3 giây).',
+          'Pha đóng van bán nguyệt (0,05 giây).'
+        ],
+        answer: 0,
+        explanation: 'Chu kì tim 0,8 giây gồm: co nhĩ (0,1s) → co thất (0,3s) → dãn chung (0,4s).'
+      },
+      {
+        grade: 11,
+        topic: 'review-hk1',
+        type: 'mcq',
+        level: 'vd',
+        question: `Vì sao ở cá xương, dòng nước chảy qua mang ngược chiều với dòng máu chảy trong mao mạch mang?`,
+        options: [
+          'Giúp duy trì sự chênh lệch phân áp O2 giữa nước và máu, tối ưu hóa hiệu quả trao đổi khí.',
+          'Giúp tăng tốc độ lưu thông máu trong động mạch chủ.',
+          'Giúp cá tiết kiệm năng lượng khi đóng mở nắp mang.',
+          'Giúp ngăn cản CO2 khuếch tán từ máu ra môi trường nước.'
+        ],
+        answer: 0,
+        explanation: 'Cơ chế trao đổi khí ngược dòng giúp hiệu suất hấp thụ O2 từ nước đạt tới ~80%.'
       },
       {
         topic: 'molecular',
@@ -9524,6 +9644,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
 
     const vipQuestions = [];
     (vipPoolSets || []).forEach(ps => {
+      if (grade && ps.grade && Number(ps.grade) !== Number(grade)) return;
       (ps.questions || []).forEach(q => vipQuestions.push({ ...q, __setTitle: ps.title, __topicId: ps.topicId || topicId }));
     });
 
