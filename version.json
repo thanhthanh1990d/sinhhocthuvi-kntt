@@ -1,7 +1,7 @@
 {
-  "version": "20261217-8fd33433",
-  "hash": "8fd33433",
-  "builtAt": "2026-12-17T23:08:01+07:00",
+  "version": "20261217-51de07bb",
+  "hash": "51de07bb",
+  "builtAt": "2026-12-17T23:19:49+07:00",
   "assetCount": 48,
   "assets": {
     "css/core.css": "dc0a888af8",
@@ -22,7 +22,7 @@
     "js/core/docx-exporter.js": "a4a463f38b",
     "js/core/curated-curator.js": "3f75f65d28",
     "js/core/practice-session.js": "1d0c05c441",
-    "js/core/teacher-bank.js": "a54441bd20",
+    "js/core/teacher-bank.js": "3542e7e76c",
     "js/core/worksheet-export.js": "916dec15f0",
     "js/modules/molecular/molecular-data.js": "2018591f06",
     "js/modules/molecular/molecular-extra.js": "d84b6c826a",

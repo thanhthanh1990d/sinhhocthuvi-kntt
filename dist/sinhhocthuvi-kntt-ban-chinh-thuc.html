@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-8fd33433";
+      window.__APP_BUILD_VERSION__ = "20261217-51de07bb";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -12126,14 +12126,21 @@ window.APP_TEACHER_BANK = (function () {
     const renderExchange = () => {
       const savedScrollTop = body.scrollTop || 0;
       const curSet = exState.mySets.find(s => s.id === exState.selectedSetId) || exState.mySets[0] || null;
-      const qs = curSet && Array.isArray(curSet.questions) ? curSet.questions : [];
+      const allQs = curSet && Array.isArray(curSet.questions) ? curSet.questions : [];
+      const normStem = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 120);
+      let exMap = {};
+      try { exMap = JSON.parse(localStorage.getItem('sh_exchanged_stems') || '{}'); } catch {}
+      const todayKey = `sh_exchange_daily_${new Date().toISOString().slice(0, 10)}`;
+      const dailyUsed = Number(localStorage.getItem(todayKey) || 0);
+      const dailyRemain = Math.max(0, 50 - dailyUsed);
+      const qs = allQs.filter(q => !exMap[normStem(q.question)]);
       const okProposals = exState.proposals.filter(p => p.ok);
       const acceptedCount = okProposals.filter(p => p.accepted).length;
 
       body.innerHTML = `
         <div class="section-box" style="border-color:#c084fc;background:#faf5ff">
           <p class="helper-text" style="margin:0">
-            <strong>Trao đổi 1:1 theo lô (1–15+ câu):</strong> Chọn câu từ kho riêng → Hệ thống tìm câu tương ứng cùng khối lớp &amp; chủ đề từ <strong>Kho tài nguyên cấp cao</strong> để thầy/cô duyệt trước khi nhận.
+            <strong>Trao đổi 1:1 theo lô (1–15+ câu):</strong> Chọn câu từ kho riêng → Hệ thống tìm câu tương ứng cùng khối lớp &amp; chủ đề từ <strong>Kho tài nguyên cấp cao</strong>. <span class="badge purple" style="margin-left:4px">Hôm nay đã đổi: ${dailyUsed}/50 câu (còn ${dailyRemain})</span>
           </p>
         </div>
 
@@ -12310,8 +12317,19 @@ window.APP_TEACHER_BANK = (function () {
           renderExchange();
 
           if (approvedPairs.length) {
+            try {
+              const exMapSave = JSON.parse(localStorage.getItem('sh_exchanged_stems') || '{}');
+              const normS = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 120);
+              approvedPairs.forEach(p => {
+                if (p.contributedQuestion) exMapSave[normS(p.contributedQuestion.question)] = Date.now();
+                if (p.receivedQuestion) exMapSave[normS(p.receivedQuestion.question)] = Date.now();
+              });
+              localStorage.setItem('sh_exchanged_stems', JSON.stringify(exMapSave));
+              const tKey = `sh_exchange_daily_${new Date().toISOString().slice(0, 10)}`;
+              localStorage.setItem(tKey, String(Number(localStorage.getItem(tKey) || 0) + approvedPairs.length));
+            } catch {}
             const addedQs = stripTransientFields(approvedPairs.map(p => p.receivedQuestion));
-            const updatedQuestions = [...qs, ...addedQs];
+            const updatedQuestions = [...allQs, ...addedQs];
             curSet.questions = updatedQuestions;
             if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet && curSet.ownerUid) {
               await CLOUD.saveReviewSet({ ...curSet, questions: updatedQuestions });
