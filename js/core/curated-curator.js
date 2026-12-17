@@ -494,7 +494,6 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     teacherSetQuestions = [],
     vipPoolSets = [],
     vipCatalogHashes = [],
-    grade = 0,
     apiKey = '',
     model = ''
   } = {}) {
@@ -622,7 +621,6 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     teacherSetQuestions = [],
     vipPoolSets = [],
     vipCatalogHashes = [],
-    grade = 0,
     apiKey = '',
     model = ''
   } = {}) {

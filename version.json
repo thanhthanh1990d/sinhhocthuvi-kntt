@@ -1,7 +1,7 @@
 {
-  "version": "20261217-051f4f4a",
-  "hash": "051f4f4a",
-  "builtAt": "2026-12-17T22:58:38+07:00",
+  "version": "20261217-d0fd50e1",
+  "hash": "d0fd50e1",
+  "builtAt": "2026-12-17T22:59:02+07:00",
   "assetCount": 48,
   "assets": {
     "css/core.css": "dc0a888af8",
@@ -20,7 +20,7 @@
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "a4a463f38b",
-    "js/core/curated-curator.js": "e679a95310",
+    "js/core/curated-curator.js": "b46821e910",
     "js/core/practice-session.js": "1d0c05c441",
     "js/core/teacher-bank.js": "a54441bd20",
     "js/core/worksheet-export.js": "916dec15f0",
