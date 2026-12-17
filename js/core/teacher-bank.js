@@ -1605,7 +1605,7 @@ window.APP_TEACHER_BANK = (function () {
       body.innerHTML = `
         <div class="section-box" style="border-color:#c084fc;background:#faf5ff">
           <p class="helper-text" style="margin:0">
-            <strong>Cơ chế trao đổi 1:1 linh hoạt theo lô (1, 5, 10, 15... câu):</strong> Thầy/cô chọn các câu muốn trao đổi từ kho riêng → Hệ thống tìm/biên soạn đúng số lượng câu tương ứng từ <strong>Kho tài nguyên cấp cao</strong> để thầy/cô xem trước và duyệt từng câu. Các câu do hệ thống tạo ra nhưng chưa được thầy/cô chọn nhận sẽ được <strong>lưu tạm 7 ngày</strong> để Admin thẩm định bổ sung vào kho chung.
+            <strong>Trao đổi 1:1 theo lô (1–15+ câu):</strong> Chọn câu từ kho riêng → Hệ thống tìm câu tương ứng cùng khối lớp &amp; chủ đề từ <strong>Kho tài nguyên cấp cao</strong> để thầy/cô duyệt trước khi nhận.
           </p>
         </div>
 
