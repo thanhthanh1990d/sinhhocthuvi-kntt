@@ -1300,7 +1300,17 @@
         };
       }
 
-      if ($('btn-hk1-ex-start')) $('btn-hk1-ex-start').onclick = startExamRun;
+      if ($('btn-hk1-ex-start')) {
+        $('btn-hk1-ex-start').onclick = startExamRun;
+        if (window.location.search.includes('gv=') && window.location.search.includes('tpc=')) {
+          setTimeout(() => {
+            const btn = $('btn-hk1-ex-start');
+            if (btn && typeof btn.scrollIntoView === 'function') {
+              btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 180);
+        }
+      }
       if ($('btn-hk1-ex-preview')) $('btn-hk1-ex-preview').onclick = startExamRun;
       if ($('btn-hk1-ex-assign')) {
         $('btn-hk1-ex-assign').onclick = () => {

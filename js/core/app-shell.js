@@ -2248,7 +2248,7 @@ window.APP_SHELL = (function () {
               </div>
               <div id="tp-copy-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
             </div>
-            ${qrSvg ? `<div class="share-qr-svg-wrap">${qrSvg}</div>` : ''}
+            ${qrSvg ? `<div id="tp-top-qr-wrap" class="share-qr-svg-wrap ${initialTab === 'assign' ? 'hidden' : ''}">${qrSvg}</div>` : ''}
           </div>
         </div>
 
@@ -2329,6 +2329,7 @@ window.APP_SHELL = (function () {
           if ($('tp-panel-class')) $('tp-panel-class').classList.toggle('hidden', target !== 'class');
           if ($('tp-panel-assign')) $('tp-panel-assign').classList.toggle('hidden', target !== 'assign');
           if ($('tp-panel-qstats')) $('tp-panel-qstats').classList.toggle('hidden', target !== 'qstats');
+          if ($('tp-top-qr-wrap')) $('tp-top-qr-wrap').classList.toggle('hidden', target === 'assign');
           if (target === 'qstats' && window.APP_QSTATS && $('tp-qstats-wrap')) {
             window.APP_QSTATS.renderTeacherQStatsPanel($('tp-qstats-wrap'), state.activeTopicId && state.activeTopicId !== 'home' ? state.activeTopicId : 'all');
           }

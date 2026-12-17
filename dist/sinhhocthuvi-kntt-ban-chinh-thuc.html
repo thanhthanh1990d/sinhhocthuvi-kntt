@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-1ea15ea0";
+      window.__APP_BUILD_VERSION__ = "20261217-4ace001c";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -30910,7 +30910,8 @@ window.HK1_CURATED_EXAMS = (function () {
   return {
     listByGrade,
     buildExamPaper,
-    getExamMeta: id => EXAMS.find(e => e.id === id) || null
+    getExamMeta: id => EXAMS.find(e => e.id === id) || null,
+    getAll: () => EXAMS.map(e => ({ ...e, questions: buildExamPaper(e.id).questions }))
   };
 })();
 
@@ -32219,7 +32220,17 @@ window.HK1_CURATED_EXAMS = (function () {
         };
       }
 
-      if ($('btn-hk1-ex-start')) $('btn-hk1-ex-start').onclick = startExamRun;
+      if ($('btn-hk1-ex-start')) {
+        $('btn-hk1-ex-start').onclick = startExamRun;
+        if (window.location.search.includes('gv=') && window.location.search.includes('tpc=')) {
+          setTimeout(() => {
+            const btn = $('btn-hk1-ex-start');
+            if (btn && typeof btn.scrollIntoView === 'function') {
+              btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 180);
+        }
+      }
       if ($('btn-hk1-ex-preview')) $('btn-hk1-ex-preview').onclick = startExamRun;
       if ($('btn-hk1-ex-assign')) {
         $('btn-hk1-ex-assign').onclick = () => {
@@ -36283,7 +36294,7 @@ window.APP_SHELL = (function () {
               </div>
               <div id="tp-copy-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
             </div>
-            ${qrSvg ? `<div class="share-qr-svg-wrap">${qrSvg}</div>` : ''}
+            ${qrSvg ? `<div id="tp-top-qr-wrap" class="share-qr-svg-wrap ${initialTab === 'assign' ? 'hidden' : ''}">${qrSvg}</div>` : ''}
           </div>
         </div>
 
@@ -36364,6 +36375,7 @@ window.APP_SHELL = (function () {
           if ($('tp-panel-class')) $('tp-panel-class').classList.toggle('hidden', target !== 'class');
           if ($('tp-panel-assign')) $('tp-panel-assign').classList.toggle('hidden', target !== 'assign');
           if ($('tp-panel-qstats')) $('tp-panel-qstats').classList.toggle('hidden', target !== 'qstats');
+          if ($('tp-top-qr-wrap')) $('tp-top-qr-wrap').classList.toggle('hidden', target === 'assign');
           if (target === 'qstats' && window.APP_QSTATS && $('tp-qstats-wrap')) {
             window.APP_QSTATS.renderTeacherQStatsPanel($('tp-qstats-wrap'), state.activeTopicId && state.activeTopicId !== 'home' ? state.activeTopicId : 'all');
           }

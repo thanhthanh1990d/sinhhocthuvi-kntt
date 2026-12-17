@@ -97,6 +97,7 @@ window.HK1_CURATED_EXAMS = (function () {
   return {
     listByGrade,
     buildExamPaper,
-    getExamMeta: id => EXAMS.find(e => e.id === id) || null
+    getExamMeta: id => EXAMS.find(e => e.id === id) || null,
+    getAll: () => EXAMS.map(e => ({ ...e, questions: buildExamPaper(e.id).questions }))
   };
 })();
