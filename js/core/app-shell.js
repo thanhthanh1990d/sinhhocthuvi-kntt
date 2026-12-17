@@ -1478,9 +1478,9 @@ window.APP_SHELL = (function () {
     const baseUrl = getShareUrl();
     const stu = STUDENT ? STUDENT.getActiveProfile() : null;
     const myName = stu && !stu.isGuest ? stu.displayName : 'Bạn cùng lớp';
-    const shouldTagGv = state.userRole === 'teacher' && CLOUD && CLOUD.appendTeacherParam;
+    const shouldTagGv = (state.userRole === 'teacher' || (CLOUD && CLOUD.getCurrentUser && CLOUD.getCurrentUser())) && CLOUD && CLOUD.appendTeacherParam;
 
-    let url = baseUrl;
+    let url = shouldTagGv ? CLOUD.appendTeacherParam(baseUrl) : baseUrl;
     let inviteText = '';
     if (isCustomShare) {
       if (titleEl) titleEl.textContent = duelMeta.customTitle || '📤 Chia sẻ Bộ đề Ôn tập';
@@ -2211,8 +2211,10 @@ window.APP_SHELL = (function () {
   function openTeacherPortalModal(initialTab = 'class', prefill = null) {
     const modal = $('teacher-portal-modal');
     const body = $('teacher-portal-body');
+    const titleEl = $('teacher-portal-title');
     const closeBtn = $('btn-close-teacher-portal');
     if (!modal || !body) return;
+    if (titleEl) titleEl.textContent = '👩‍🏫 Cổng Giáo viên & Giao bài (?gv=)';
     const closeModal = () => modal.classList.add('hidden');
     if (closeBtn) closeBtn.onclick = closeModal;
     modal.onclick = e => { if (e.target === modal) closeModal(); };
@@ -2481,7 +2483,7 @@ window.APP_SHELL = (function () {
     if (titleEl) titleEl.textContent = '👤 Thông tin Tài khoản Giáo viên';
     const closeModal = () => {
       modal.classList.add('hidden');
-      if (titleEl) titleEl.textContent = '📤 Chia sẻ Lớp học & Thống kê (?gv=)';
+      if (titleEl) titleEl.textContent = '👩‍🏫 Cổng Giáo viên & Giao bài (?gv=)';
     };
     if (closeBtn) closeBtn.onclick = closeModal;
     modal.onclick = e => { if (e.target === modal) closeModal(); };
