@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-4ace001c";
+      window.__APP_BUILD_VERSION__ = "20261217-2f0d7a10";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -11496,6 +11496,7 @@ window.APP_TEACHER_BANK = (function () {
       basicTitle: 'Kho Cơ bản Chọn lọc — Sinh học KNTT',
       vipTitle: 'Kho Tài nguyên cấp cao (VD & VDC) — Sinh học KNTT',
       filterTier: 'all',
+      showReviewed: false,
       tempLogs: [],
       tempLoaded: false
     };
@@ -11653,14 +11654,23 @@ window.APP_TEACHER_BANK = (function () {
               <label class="export-field">
                 <span>Chọn bộ đề cần xem &amp; duyệt câu hỏi:</span>
                 <select id="cur-source-set-sel" class="compact-select">
-                  <option value="" ${!wState.focusSetId ? 'selected' : ''}>Tất cả bộ đề thô Giáo viên (${wState.allSourceSets.filter(s => !s.isCuratedPool).length} bộ)</option>
-                  <optgroup label="📂 Bộ đề thô của Giáo viên (Duyệt câu mới)">
-                    ${wState.allSourceSets.filter(s => !s.isCuratedPool).map(s => `<option value="${escapeHtml(s.id)}" ${wState.focusSetId === s.id ? 'selected' : ''}>${s.curatedDone ? '✅ ' : ''}${escapeHtml(s.title)} (${(s.questions || []).length} câu • ${escapeHtml(s.ownerName || 'GV')})</option>`).join('')}
-                  </optgroup>
+                  ${(() => {
+                    let revMap = {};
+                    try { revMap = JSON.parse(localStorage.getItem('sh_curator_reviewed_sets') || '{}'); } catch {}
+                    const isRev = s => Boolean(s.curatedDone || revMap[s.id]);
+                    const rawList = wState.allSourceSets.filter(s => !s.isCuratedPool && (wState.showReviewed || !isRev(s)));
+                    return `<option value="" ${!wState.focusSetId ? 'selected' : ''}>Tất cả bộ đề chưa duyệt (${rawList.length} bộ)</option>
+                      <optgroup label="📂 Bộ đề thô của Giáo viên &amp; Đề sưu tầm">
+                        ${rawList.map(s => `<option value="${escapeHtml(s.id)}" ${wState.focusSetId === s.id ? 'selected' : ''}>${isRev(s) ? '✅ ' : ''}${escapeHtml(s.title)} (${(s.questions || []).length} câu • ${escapeHtml(s.ownerName || 'GV')})</option>`).join('')}
+                      </optgroup>`;
+                  })()}
                   <optgroup label="🌐👑 Kho chuẩn đang xuất bản (Chỉnh sửa &amp; Điều chuyển)">
                     ${wState.allSourceSets.filter(s => s.isCuratedPool).map(s => `<option value="${escapeHtml(s.id)}" ${wState.focusSetId === s.id ? 'selected' : ''}>${s.poolTier === 'vip' ? '👑' : '🌐'} ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
                   </optgroup>
                 </select>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;margin-top:4px;cursor:pointer">
+                  <input type="checkbox" id="cur-show-reviewed" ${wState.showReviewed ? 'checked' : ''} /> 👁️ Hiện cả đề đã duyệt
+                </label>
               </label>
               <label class="export-field">
                 <span>Phạm vi Chuyên đề (khi quét tất cả):</span>
@@ -11789,6 +11799,12 @@ window.APP_TEACHER_BANK = (function () {
         };
       });
 
+      if ($('cur-show-reviewed')) {
+        $('cur-show-reviewed').onchange = e => {
+          wState.showReviewed = Boolean(e.target.checked);
+          renderWorkbench();
+        };
+      }
       if ($('cur-source-set-sel')) {
         $('cur-source-set-sel').onchange = e => {
           wState.focusSetId = e.target.value;
@@ -11890,6 +11906,15 @@ window.APP_TEACHER_BANK = (function () {
 
               if (basicItems.length) await groupAndPublish(basicItems, 'basic');
               if (vipItems.length) await groupAndPublish(vipItems, 'vip');
+              if (wState.focusSetId) {
+                try {
+                  const revMap = JSON.parse(localStorage.getItem('sh_curator_reviewed_sets') || '{}');
+                  revMap[wState.focusSetId] = Date.now();
+                  localStorage.setItem('sh_curator_reviewed_sets', JSON.stringify(revMap));
+                } catch {}
+                const targetSet = wState.allSourceSets.find(s => s.id === wState.focusSetId);
+                if (targetSet) targetSet.curatedDone = true;
+              }
               if (wState.focusSetId && CLOUD.markTeacherSetCurated) {
                 await CLOUD.markTeacherSetCurated(wState.focusSetId, `${basicItems.length} Cơ bản, ${vipItems.length} Cấp cao`);
               }
