@@ -2282,7 +2282,7 @@ window.APP_SHELL = (function () {
                 <label class="export-field" style="margin-bottom:8px">
                   <span>Chọn chuyên đề giao:</span>
                   <select id="tp-assign-topic" class="compact-select">
-                    ${TOPICS.filter(t => t.id !== 'home').map(t => `<option value="${escapeHtml(t.id)}" ${(prefill && prefill.topicId === t.id) ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
+                    ${(TOPICS && TOPICS.listRoadmap ? TOPICS.listRoadmap() : []).filter(t => t.id !== 'home').map(t => `<option value="${escapeHtml(t.id)}" ${(prefill && prefill.topicId === t.id) ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
                   </select>
                 </label>
                 <div class="practice-input-row" style="margin-bottom:6px">
