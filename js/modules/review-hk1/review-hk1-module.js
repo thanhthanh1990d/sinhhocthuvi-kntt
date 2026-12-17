@@ -2157,6 +2157,27 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     }
 
+    box.querySelectorAll('[data-draft-img]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftImg);
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.onchange = () => {
+          const f = inp.files && inp.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (state.studio.draft[idx]) {
+              state.studio.draft[idx].imageDataUrl = String(reader.result || '');
+              renderDraftList(box);
+            }
+          };
+          reader.readAsDataURL(f);
+        };
+        inp.click();
+      };
+    });
     box.querySelectorAll('[data-draft-del]').forEach(btn => {
       btn.onclick = () => {
         const idx = Number(btn.dataset.draftDel);
@@ -2203,17 +2224,28 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const dup = q.dupInfo;
     const isDup = dup && (dup.status === 'exact' || dup.status === 'near');
     const typeLabel = q.type === 'mcq' ? 'Phần I (MCQ)' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
+    const partName = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II' : 'Phần III');
+    const draftList = (state.studio && state.studio.draft) || [];
+    let partNum = 0;
+    for (let i = 0; i <= idx; i++) {
+      if (draftList[i] && draftList[i].type === q.type) partNum++;
+    }
+    const needsVisual = /(hình\s*(vẽ|bên|dưới|trên|sau)?|sơ\s*đồ|bảng\s*(sau|số\s*liệu|dưới)?|quan\s*sát\s*(hình|bảng|sơ\s*đồ)|bộ\s*nst)/i.test(q.question || '') && !q.imageDataUrl;
     return `
       <div class="hk1-draft-card ${needs ? 'needs-ai' : ''} ${isDup ? 'hk1-dup-card' : ''}" style="${isDup ? 'border-color:#fca5a5;background:#fff7ed' : ''}">
         <div class="section-title-row" style="margin-bottom:6px">
           <div class="title-row">
-            <strong>Câu ${idx + 1}</strong>
+            <strong>${partName} • Câu ${partNum || (idx + 1)}</strong>
+            <span class="helper-text" style="font-size:0.76rem">(#${idx + 1})</span>
             <span class="badge blue">${typeLabel}</span>
             <span class="badge ${needs ? 'amber' : 'green'}">${q.needsAiSolve ? '⚠️ Chưa có đáp án' : '✓ Đủ đáp án'}</span>
+            ${needsVisual ? '<span class="badge amber" style="background:#fef3c7;color:#b45309">⚠️ Cần đính kèm ảnh/bảng</span>' : ''}
+            ${q.imageDataUrl ? '<span class="badge green">🖼️ Đã có ảnh</span>' : ''}
             ${dup && dup.status === 'exact' ? '<span class="badge amber" style="background:#fee2e2;color:#b91c1c">🔁 Trùng 100%</span>' : ''}
             ${dup && dup.status === 'near' ? `<span class="badge amber">🔍 Gần giống ${Math.round((dup.similarity || 0.85) * 100)}%</span>` : ''}
           </div>
           <div style="display:flex;gap:6px;align-items:center">
+            <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Đính kèm ảnh/bảng từ máy">${q.imageDataUrl ? '🖼️ Đổi ảnh' : '🖼️ Đính kèm ảnh'}</button>
             <select data-draft-ch="${idx}" class="compact-select">
               ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${Number(q.chapter) === ch.id ? 'selected' : ''}>${escapeHtml(ch.short)}</option>`).join('')}
             </select>
@@ -2222,6 +2254,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         </div>
         ${isDup ? `<div style="font-size:0.78rem;color:#b91c1c;margin-bottom:4px">⚠️ Khớp với: <strong>${escapeHtml(dup.matchSource || 'Câu hỏi khác')}</strong></div>` : ''}
         <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${escapeHtml(q.question)}</div>
+        ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;margin:6px 0;display:block" alt="Hình minh họa" />` : ''}
         ${q.type === 'mcq' ? `
           <div style="font-size:0.84rem;display:grid;gap:2px;margin-bottom:6px">
             ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✅ ' : ''}${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</div>`).join('')}
