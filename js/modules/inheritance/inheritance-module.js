@@ -17,7 +17,7 @@
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'mendel', // 'mendel' | 'linkage' | 'chrom' | 'quiz'
+    activeSubtab: 'formulas', // 'formulas' | 'mendel' | 'linkage' | 'chrom' | 'quiz'
 
     // Tab 1: Mendel
     numPairs: 2,
@@ -967,18 +967,18 @@
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="mendel" role="tab">1. Lai Mendel & Punnett</button>
-            <button class="subtab" data-tab="linkage" role="tab">2. Hoán vị, Tương tác & X</button>
-            <button class="subtab" data-tab="chrom" role="tab">3. Đột biến NST & Tứ bội</button>
-            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 2</button>
-            <button class="subtab" data-tab="formulas" role="tab">5. Kiến thức & Công thức</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức &amp; Công thức</button>
+            <button class="subtab" data-tab="mendel" role="tab">2. Lai Mendel &amp; Punnett</button>
+            <button class="subtab" data-tab="linkage" role="tab">3. Hoán vị, Tương tác &amp; X</button>
+            <button class="subtab" data-tab="chrom" role="tab">4. Đột biến NST &amp; Tứ bội</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 2</button>
           </div>
 
-          <div id="inh-mendel-panel" class="inh-tab-panel active"></div>
+          <div id="inh-formulas-panel" class="inh-tab-panel active"></div>
+          <div id="inh-mendel-panel" class="inh-tab-panel"></div>
           <div id="inh-linkage-panel" class="inh-tab-panel"></div>
           <div id="inh-chrom-panel" class="inh-tab-panel"></div>
           <div id="inh-quiz-panel" class="inh-tab-panel"></div>
-          <div id="inh-formulas-panel" class="inh-tab-panel"></div>
         </div>
       </div>
     `;
@@ -1007,7 +1007,7 @@
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'mendel');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -1016,7 +1016,7 @@
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'mendel');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {

@@ -440,6 +440,7 @@ window.APP_TEACHER_BANK = (function () {
   }
 
   function renderTopicControlBarHtml({ topicId, activeSource = 'all', builtinCount = 0, isTeacher = false }) {
+    if (!isTeacher) return '';
     const sets = getTopicSets(topicId);
     const lockedVip = getTopicVipCatalog(topicId);
     const CLOUD = window.APP_CLOUD;

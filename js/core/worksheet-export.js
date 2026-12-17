@@ -566,7 +566,11 @@ window.APP_EXPORT = (function () {
         applyPrintPageRule(getPaperFooterText());
         $('print-area').innerHTML = buildWorksheetInnerHtml();
         commitExportedUsage();
-        window.print();
+        const isWebView = window.APP_CLOUD && window.APP_CLOUD.isInAppWebView && window.APP_CLOUD.isInAppWebView();
+        if (isWebView) {
+          alert('⚠️ Trình duyệt nhúng (Zalo/Messenger) thường chặn hộp thoại In/Lưu PDF. Thầy/cô hãy mở liên kết bằng Chrome để In/Lưu PDF, hoặc bấm "Tải file Word (.docx)" để lưu về máy.');
+        }
+        try { window.print(); } catch (e) {}
       });
     }
 

@@ -189,7 +189,7 @@
 
   const state = {
     activeGrade: 12, // 10 | 11 | 12
-    activeSubtab: 'practice', // 'practice' | 'exam' | 'studio' | 'library'
+    activeSubtab: 'exam', // 'exam' | 'practice' | 'curated' | 'studio' | 'library'
     // Tab 1 filters & answers
     filterChapter: 'all',
     filterType: 'all',
@@ -376,7 +376,7 @@
 
     if (mountContainer) {
       updateHeaderForGrade();
-      switchSubtab(state.activeSubtab || 'practice');
+      switchSubtab(state.activeSubtab || 'exam');
     }
   }
 
@@ -584,13 +584,15 @@
         </div>
 
         <div class="hk1-filters-grid">
-          <label class="export-field">
-            <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
-            <select id="hk1-prac-source" class="compact-select">
-              <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
-              ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
-            </select>
-          </label>
+          ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+            <label class="export-field">
+              <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
+              <select id="hk1-prac-source" class="compact-select">
+                <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
+                ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+              </select>
+            </label>
+          ` : ''}
 
           <label class="export-field">
             <span>Phạm vi chương:</span>
@@ -650,10 +652,12 @@
       ` : '<div class="feedback-box info">Không có câu hỏi nào khớp với bộ lọc hiện tại.</div>'}
     `;
 
-    $('hk1-prac-source').onchange = e => {
-      state.activeSetId = e.target.value || 'builtin';
-      renderPracticeTab();
-    };
+    if ($('hk1-prac-source')) {
+      $('hk1-prac-source').onchange = e => {
+        state.activeSetId = e.target.value || 'builtin';
+        renderPracticeTab();
+      };
+    }
     $('hk1-prac-chapter').onchange = e => {
       state.filterChapter = e.target.value || 'all';
       renderPracticeTab();
@@ -1108,13 +1112,15 @@
                 ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn</option>` : ''}
               </select>
             </label>
-            <label class="export-field">
-              <span>Nguồn câu hỏi:</span>
-              <select id="hk1-ex-source" class="compact-select">
-                <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
-                ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
-              </select>
-            </label>
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+              <label class="export-field">
+                <span>Nguồn câu hỏi:</span>
+                <select id="hk1-ex-source" class="compact-select">
+                  <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
+                  ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+                </select>
+              </label>
+            ` : ''}
           </div>
 
           ${!isCustomSetMode ? `
@@ -1235,15 +1241,17 @@
         renderExamTab();
       };
 
-      $('hk1-ex-source').onchange = e => {
-        ex.sourceSetId = e.target.value;
-        const pickedSet = findSetById(ex.sourceSetId);
-        if (pickedSet && pickedSet.examConfig) {
-          ex.config = { ...pickedSet.examConfig };
-          ex.preset = pickedSet.examConfig.preset || 'custom';
-        }
-        renderExamTab();
-      };
+      if ($('hk1-ex-source')) {
+        $('hk1-ex-source').onchange = e => {
+          ex.sourceSetId = e.target.value;
+          const pickedSet = findSetById(ex.sourceSetId);
+          if (pickedSet && pickedSet.examConfig) {
+            ex.config = { ...pickedSet.examConfig };
+            ex.preset = pickedSet.examConfig.preset || 'custom';
+          }
+          renderExamTab();
+        };
+      }
 
       const syncCustomInputs = () => {
         ex.config = {
@@ -2681,6 +2689,110 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     `;
   }
 
+  /* ================= SUBTAB 3: CURATED EXAMS (30 EXAMS, 10 PER GRADE 2026-2027) ================= */
+  function renderCuratedExamsTab() {
+    const box = $('hk1-curated-panel');
+    if (!box) return;
+    const CURATED = window.HK1_CURATED_EXAMS;
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    const exams = CURATED ? CURATED.listByGrade(state.activeGrade) : [];
+    const isTeacher = Boolean(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher');
+
+    box.innerHTML = `
+      <div class="section-box">
+        <div class="section-title-row">
+          <div>
+            <h3>📚 Bộ 10 Đề Sưu Tầm Cuối Kỳ I — ${escapeHtml(gm.label)} (Năm học 2026–2027)</h3>
+            <p class="helper-text" style="margin:2px 0 0">Tổng hợp theo ma trận đề thi các trường THPT Chuyên, Sở GD&amp;ĐT và trung tâm luyện thi uy tín chuẩn chương trình GDPT 2018 (KNTT).</p>
+          </div>
+          <span class="badge purple">10 Đề • 2026–2027</span>
+        </div>
+
+        ${exams.length ? `
+          <div class="hk1-set-grid" style="margin-top:10px">
+            ${exams.map((ex, i) => `
+              <div class="hk1-set-card">
+                <div class="section-title-row">
+                  <strong style="font-size:0.95rem">Đề ${i + 1}: ${escapeHtml(ex.title)}</strong>
+                  <span class="badge blue">Mã ${escapeHtml(ex.code)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:#475569;margin:4px 0 8px">
+                  <div>🏫 Nguồn: <strong>${escapeHtml(ex.source)}</strong></div>
+                  <div>⏱️ ${ex.durationMin} phút • ${ex.counts.mcq} TN + ${ex.counts.tf} Đ/S + ${ex.counts.short} Số • Năm ${escapeHtml(ex.schoolYear)}</div>
+                  <div>🎯 Trọng tâm: ${escapeHtml(ex.focus)}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="small-btn primary-outline" data-curated-exam="${escapeHtml(ex.id)}">⏱️ Thi thử ngay</button>
+                  <button type="button" class="small-btn" data-curated-prac="${escapeHtml(ex.id)}">📘 Luyện từng câu</button>
+                  ${isTeacher ? `<button type="button" class="small-btn accent-outline" data-curated-export="${escapeHtml(ex.id)}">🖨️ Tải Word / PDF</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="feedback-box info">Đang tải danh sách đề sưu tầm...</div>'}
+      </div>
+    `;
+
+    box.querySelectorAll('[data-curated-exam]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        if (!paper || !paper.questions.length) return;
+        const ex = state.exam;
+        ex.phase = 'running';
+        ex.preset = 'custom_set';
+        ex.questions = paper.questions;
+        ex.answers = {};
+        ex.durationSec = paper.meta.durationMin * 60;
+        ex.remainingSec = paper.meta.durationMin * 60;
+        ex.startedAtMs = Date.now();
+        ex.submitted = false;
+        ex.result = null;
+        if (ex.timerId) clearInterval(ex.timerId);
+        ex.timerId = setInterval(() => {
+          ex.remainingSec = Math.max(0, ex.remainingSec - 1);
+          const el = $('hk1-exam-timer');
+          if (el) el.textContent = formatDuration(ex.remainingSec);
+          if (ex.remainingSec <= 0) submitExam();
+        }, 1000);
+        switchSubtab('exam');
+      };
+    });
+
+    box.querySelectorAll('[data-curated-prac]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        if (!paper || !paper.questions.length) return;
+        const transientSet = {
+          id: paper.meta.id,
+          title: paper.meta.title,
+          grade: paper.meta.grade,
+          questions: paper.questions
+        };
+        state.library.activeSharedSet = transientSet;
+        state.activeSetId = paper.meta.id;
+        switchSubtab('practice');
+      };
+    });
+
+    box.querySelectorAll('[data-curated-export]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED || !window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        if (!paper || !paper.questions.length) return;
+        window.APP_EXPORT.openDirectSheet({
+          title: paper.meta.title.toUpperCase(),
+          subtitle: `${paper.meta.source} • Năm học ${paper.meta.schoolYear} • Thời gian: ${paper.meta.durationMin} phút`,
+          fileBaseName: `de-suu-tam-${paper.meta.id}`,
+          topicId: 'review-hk1',
+          questions: paper.questions,
+          renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(paper.questions, { isTeacherKey })
+        });
+      };
+    });
+  }
+
   /* ================= SHELL INTEGRATION & EXPORT ================= */
   function switchSubtab(tabName) {
     state.activeSubtab = tabName;
@@ -2693,8 +2805,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     mountContainer.querySelectorAll('.hk1-tab-panel').forEach(p => {
       p.classList.toggle('active', p.id === `hk1-${tabName}-panel`);
     });
-    if (tabName === 'practice') renderPracticeTab();
-    else if (tabName === 'exam') renderExamTab();
+    if (tabName === 'exam') renderExamTab();
+    else if (tabName === 'practice') renderPracticeTab();
+    else if (tabName === 'curated') renderCuratedExamsTab();
     else if (tabName === 'studio') renderStudioTab();
     else if (tabName === 'library') renderLibraryTab();
   }
@@ -2723,14 +2836,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
 
           <div class="subtabs hk1-subtabs" role="tablist">
-            <button class="subtab active" data-tab="practice" role="tab">1. Luyện theo dạng</button>
-            <button class="subtab" data-tab="exam" role="tab">2. Thi thử & Tùy biến đề</button>
-            <button class="subtab" data-tab="studio" role="tab">3. Tạo đề AI (Word/PDF)</button>
-            <button class="subtab" data-tab="library" role="tab">4. Kho đề & Nguồn chung</button>
+            <button class="subtab active" data-tab="exam" role="tab">1. Thi thử</button>
+            <button class="subtab" data-tab="practice" role="tab">2. Luyện theo dạng</button>
+            <button class="subtab" data-tab="curated" role="tab">3. Đề sưu tầm</button>
+            <button class="subtab teacher-only" data-tab="studio" role="tab">4. Tạo đề AI (Word/PDF)</button>
+            <button class="subtab teacher-only" data-tab="library" role="tab">5. Kho đề &amp; Nguồn chung</button>
           </div>
 
-          <div id="hk1-practice-panel" class="hk1-tab-panel active"></div>
-          <div id="hk1-exam-panel" class="hk1-tab-panel"></div>
+          <div id="hk1-exam-panel" class="hk1-tab-panel active"></div>
+          <div id="hk1-practice-panel" class="hk1-tab-panel"></div>
+          <div id="hk1-curated-panel" class="hk1-tab-panel"></div>
           <div id="hk1-studio-panel" class="hk1-tab-panel"></div>
           <div id="hk1-library-panel" class="hk1-tab-panel"></div>
         </div>
@@ -2836,7 +2951,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       }
 
       updateHeaderForGrade();
-      switchSubtab(state.activeSubtab || 'practice');
+      switchSubtab(state.activeSubtab || 'exam');
     },
 
     unmount() {
@@ -2846,7 +2961,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'practice');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'exam');
     },
 
     getProgressSummary(STUDENT) {

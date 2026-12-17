@@ -1917,6 +1917,15 @@ window.APP_SHELL = (function () {
 
         ${authTab === 'google' ? `
           <div class="section-box">
+            ${CLOUD && CLOUD.isInAppWebView && CLOUD.isInAppWebView() ? `
+              <div class="feedback-box error" style="margin-bottom:10px">
+                <strong>⚠️ Đang mở trong trình duyệt nhúng (Zalo / Messenger):</strong> Google thường chặn gõ bàn phím hoặc chặn OAuth bên trong trình duyệt nhúng. Hãy bấm nút bên dưới để mở bằng <strong>Chrome</strong> hoặc dùng tab <strong>🔑 Đăng nhập Email</strong>.
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <button type="button" id="btn-ta-open-chrome" class="small-btn primary-outline">🌐 Mở bằng Chrome</button>
+                  <button type="button" id="btn-ta-copy-link" class="small-btn">📋 Copy link mở trình duyệt</button>
+                </div>
+              </div>
+            ` : ''}
             <button type="button" id="btn-ta-google" class="ctrl-btn export-primary" style="width:100%;justify-content:center;min-height:46px">
               🌐 Đăng nhập bằng Tài khoản Google
             </button>
@@ -1977,6 +1986,26 @@ window.APP_SHELL = (function () {
             } else {
               renderBody();
             }
+          }
+        };
+      }
+
+      if ($('btn-ta-open-chrome')) {
+        $('btn-ta-open-chrome').onclick = () => {
+          const curUrl = window.location.href;
+          const noProto = curUrl.replace(/^https?:\/\//i, '');
+          const scheme = window.location.protocol === 'http:' ? 'http' : 'https';
+          const intentUrl = `intent://${noProto}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+          window.location.href = intentUrl;
+        };
+      }
+      if ($('btn-ta-copy-link')) {
+        $('btn-ta-copy-link').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            $('btn-ta-copy-link').textContent = '✅ Đã copy link!';
+          } catch {
+            window.prompt('Copy liên kết sau và dán vào Chrome:', window.location.href);
           }
         };
       }

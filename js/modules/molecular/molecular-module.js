@@ -17,7 +17,7 @@
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'central', // 'central' | 'mutation' | 'quiz' | 'formulas'
+    activeSubtab: 'formulas', // 'formulas' | 'central' | 'mutation' | 'quiz'
     presetId: DATA.PRESET_GENES[0].id,
     templateSeq: DATA.PRESET_GENES[0].template3to5,
     requireStartAug: true,
@@ -1047,16 +1047,16 @@
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="central" role="tab">1. DNA → Protein & Mã DT</button>
-            <button class="subtab" data-tab="mutation" role="tab">2. Đột biến & Operon lac</button>
-            <button class="subtab" data-tab="quiz" role="tab">3. Luyện tập & Tính toán</button>
-            <button class="subtab" data-tab="formulas" role="tab">4. Công thức nhanh</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức &amp; Công thức</button>
+            <button class="subtab" data-tab="central" role="tab">2. DNA → Protein &amp; Mã DT</button>
+            <button class="subtab" data-tab="mutation" role="tab">3. Đột biến &amp; Operon lac</button>
+            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập &amp; Tính toán</button>
           </div>
 
-          <div id="mol-central-panel" class="mol-tab-panel active"></div>
+          <div id="mol-formulas-panel" class="mol-tab-panel active"></div>
+          <div id="mol-central-panel" class="mol-tab-panel"></div>
           <div id="mol-mutation-panel" class="mol-tab-panel"></div>
           <div id="mol-quiz-panel" class="mol-tab-panel"></div>
-          <div id="mol-formulas-panel" class="mol-tab-panel"></div>
         </div>
       </div>
       ${window.APP_PRACTICE ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📖 Kiến thức mở rộng & Lưu ý quan trọng — Di truyền phân tử') : ''}
@@ -1086,7 +1086,7 @@
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'central');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -1095,7 +1095,7 @@
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'central');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {

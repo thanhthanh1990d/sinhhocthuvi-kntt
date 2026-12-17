@@ -17,7 +17,7 @@
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'growth', // 'growth' | 'foodweb' | 'pyramid' | 'quiz'
+    activeSubtab: 'formulas', // 'formulas' | 'growth' | 'foodweb' | 'pyramid' | 'quiz'
 
     // Tab 1 growth
     N0: 40,
@@ -782,18 +782,18 @@
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="growth" role="tab">1. Quần thể & Tăng trưởng</button>
-            <button class="subtab" data-tab="foodweb" role="tab">2. Lưới thức ăn & Quan hệ</button>
-            <button class="subtab" data-tab="pyramid" role="tab">3. Tháp năng lượng & Chu trình</button>
-            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 5</button>
-            <button class="subtab" data-tab="formulas" role="tab">5. Kiến thức trọng tâm</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức trọng tâm</button>
+            <button class="subtab" data-tab="growth" role="tab">2. Quần thể &amp; Tăng trưởng</button>
+            <button class="subtab" data-tab="foodweb" role="tab">3. Lưới thức ăn &amp; Quan hệ</button>
+            <button class="subtab" data-tab="pyramid" role="tab">4. Tháp năng lượng &amp; Chu trình</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 5</button>
           </div>
 
-          <div id="eco-growth-panel" class="eco-tab-panel active"></div>
+          <div id="eco-formulas-panel" class="eco-tab-panel active"></div>
+          <div id="eco-growth-panel" class="eco-tab-panel"></div>
           <div id="eco-foodweb-panel" class="eco-tab-panel"></div>
           <div id="eco-pyramid-panel" class="eco-tab-panel"></div>
           <div id="eco-quiz-panel" class="eco-tab-panel"></div>
-          <div id="eco-formulas-panel" class="eco-tab-panel"></div>
         </div>
       </div>
     `;
@@ -822,7 +822,7 @@
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'growth');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -831,7 +831,7 @@
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'growth');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {

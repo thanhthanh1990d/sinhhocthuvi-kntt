@@ -1523,7 +1523,7 @@ body.role-admin .non-admin-only {
 .tour-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1150;
+  z-index: 1140;
   background: rgba(15, 23, 42, 0.56);
   display: grid;
   place-items: center;
@@ -1531,10 +1531,14 @@ body.role-admin .non-admin-only {
 }
 
 .tour-card {
+  position: relative;
+  z-index: 1200;
   background: #ffffff;
   border: 2px solid var(--primary);
   border-radius: 16px;
   max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   width: 100%;
   padding: 18px 20px;
   box-shadow: 0 20px 48px rgba(15, 23, 42, 0.35);
@@ -1547,7 +1551,7 @@ body.role-admin .non-admin-only {
 
 .tour-focus {
   position: relative;
-  z-index: 1160 !important;
+  z-index: 1150 !important;
   box-shadow: 0 0 0 4px #facc15, 0 0 0 10px rgba(250, 204, 21, 0.28) !important;
   border-radius: 12px;
 }

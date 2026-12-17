@@ -17,7 +17,7 @@
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'factors', // 'factors' | 'evidence' | 'speciation' | 'quiz'
+    activeSubtab: 'formulas', // 'formulas' | 'factors' | 'evidence' | 'speciation' | 'quiz'
 
     // Tab 1 simulation
     p0: 0.5,
@@ -806,18 +806,18 @@
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="factors" role="tab">1. Mô phỏng 5 Nhân tố</button>
-            <button class="subtab" data-tab="evidence" role="tab">2. Bằng chứng tiến hóa</button>
-            <button class="subtab" data-tab="speciation" role="tab">3. Hình thành loài & Cách li</button>
-            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 4</button>
-            <button class="subtab" data-tab="formulas" role="tab">5. Kiến thức trọng tâm</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức trọng tâm</button>
+            <button class="subtab" data-tab="factors" role="tab">2. Mô phỏng 5 Nhân tố</button>
+            <button class="subtab" data-tab="evidence" role="tab">3. Bằng chứng tiến hóa</button>
+            <button class="subtab" data-tab="speciation" role="tab">4. Hình thành loài &amp; Cách li</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 4</button>
           </div>
 
-          <div id="evo-factors-panel" class="evo-tab-panel active"></div>
+          <div id="evo-formulas-panel" class="evo-tab-panel active"></div>
+          <div id="evo-factors-panel" class="evo-tab-panel"></div>
           <div id="evo-evidence-panel" class="evo-tab-panel"></div>
           <div id="evo-speciation-panel" class="evo-tab-panel"></div>
           <div id="evo-quiz-panel" class="evo-tab-panel"></div>
-          <div id="evo-formulas-panel" class="evo-tab-panel"></div>
         </div>
       </div>
     `;
@@ -846,7 +846,7 @@
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'factors');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -855,7 +855,7 @@
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'factors');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {

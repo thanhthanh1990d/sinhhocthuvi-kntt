@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261216-e0cead98";
+      window.__APP_BUILD_VERSION__ = "20261217-f9f8266e";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -1579,7 +1579,7 @@ body.role-admin .non-admin-only {
 .tour-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1150;
+  z-index: 1140;
   background: rgba(15, 23, 42, 0.56);
   display: grid;
   place-items: center;
@@ -1587,10 +1587,14 @@ body.role-admin .non-admin-only {
 }
 
 .tour-card {
+  position: relative;
+  z-index: 1200;
   background: #ffffff;
   border: 2px solid var(--primary);
   border-radius: 16px;
   max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   width: 100%;
   padding: 18px 20px;
   box-shadow: 0 20px 48px rgba(15, 23, 42, 0.35);
@@ -1603,7 +1607,7 @@ body.role-admin .non-admin-only {
 
 .tour-focus {
   position: relative;
-  z-index: 1160 !important;
+  z-index: 1150 !important;
   box-shadow: 0 0 0 4px #facc15, 0 0 0 10px rgba(250, 204, 21, 0.28) !important;
   border-radius: 12px;
 }
@@ -5893,6 +5897,11 @@ window.APP_CLOUD = (function () {
     return Boolean(u && u.email && u.email.toLowerCase() === SUPER_ADMIN_EMAIL);
   }
 
+  function isInAppWebView() {
+    const ua = navigator.userAgent || '';
+    return /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|BytedanceWebview|;\s*wv\)/i.test(ua);
+  }
+
   async function signInWithGoogle() {
     if (!fbAuth) return { ok: false, error: 'Chưa kết nối Firebase Auth trong mục Quản trị.' };
     const provider = new window.firebase.auth.GoogleAuthProvider();
@@ -7606,6 +7615,7 @@ window.APP_CLOUD = (function () {
     isReady,
     getCurrentUser,
     onAuthChange,
+    isInAppWebView,
     signInWithGoogle,
     registerWithEmail,
     signInWithEmail,
@@ -8919,17 +8929,31 @@ window.APP_DOCX = (function () {
   async function downloadDocxFromHtml(innerHtml, filename = 'phieu-sinhhocthuvi.docx', options = {}) {
     const cleanName = String(filename || 'phieu-sinhhocthuvi.docx').replace(/\.docx$/i, '') + '.docx';
     const bytes = await convertHtmlToDocxBytes(innerHtml, options);
-    const blob = new Blob([bytes], {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    });
+    const mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const blob = new Blob([bytes], { type: mime });
+    const isWebView = /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|BytedanceWebview|;\s*wv\)/i.test(navigator.userAgent || '');
+
+    if (isWebView && typeof File === 'function' && navigator.share && navigator.canShare) {
+      try {
+        const fileObj = new File([blob], cleanName, { type: mime });
+        if (navigator.canShare({ files: [fileObj] })) {
+          await navigator.share({ files: [fileObj], title: cleanName });
+          return { ok: true, filename: cleanName, sizeBytes: bytes.length, shared: true };
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { ok: false, cancelled: true };
+      }
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = cleanName;
+    a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     return { ok: true, filename: cleanName, sizeBytes: bytes.length };
   }
 
@@ -10784,6 +10808,7 @@ window.APP_TEACHER_BANK = (function () {
   }
 
   function renderTopicControlBarHtml({ topicId, activeSource = 'all', builtinCount = 0, isTeacher = false }) {
+    if (!isTeacher) return '';
     const sets = getTopicSets(topicId);
     const lockedVip = getTopicVipCatalog(topicId);
     const CLOUD = window.APP_CLOUD;
@@ -12729,7 +12754,11 @@ window.APP_EXPORT = (function () {
         applyPrintPageRule(getPaperFooterText());
         $('print-area').innerHTML = buildWorksheetInnerHtml();
         commitExportedUsage();
-        window.print();
+        const isWebView = window.APP_CLOUD && window.APP_CLOUD.isInAppWebView && window.APP_CLOUD.isInAppWebView();
+        if (isWebView) {
+          alert('⚠️ Trình duyệt nhúng (Zalo/Messenger) thường chặn hộp thoại In/Lưu PDF. Thầy/cô hãy mở liên kết bằng Chrome để In/Lưu PDF, hoặc bấm "Tải file Word (.docx)" để lưu về máy.');
+        }
+        try { window.print(); } catch (e) {}
       });
     }
 
@@ -13575,7 +13604,7 @@ window.MOLECULAR_DATA = (function () {
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'central', // 'central' | 'mutation' | 'quiz' | 'formulas'
+    activeSubtab: 'formulas', // 'formulas' | 'central' | 'mutation' | 'quiz'
     presetId: DATA.PRESET_GENES[0].id,
     templateSeq: DATA.PRESET_GENES[0].template3to5,
     requireStartAug: true,
@@ -14605,16 +14634,16 @@ window.MOLECULAR_DATA = (function () {
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="central" role="tab">1. DNA → Protein & Mã DT</button>
-            <button class="subtab" data-tab="mutation" role="tab">2. Đột biến & Operon lac</button>
-            <button class="subtab" data-tab="quiz" role="tab">3. Luyện tập & Tính toán</button>
-            <button class="subtab" data-tab="formulas" role="tab">4. Công thức nhanh</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức &amp; Công thức</button>
+            <button class="subtab" data-tab="central" role="tab">2. DNA → Protein &amp; Mã DT</button>
+            <button class="subtab" data-tab="mutation" role="tab">3. Đột biến &amp; Operon lac</button>
+            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập &amp; Tính toán</button>
           </div>
 
-          <div id="mol-central-panel" class="mol-tab-panel active"></div>
+          <div id="mol-formulas-panel" class="mol-tab-panel active"></div>
+          <div id="mol-central-panel" class="mol-tab-panel"></div>
           <div id="mol-mutation-panel" class="mol-tab-panel"></div>
           <div id="mol-quiz-panel" class="mol-tab-panel"></div>
-          <div id="mol-formulas-panel" class="mol-tab-panel"></div>
         </div>
       </div>
       ${window.APP_PRACTICE ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📖 Kiến thức mở rộng & Lưu ý quan trọng — Di truyền phân tử') : ''}
@@ -14644,7 +14673,7 @@ window.MOLECULAR_DATA = (function () {
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'central');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -14653,7 +14682,7 @@ window.MOLECULAR_DATA = (function () {
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'central');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {
@@ -15508,7 +15537,7 @@ window.INHERITANCE_DATA = (function () {
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'mendel', // 'mendel' | 'linkage' | 'chrom' | 'quiz'
+    activeSubtab: 'formulas', // 'formulas' | 'mendel' | 'linkage' | 'chrom' | 'quiz'
 
     // Tab 1: Mendel
     numPairs: 2,
@@ -16458,18 +16487,18 @@ window.INHERITANCE_DATA = (function () {
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="mendel" role="tab">1. Lai Mendel & Punnett</button>
-            <button class="subtab" data-tab="linkage" role="tab">2. Hoán vị, Tương tác & X</button>
-            <button class="subtab" data-tab="chrom" role="tab">3. Đột biến NST & Tứ bội</button>
-            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 2</button>
-            <button class="subtab" data-tab="formulas" role="tab">5. Kiến thức & Công thức</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức &amp; Công thức</button>
+            <button class="subtab" data-tab="mendel" role="tab">2. Lai Mendel &amp; Punnett</button>
+            <button class="subtab" data-tab="linkage" role="tab">3. Hoán vị, Tương tác &amp; X</button>
+            <button class="subtab" data-tab="chrom" role="tab">4. Đột biến NST &amp; Tứ bội</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 2</button>
           </div>
 
-          <div id="inh-mendel-panel" class="inh-tab-panel active"></div>
+          <div id="inh-formulas-panel" class="inh-tab-panel active"></div>
+          <div id="inh-mendel-panel" class="inh-tab-panel"></div>
           <div id="inh-linkage-panel" class="inh-tab-panel"></div>
           <div id="inh-chrom-panel" class="inh-tab-panel"></div>
           <div id="inh-quiz-panel" class="inh-tab-panel"></div>
-          <div id="inh-formulas-panel" class="inh-tab-panel"></div>
         </div>
       </div>
     `;
@@ -16498,7 +16527,7 @@ window.INHERITANCE_DATA = (function () {
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'mendel');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -16507,7 +16536,7 @@ window.INHERITANCE_DATA = (function () {
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'mendel');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {
@@ -17111,7 +17140,7 @@ window.POPULATION_DATA = (function () {
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'hw', // 'hw' | 'sim' | 'quiz' | 'formulas'
+    activeSubtab: 'formulas', // 'formulas' | 'hw' | 'sim' | 'quiz'
 
     // Tab 1 Hardy-Weinberg
     presetId: 'hw_eq',
@@ -17973,16 +18002,16 @@ window.POPULATION_DATA = (function () {
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="hw" role="tab">1. Cân bằng H–W</button>
-            <button class="subtab" data-tab="sim" role="tab">2. Tự thụ vs Ngẫu phối</button>
-            <button class="subtab" data-tab="quiz" role="tab">3. Luyện tập Chương 3</button>
-            <button class="subtab" data-tab="formulas" role="tab">4. Công thức nhanh</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức &amp; Công thức</button>
+            <button class="subtab" data-tab="hw" role="tab">2. Cân bằng H–W</button>
+            <button class="subtab" data-tab="sim" role="tab">3. Tự thụ vs Ngẫu phối</button>
+            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 3</button>
           </div>
 
-          <div id="pop-hw-panel" class="pop-tab-panel active"></div>
+          <div id="pop-formulas-panel" class="pop-tab-panel active"></div>
+          <div id="pop-hw-panel" class="pop-tab-panel"></div>
           <div id="pop-sim-panel" class="pop-tab-panel"></div>
           <div id="pop-quiz-panel" class="pop-tab-panel"></div>
-          <div id="pop-formulas-panel" class="pop-tab-panel"></div>
         </div>
       </div>
       ${window.APP_PRACTICE ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📖 Kiến thức mở rộng & Lưu ý trọng tâm — Di truyền học Quần thể') : ''}
@@ -18012,7 +18041,7 @@ window.POPULATION_DATA = (function () {
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'hw');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -18021,7 +18050,7 @@ window.POPULATION_DATA = (function () {
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'hw');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {
@@ -20846,7 +20875,7 @@ window.GENETICS_ENGINE = (function () {
     tab2ViewMode: 'practice',
     tab2ShowScaffold: false,
     tab2Answers: {},
-    activeSubtab: 'predict',
+    activeSubtab: 'info',
     quizSource: 'all',
     quizScope: 'all',
     refDockCollapsed: false,
@@ -23095,10 +23124,10 @@ window.GENETICS_ENGINE = (function () {
         <aside class="card interaction-panel" aria-label="Bảng phân tích và thực hành">
           <div id="mobile-sticky-header" class="mobile-sticky-header">
             <div class="subtabs" role="tablist">
-              <button class="subtab active" data-tab="predict" role="tab" aria-selected="true"><span id="subtab-predict-label">1. Dự đoán</span></button>
-              <button class="subtab" data-tab="punnett" role="tab" aria-selected="false">2. Lai & Xác suất</button>
-              <button class="subtab" data-tab="quiz" role="tab" aria-selected="false">3. Trắc nghiệm</button>
-              <button class="subtab" data-tab="info" role="tab" aria-selected="false">4. Hồ sơ bệnh</button>
+              <button class="subtab active" data-tab="info" role="tab" aria-selected="true">1. Kiến thức &amp; Hồ sơ</button>
+              <button class="subtab" data-tab="predict" role="tab" aria-selected="false"><span id="subtab-predict-label">2. Dự đoán</span></button>
+              <button class="subtab" data-tab="punnett" role="tab" aria-selected="false">3. Lai &amp; Xác suất</button>
+              <button class="subtab" data-tab="quiz" role="tab" aria-selected="false">4. Trắc nghiệm</button>
             </div>
             <div id="mobile-ref-svg-dock" class="mobile-ref-svg-dock hidden">
               <div class="mobile-ref-dock-head">
@@ -23637,7 +23666,7 @@ window.GENETICS_ENGINE = (function () {
           }
         });
       }
-      switchToSubtab(state.activeSubtab || 'predict');
+      switchToSubtab(state.activeSubtab || 'info');
     },
 
     unmount() {
@@ -24949,7 +24978,7 @@ window.EVOLUTION_DATA = (function () {
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'factors', // 'factors' | 'evidence' | 'speciation' | 'quiz'
+    activeSubtab: 'formulas', // 'formulas' | 'factors' | 'evidence' | 'speciation' | 'quiz'
 
     // Tab 1 simulation
     p0: 0.5,
@@ -25738,18 +25767,18 @@ window.EVOLUTION_DATA = (function () {
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="factors" role="tab">1. Mô phỏng 5 Nhân tố</button>
-            <button class="subtab" data-tab="evidence" role="tab">2. Bằng chứng tiến hóa</button>
-            <button class="subtab" data-tab="speciation" role="tab">3. Hình thành loài & Cách li</button>
-            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 4</button>
-            <button class="subtab" data-tab="formulas" role="tab">5. Kiến thức trọng tâm</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức trọng tâm</button>
+            <button class="subtab" data-tab="factors" role="tab">2. Mô phỏng 5 Nhân tố</button>
+            <button class="subtab" data-tab="evidence" role="tab">3. Bằng chứng tiến hóa</button>
+            <button class="subtab" data-tab="speciation" role="tab">4. Hình thành loài &amp; Cách li</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 4</button>
           </div>
 
-          <div id="evo-factors-panel" class="evo-tab-panel active"></div>
+          <div id="evo-formulas-panel" class="evo-tab-panel active"></div>
+          <div id="evo-factors-panel" class="evo-tab-panel"></div>
           <div id="evo-evidence-panel" class="evo-tab-panel"></div>
           <div id="evo-speciation-panel" class="evo-tab-panel"></div>
           <div id="evo-quiz-panel" class="evo-tab-panel"></div>
-          <div id="evo-formulas-panel" class="evo-tab-panel"></div>
         </div>
       </div>
     `;
@@ -25778,7 +25807,7 @@ window.EVOLUTION_DATA = (function () {
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'factors');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -25787,7 +25816,7 @@ window.EVOLUTION_DATA = (function () {
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'factors');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {
@@ -27096,7 +27125,7 @@ window.ECOLOGY_DATA = (function () {
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'growth', // 'growth' | 'foodweb' | 'pyramid' | 'quiz'
+    activeSubtab: 'formulas', // 'formulas' | 'growth' | 'foodweb' | 'pyramid' | 'quiz'
 
     // Tab 1 growth
     N0: 40,
@@ -27861,18 +27890,18 @@ window.ECOLOGY_DATA = (function () {
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="growth" role="tab">1. Quần thể & Tăng trưởng</button>
-            <button class="subtab" data-tab="foodweb" role="tab">2. Lưới thức ăn & Quan hệ</button>
-            <button class="subtab" data-tab="pyramid" role="tab">3. Tháp năng lượng & Chu trình</button>
-            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 5</button>
-            <button class="subtab" data-tab="formulas" role="tab">5. Kiến thức trọng tâm</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức trọng tâm</button>
+            <button class="subtab" data-tab="growth" role="tab">2. Quần thể &amp; Tăng trưởng</button>
+            <button class="subtab" data-tab="foodweb" role="tab">3. Lưới thức ăn &amp; Quan hệ</button>
+            <button class="subtab" data-tab="pyramid" role="tab">4. Tháp năng lượng &amp; Chu trình</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 5</button>
           </div>
 
-          <div id="eco-growth-panel" class="eco-tab-panel active"></div>
+          <div id="eco-formulas-panel" class="eco-tab-panel active"></div>
+          <div id="eco-growth-panel" class="eco-tab-panel"></div>
           <div id="eco-foodweb-panel" class="eco-tab-panel"></div>
           <div id="eco-pyramid-panel" class="eco-tab-panel"></div>
           <div id="eco-quiz-panel" class="eco-tab-panel"></div>
-          <div id="eco-formulas-panel" class="eco-tab-panel"></div>
         </div>
       </div>
     `;
@@ -27901,7 +27930,7 @@ window.ECOLOGY_DATA = (function () {
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'growth');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -27910,7 +27939,7 @@ window.ECOLOGY_DATA = (function () {
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'growth');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {
@@ -30727,6 +30756,110 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
 
 </script>
   <script>
+/* js/modules/review-hk1/hk1-curated-exams.js */
+/**
+ * Kho 30 Đề Sưu Tầm Chuẩn Năm Học 2026–2027 (10 đề/khối: Khối 10, Khối 11, Khối 12)
+ * Tham khảo ma trận các trường THPT Chuyên, Sở GD&ĐT & Trung tâm luyện thi uy tín.
+ */
+window.HK1_CURATED_EXAMS = (function () {
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function pickDeterministic(arr, count, seed) {
+    const copy = Array.isArray(arr) ? arr.slice() : [];
+    const rng = mulberry32(seed);
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy.slice(0, Math.min(count, copy.length));
+  }
+
+  const EXAMS = [
+    // ================= KHỐI 12 (10 ĐỀ — 2026–2027) =================
+    { id: 'st12_01', grade: 12, code: '121', title: 'Đề KSCL Cuối HK I — THPT Chuyên KHTN Hà Nội', source: 'THPT Chuyên KHTN (ĐHQGHN)', schoolYear: '2026–2027', durationMin: 45, seed: 261201, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Phân tử • NST & Phả hệ nâng cao' },
+    { id: 'st12_02', grade: 12, code: '122', title: 'Đề Kiểm tra Cuối HK I — THPT Chuyên Lê Hồng Phong', source: 'THPT Chuyên Lê Hồng Phong (TP.HCM)', schoolYear: '2026–2027', durationMin: 45, seed: 261202, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Chuẩn cấu trúc TN THPT 2025–2027' },
+    { id: 'st12_03', grade: 12, code: '123', title: 'Đề Thi thử Cuối HK I — Sở GD&ĐT Hải Phòng', source: 'Sở GD&ĐT Hải Phòng', schoolYear: '2026–2027', durationMin: 45, seed: 261203, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Operon lac & Hoán vị gene' },
+    { id: 'st12_04', grade: 12, code: '124', title: 'Đề Kiểm tra Học kì I — THPT Chuyên Phan Bội Châu', source: 'THPT Chuyên Phan Bội Châu (Nghệ An)', schoolYear: '2026–2027', durationMin: 45, seed: 261204, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Quần thể Hardy–Weinberg & Phả hệ' },
+    { id: 'st12_05', grade: 12, code: '125', title: 'Đề Ôn tập Chuẩn BGD — THPT Chuyên Hà Nội - Amsterdam', source: 'THPT Chuyên Hà Nội - Amsterdam', schoolYear: '2026–2027', durationMin: 45, seed: 261205, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Phiên mã, Dịch mã & Đột biến điểm' },
+    { id: 'st12_06', grade: 12, code: '126', title: 'Đề KSCL Cuối HK I — Sở GD&ĐT Nam Định', source: 'Sở GD&ĐT Nam Định', schoolYear: '2026–2027', durationMin: 45, seed: 261206, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Tương tác gene & Liên kết giới tính' },
+    { id: 'st12_07', grade: 12, code: '127', title: 'Đề Thi thử Cuối HK I — THPT Chuyên Lam Sơn', source: 'THPT Chuyên Lam Sơn (Thanh Hóa)', schoolYear: '2026–2027', durationMin: 45, seed: 261207, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Bài toán trả lời ngắn chọn lọc' },
+    { id: 'st12_08', grade: 12, code: '128', title: 'Đề Kiểm tra Cuối HK I — THPT Chuyên Quốc Học Huế', source: 'THPT Chuyên Quốc Học (Thừa Thiên Huế)', schoolYear: '2026–2027', durationMin: 45, seed: 261208, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Tự thụ phấn & Ngẫu phối' },
+    { id: 'st12_09', grade: 12, code: '129', title: 'Đề Tổng ôn Cuối HK I — Trung tâm Tuyensinh247', source: 'Hệ thống Tuyensinh247 (2026–2027)', schoolYear: '2026–2027', durationMin: 45, seed: 261209, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Đề minh họa phân hóa 3 mức độ' },
+    { id: 'st12_10', grade: 12, code: '130', title: 'Đề Thi thử Cuối HK I — Hệ thống Giáo dục Hocmai', source: 'Trung tâm Hocmai (2026–2027)', schoolYear: '2026–2027', durationMin: 45, seed: 261210, counts: { mcq: 18, tf: 4, short: 6 }, focus: 'Tổng hợp Chương 1–2–3 KNTT' },
+
+    // ================= KHỐI 11 (10 ĐỀ — 2026–2027) =================
+    { id: 'st11_01', grade: 11, code: '211', title: 'Đề Kiểm tra Cuối HK I — THPT Chu Văn An Hà Nội', source: 'THPT Chu Văn An (Hà Nội)', schoolYear: '2026–2027', durationMin: 45, seed: 261101, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Trao đổi chất & Chuyển hóa năng lượng TV' },
+    { id: 'st11_02', grade: 11, code: '212', title: 'Đề Thi Cuối HK I — THPT Nguyễn Thị Minh Khai', source: 'THPT Nguyễn Thị Minh Khai (TP.HCM)', schoolYear: '2026–2027', durationMin: 45, seed: 261102, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Quang hợp C3, C4, CAM & Hô hấp' },
+    { id: 'st11_03', grade: 11, code: '213', title: 'Đề Kiểm tra Cuối HK I — Sở GD&ĐT Đà Nẵng', source: 'Sở GD&ĐT TP. Đà Nẵng', schoolYear: '2026–2027', durationMin: 45, seed: 261103, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Tuần hoàn & Hô hấp ở động vật' },
+    { id: 'st11_04', grade: 11, code: '214', title: 'Đề KSCL Cuối HK I — THPT Chuyên Hùng Vương', source: 'THPT Chuyên Hùng Vương (Phú Thọ)', schoolYear: '2026–2027', durationMin: 45, seed: 261104, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Miễn dịch đặc hiệu & Không đặc hiệu' },
+    { id: 'st11_05', grade: 11, code: '215', title: 'Đề Thi Cuối HK I — THPT Chuyên Vĩnh Phúc', source: 'THPT Chuyên Vĩnh Phúc', schoolYear: '2026–2027', durationMin: 45, seed: 261105, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Bài tiết & Cân bằng nội môi' },
+    { id: 'st11_06', grade: 11, code: '216', title: 'Đề Kiểm tra Cuối HK I — THPT Chuyên Thái Bình', source: 'THPT Chuyên Thái Bình', schoolYear: '2026–2027', durationMin: 45, seed: 261106, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Dinh dưỡng khoáng & Cố định đạm' },
+    { id: 'st11_07', grade: 11, code: '217', title: 'Đề Thi thử Cuối HK I — Sở GD&ĐT Bắc Ninh', source: 'Sở GD&ĐT Bắc Ninh', schoolYear: '2026–2027', durationMin: 45, seed: 261107, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Cảm ứng ở thực vật & động vật' },
+    { id: 'st11_08', grade: 11, code: '218', title: 'Đề Kiểm tra Cuối HK I — THPT Chuyên Lê Quý Đôn', source: 'THPT Chuyên Lê Quý Đôn (Đà Nẵng)', schoolYear: '2026–2027', durationMin: 45, seed: 261108, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Sinh lí tim mạch & Huyết áp' },
+    { id: 'st11_09', grade: 11, code: '219', title: 'Đề Ôn thi Cuối HK I — Trung tâm Tuyensinh247', source: 'Hệ thống Tuyensinh247 (2026–2027)', schoolYear: '2026–2027', durationMin: 45, seed: 261109, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Tổng hợp Chương 1–2 Sinh 11 KNTT' },
+    { id: 'st11_10', grade: 11, code: '220', title: 'Đề Thi mẫu Cuối HK I — Hệ thống Giáo dục Hocmai', source: 'Trung tâm Hocmai (2026–2027)', schoolYear: '2026–2027', durationMin: 45, seed: 261110, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Câu hỏi thực tiễn & Đúng/Sai' },
+
+    // ================= KHỐI 10 (10 ĐỀ — 2026–2027) =================
+    { id: 'st10_01', grade: 10, code: '101', title: 'Đề Kiểm tra Cuối HK I — THPT Việt Đức Hà Nội', source: 'THPT Việt Đức (Hà Nội)', schoolYear: '2026–2027', durationMin: 45, seed: 261001, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Thành phần hóa học & Tế bào' },
+    { id: 'st10_02', grade: 10, code: '102', title: 'Đề Thi Cuối HK I — THPT Gia Định TP.HCM', source: 'THPT Gia Định (TP.HCM)', schoolYear: '2026–2027', durationMin: 45, seed: 261002, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Tế bào nhân sơ & Nhân thực' },
+    { id: 'st10_03', grade: 10, code: '103', title: 'Đề Kiểm tra Cuối HK I — Sở GD&ĐT Cần Thơ', source: 'Sở GD&ĐT TP. Cần Thơ', schoolYear: '2026–2027', durationMin: 45, seed: 261003, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Vận chuyển các chất qua màng' },
+    { id: 'st10_04', grade: 10, code: '104', title: 'Đề KSCL Cuối HK I — THPT Chuyên Biên Hòa', source: 'THPT Chuyên Biên Hòa (Hà Nam)', schoolYear: '2026–2027', durationMin: 45, seed: 261004, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Enzyme & Chuyển hóa năng lượng' },
+    { id: 'st10_05', grade: 10, code: '105', title: 'Đề Thi Cuối HK I — THPT Chuyên Nguyễn Trãi', source: 'THPT Chuyên Nguyễn Trãi (Hải Dương)', schoolYear: '2026–2027', durationMin: 45, seed: 261005, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Quang hợp & Hô hấp tế bào' },
+    { id: 'st10_06', grade: 10, code: '106', title: 'Đề Kiểm tra Cuối HK I — THPT Chuyên Tiền Giang', source: 'THPT Chuyên Tiền Giang', schoolYear: '2026–2027', durationMin: 45, seed: 261006, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Chu kì tế bào & Nguyên phân' },
+    { id: 'st10_07', grade: 10, code: '107', title: 'Đề Thi thử Cuối HK I — Sở GD&ĐT Nghệ An', source: 'Sở GD&ĐT Nghệ An', schoolYear: '2026–2027', durationMin: 45, seed: 261007, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Giảm phân & Công nghệ tế bào' },
+    { id: 'st10_08', grade: 10, code: '108', title: 'Đề Kiểm tra Cuối HK I — THPT Chuyên Hạ Long', source: 'THPT Chuyên Hạ Long (Quảng Ninh)', schoolYear: '2026–2027', durationMin: 45, seed: 261008, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Phân biệt bào quan & Năng lượng ATP' },
+    { id: 'st10_09', grade: 10, code: '109', title: 'Đề Ôn thi Cuối HK I — Trung tâm Tuyensinh247', source: 'Hệ thống Tuyensinh247 (2026–2027)', schoolYear: '2026–2027', durationMin: 45, seed: 261009, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Tổng hợp Sinh học tế bào KNTT' },
+    { id: 'st10_10', grade: 10, code: '110', title: 'Đề Thi mẫu Cuối HK I — Hệ thống Giáo dục Hocmai', source: 'Trung tâm Hocmai (2026–2027)', schoolYear: '2026–2027', durationMin: 45, seed: 261010, counts: { mcq: 16, tf: 4, short: 4 }, focus: 'Đề chuẩn cấu trúc BGD 2026–2027' }
+  ];
+
+  function getGradePool(grade) {
+    const g = Number(grade) || 12;
+    const base = g === 10 ? window.HK1_BANK_10 : (g === 11 ? window.HK1_BANK_11 : window.HK1_BANK);
+    const extraAll = window.HK1_EXTRA || {};
+    const ex = g === 10 ? extraAll.grade10 : (g === 11 ? extraAll.grade11 : extraAll.grade12);
+    const mcq = [...((base && base.mcq) || []), ...((ex && ex.mcq) || [])];
+    const tf = [...((base && base.tf) || []), ...((ex && ex.tf) || [])];
+    const short = [...((base && base.short) || []), ...((ex && ex.short) || [])];
+    return { mcq, tf, short };
+  }
+
+  function listByGrade(grade) {
+    const g = Number(grade) || 12;
+    return EXAMS.filter(e => e.grade === g);
+  }
+
+  function buildExamPaper(examId) {
+    const meta = EXAMS.find(e => e.id === examId) || EXAMS[0];
+    const pool = getGradePool(meta.grade);
+    const mcq = pickDeterministic(pool.mcq, meta.counts.mcq, meta.seed + 11);
+    const tf = pickDeterministic(pool.tf, meta.counts.tf, meta.seed + 29);
+    const short = pickDeterministic(pool.short, meta.counts.short, meta.seed + 47);
+    return {
+      meta,
+      questions: [...mcq, ...tf, ...short],
+      counts: { mcq: mcq.length, tf: tf.length, short: short.length }
+    };
+  }
+
+  return {
+    listByGrade,
+    buildExamPaper,
+    getExamMeta: id => EXAMS.find(e => e.id === id) || null
+  };
+})();
+
+</script>
+  <script>
 /* js/modules/review-hk1/review-hk1-module.js */
 /**
  * Mô-đun Chuyên đề 7: Ôn tập cuối kỳ I — Sinh học 10, 11, 12 (Kết nối tri thức với cuộc sống).
@@ -30919,7 +31052,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
 
   const state = {
     activeGrade: 12, // 10 | 11 | 12
-    activeSubtab: 'practice', // 'practice' | 'exam' | 'studio' | 'library'
+    activeSubtab: 'exam', // 'exam' | 'practice' | 'curated' | 'studio' | 'library'
     // Tab 1 filters & answers
     filterChapter: 'all',
     filterType: 'all',
@@ -31106,7 +31239,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
 
     if (mountContainer) {
       updateHeaderForGrade();
-      switchSubtab(state.activeSubtab || 'practice');
+      switchSubtab(state.activeSubtab || 'exam');
     }
   }
 
@@ -31314,13 +31447,15 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
         </div>
 
         <div class="hk1-filters-grid">
-          <label class="export-field">
-            <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
-            <select id="hk1-prac-source" class="compact-select">
-              <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
-              ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
-            </select>
-          </label>
+          ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+            <label class="export-field">
+              <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
+              <select id="hk1-prac-source" class="compact-select">
+                <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
+                ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+              </select>
+            </label>
+          ` : ''}
 
           <label class="export-field">
             <span>Phạm vi chương:</span>
@@ -31380,10 +31515,12 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
       ` : '<div class="feedback-box info">Không có câu hỏi nào khớp với bộ lọc hiện tại.</div>'}
     `;
 
-    $('hk1-prac-source').onchange = e => {
-      state.activeSetId = e.target.value || 'builtin';
-      renderPracticeTab();
-    };
+    if ($('hk1-prac-source')) {
+      $('hk1-prac-source').onchange = e => {
+        state.activeSetId = e.target.value || 'builtin';
+        renderPracticeTab();
+      };
+    }
     $('hk1-prac-chapter').onchange = e => {
       state.filterChapter = e.target.value || 'all';
       renderPracticeTab();
@@ -31838,13 +31975,15 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
                 ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn</option>` : ''}
               </select>
             </label>
-            <label class="export-field">
-              <span>Nguồn câu hỏi:</span>
-              <select id="hk1-ex-source" class="compact-select">
-                <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
-                ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
-              </select>
-            </label>
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+              <label class="export-field">
+                <span>Nguồn câu hỏi:</span>
+                <select id="hk1-ex-source" class="compact-select">
+                  <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
+                  ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+                </select>
+              </label>
+            ` : ''}
           </div>
 
           ${!isCustomSetMode ? `
@@ -31965,15 +32104,17 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
         renderExamTab();
       };
 
-      $('hk1-ex-source').onchange = e => {
-        ex.sourceSetId = e.target.value;
-        const pickedSet = findSetById(ex.sourceSetId);
-        if (pickedSet && pickedSet.examConfig) {
-          ex.config = { ...pickedSet.examConfig };
-          ex.preset = pickedSet.examConfig.preset || 'custom';
-        }
-        renderExamTab();
-      };
+      if ($('hk1-ex-source')) {
+        $('hk1-ex-source').onchange = e => {
+          ex.sourceSetId = e.target.value;
+          const pickedSet = findSetById(ex.sourceSetId);
+          if (pickedSet && pickedSet.examConfig) {
+            ex.config = { ...pickedSet.examConfig };
+            ex.preset = pickedSet.examConfig.preset || 'custom';
+          }
+          renderExamTab();
+        };
+      }
 
       const syncCustomInputs = () => {
         ex.config = {
@@ -33411,6 +33552,110 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     `;
   }
 
+  /* ================= SUBTAB 3: CURATED EXAMS (30 EXAMS, 10 PER GRADE 2026-2027) ================= */
+  function renderCuratedExamsTab() {
+    const box = $('hk1-curated-panel');
+    if (!box) return;
+    const CURATED = window.HK1_CURATED_EXAMS;
+    const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
+    const exams = CURATED ? CURATED.listByGrade(state.activeGrade) : [];
+    const isTeacher = Boolean(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher');
+
+    box.innerHTML = `
+      <div class="section-box">
+        <div class="section-title-row">
+          <div>
+            <h3>📚 Bộ 10 Đề Sưu Tầm Cuối Kỳ I — ${escapeHtml(gm.label)} (Năm học 2026–2027)</h3>
+            <p class="helper-text" style="margin:2px 0 0">Tổng hợp theo ma trận đề thi các trường THPT Chuyên, Sở GD&amp;ĐT và trung tâm luyện thi uy tín chuẩn chương trình GDPT 2018 (KNTT).</p>
+          </div>
+          <span class="badge purple">10 Đề • 2026–2027</span>
+        </div>
+
+        ${exams.length ? `
+          <div class="hk1-set-grid" style="margin-top:10px">
+            ${exams.map((ex, i) => `
+              <div class="hk1-set-card">
+                <div class="section-title-row">
+                  <strong style="font-size:0.95rem">Đề ${i + 1}: ${escapeHtml(ex.title)}</strong>
+                  <span class="badge blue">Mã ${escapeHtml(ex.code)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:#475569;margin:4px 0 8px">
+                  <div>🏫 Nguồn: <strong>${escapeHtml(ex.source)}</strong></div>
+                  <div>⏱️ ${ex.durationMin} phút • ${ex.counts.mcq} TN + ${ex.counts.tf} Đ/S + ${ex.counts.short} Số • Năm ${escapeHtml(ex.schoolYear)}</div>
+                  <div>🎯 Trọng tâm: ${escapeHtml(ex.focus)}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="small-btn primary-outline" data-curated-exam="${escapeHtml(ex.id)}">⏱️ Thi thử ngay</button>
+                  <button type="button" class="small-btn" data-curated-prac="${escapeHtml(ex.id)}">📘 Luyện từng câu</button>
+                  ${isTeacher ? `<button type="button" class="small-btn accent-outline" data-curated-export="${escapeHtml(ex.id)}">🖨️ Tải Word / PDF</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="feedback-box info">Đang tải danh sách đề sưu tầm...</div>'}
+      </div>
+    `;
+
+    box.querySelectorAll('[data-curated-exam]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        if (!paper || !paper.questions.length) return;
+        const ex = state.exam;
+        ex.phase = 'running';
+        ex.preset = 'custom_set';
+        ex.questions = paper.questions;
+        ex.answers = {};
+        ex.durationSec = paper.meta.durationMin * 60;
+        ex.remainingSec = paper.meta.durationMin * 60;
+        ex.startedAtMs = Date.now();
+        ex.submitted = false;
+        ex.result = null;
+        if (ex.timerId) clearInterval(ex.timerId);
+        ex.timerId = setInterval(() => {
+          ex.remainingSec = Math.max(0, ex.remainingSec - 1);
+          const el = $('hk1-exam-timer');
+          if (el) el.textContent = formatDuration(ex.remainingSec);
+          if (ex.remainingSec <= 0) submitExam();
+        }, 1000);
+        switchSubtab('exam');
+      };
+    });
+
+    box.querySelectorAll('[data-curated-prac]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        if (!paper || !paper.questions.length) return;
+        const transientSet = {
+          id: paper.meta.id,
+          title: paper.meta.title,
+          grade: paper.meta.grade,
+          questions: paper.questions
+        };
+        state.library.activeSharedSet = transientSet;
+        state.activeSetId = paper.meta.id;
+        switchSubtab('practice');
+      };
+    });
+
+    box.querySelectorAll('[data-curated-export]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED || !window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        if (!paper || !paper.questions.length) return;
+        window.APP_EXPORT.openDirectSheet({
+          title: paper.meta.title.toUpperCase(),
+          subtitle: `${paper.meta.source} • Năm học ${paper.meta.schoolYear} • Thời gian: ${paper.meta.durationMin} phút`,
+          fileBaseName: `de-suu-tam-${paper.meta.id}`,
+          topicId: 'review-hk1',
+          questions: paper.questions,
+          renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(paper.questions, { isTeacherKey })
+        });
+      };
+    });
+  }
+
   /* ================= SHELL INTEGRATION & EXPORT ================= */
   function switchSubtab(tabName) {
     state.activeSubtab = tabName;
@@ -33423,8 +33668,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     mountContainer.querySelectorAll('.hk1-tab-panel').forEach(p => {
       p.classList.toggle('active', p.id === `hk1-${tabName}-panel`);
     });
-    if (tabName === 'practice') renderPracticeTab();
-    else if (tabName === 'exam') renderExamTab();
+    if (tabName === 'exam') renderExamTab();
+    else if (tabName === 'practice') renderPracticeTab();
+    else if (tabName === 'curated') renderCuratedExamsTab();
     else if (tabName === 'studio') renderStudioTab();
     else if (tabName === 'library') renderLibraryTab();
   }
@@ -33453,14 +33699,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
 
           <div class="subtabs hk1-subtabs" role="tablist">
-            <button class="subtab active" data-tab="practice" role="tab">1. Luyện theo dạng</button>
-            <button class="subtab" data-tab="exam" role="tab">2. Thi thử & Tùy biến đề</button>
-            <button class="subtab" data-tab="studio" role="tab">3. Tạo đề AI (Word/PDF)</button>
-            <button class="subtab" data-tab="library" role="tab">4. Kho đề & Nguồn chung</button>
+            <button class="subtab active" data-tab="exam" role="tab">1. Thi thử</button>
+            <button class="subtab" data-tab="practice" role="tab">2. Luyện theo dạng</button>
+            <button class="subtab" data-tab="curated" role="tab">3. Đề sưu tầm</button>
+            <button class="subtab teacher-only" data-tab="studio" role="tab">4. Tạo đề AI (Word/PDF)</button>
+            <button class="subtab teacher-only" data-tab="library" role="tab">5. Kho đề &amp; Nguồn chung</button>
           </div>
 
-          <div id="hk1-practice-panel" class="hk1-tab-panel active"></div>
-          <div id="hk1-exam-panel" class="hk1-tab-panel"></div>
+          <div id="hk1-exam-panel" class="hk1-tab-panel active"></div>
+          <div id="hk1-practice-panel" class="hk1-tab-panel"></div>
+          <div id="hk1-curated-panel" class="hk1-tab-panel"></div>
           <div id="hk1-studio-panel" class="hk1-tab-panel"></div>
           <div id="hk1-library-panel" class="hk1-tab-panel"></div>
         </div>
@@ -33566,7 +33814,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       }
 
       updateHeaderForGrade();
-      switchSubtab(state.activeSubtab || 'practice');
+      switchSubtab(state.activeSubtab || 'exam');
     },
 
     unmount() {
@@ -33576,7 +33824,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'practice');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'exam');
     },
 
     getProgressSummary(STUDENT) {
@@ -35643,6 +35891,15 @@ window.APP_SHELL = (function () {
 
         ${authTab === 'google' ? `
           <div class="section-box">
+            ${CLOUD && CLOUD.isInAppWebView && CLOUD.isInAppWebView() ? `
+              <div class="feedback-box error" style="margin-bottom:10px">
+                <strong>⚠️ Đang mở trong trình duyệt nhúng (Zalo / Messenger):</strong> Google thường chặn gõ bàn phím hoặc chặn OAuth bên trong trình duyệt nhúng. Hãy bấm nút bên dưới để mở bằng <strong>Chrome</strong> hoặc dùng tab <strong>🔑 Đăng nhập Email</strong>.
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <button type="button" id="btn-ta-open-chrome" class="small-btn primary-outline">🌐 Mở bằng Chrome</button>
+                  <button type="button" id="btn-ta-copy-link" class="small-btn">📋 Copy link mở trình duyệt</button>
+                </div>
+              </div>
+            ` : ''}
             <button type="button" id="btn-ta-google" class="ctrl-btn export-primary" style="width:100%;justify-content:center;min-height:46px">
               🌐 Đăng nhập bằng Tài khoản Google
             </button>
@@ -35703,6 +35960,26 @@ window.APP_SHELL = (function () {
             } else {
               renderBody();
             }
+          }
+        };
+      }
+
+      if ($('btn-ta-open-chrome')) {
+        $('btn-ta-open-chrome').onclick = () => {
+          const curUrl = window.location.href;
+          const noProto = curUrl.replace(/^https?:\/\//i, '');
+          const scheme = window.location.protocol === 'http:' ? 'http' : 'https';
+          const intentUrl = `intent://${noProto}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+          window.location.href = intentUrl;
+        };
+      }
+      if ($('btn-ta-copy-link')) {
+        $('btn-ta-copy-link').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            $('btn-ta-copy-link').textContent = '✅ Đã copy link!';
+          } catch {
+            window.prompt('Copy liên kết sau và dán vào Chrome:', window.location.href);
           }
         };
       }

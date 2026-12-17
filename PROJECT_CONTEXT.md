@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261216-e0cead98` |
+| **Phiên bản mới nhất đã đóng gói** | `20261217-f9f8266e` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -40,12 +40,12 @@
 | **4. Phả hệ & DT Người** | `pedigree/pedigree-module.js` | `pedigrees.js` + `genetics.js` + `variants.js` + `pedigree-extra.js` (292 câu chuẩn) |
 | **5. Tiến hóa** | `evolution/evolution-module.js` | `evolution-data.js` + `evolution-extra.js` (100 câu) |
 | **6. Sinh thái học** | `ecology/ecology-module.js` | `ecology-data.js` + `ecology-extra.js` (100 câu) |
-| **7. Ôn tập Cuối kỳ I** | `review-hk1/review-hk1-module.js` | `hk1-bank.js` (K12), `hk1-bank-10.js` (K10), `hk1-bank-11.js` (K11), `hk1-extra.js` (100 câu/khối), `hk1-parser.js` |
+| **7. Ôn tập Cuối kỳ I** | `review-hk1/review-hk1-module.js` | `hk1-bank.js` (K12), `hk1-bank-10.js` (K10), `hk1-bank-11.js` (K11), `hk1-extra.js` (100 câu/khối), `hk1-curated-exams.js` (30 đề sưu tầm 2026–2027), `hk1-parser.js` |
 
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261216-e0cead98`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261217-f9f8266e`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).

@@ -600,17 +600,31 @@ window.APP_DOCX = (function () {
   async function downloadDocxFromHtml(innerHtml, filename = 'phieu-sinhhocthuvi.docx', options = {}) {
     const cleanName = String(filename || 'phieu-sinhhocthuvi.docx').replace(/\.docx$/i, '') + '.docx';
     const bytes = await convertHtmlToDocxBytes(innerHtml, options);
-    const blob = new Blob([bytes], {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    });
+    const mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const blob = new Blob([bytes], { type: mime });
+    const isWebView = /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|BytedanceWebview|;\s*wv\)/i.test(navigator.userAgent || '');
+
+    if (isWebView && typeof File === 'function' && navigator.share && navigator.canShare) {
+      try {
+        const fileObj = new File([blob], cleanName, { type: mime });
+        if (navigator.canShare({ files: [fileObj] })) {
+          await navigator.share({ files: [fileObj], title: cleanName });
+          return { ok: true, filename: cleanName, sizeBytes: bytes.length, shared: true };
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { ok: false, cancelled: true };
+      }
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = cleanName;
+    a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     return { ok: true, filename: cleanName, sizeBytes: bytes.length };
   }
 

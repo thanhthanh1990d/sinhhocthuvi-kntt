@@ -28,7 +28,7 @@
     tab2ViewMode: 'practice',
     tab2ShowScaffold: false,
     tab2Answers: {},
-    activeSubtab: 'predict',
+    activeSubtab: 'info',
     quizSource: 'all',
     quizScope: 'all',
     refDockCollapsed: false,
@@ -2277,10 +2277,10 @@
         <aside class="card interaction-panel" aria-label="Bảng phân tích và thực hành">
           <div id="mobile-sticky-header" class="mobile-sticky-header">
             <div class="subtabs" role="tablist">
-              <button class="subtab active" data-tab="predict" role="tab" aria-selected="true"><span id="subtab-predict-label">1. Dự đoán</span></button>
-              <button class="subtab" data-tab="punnett" role="tab" aria-selected="false">2. Lai & Xác suất</button>
-              <button class="subtab" data-tab="quiz" role="tab" aria-selected="false">3. Trắc nghiệm</button>
-              <button class="subtab" data-tab="info" role="tab" aria-selected="false">4. Hồ sơ bệnh</button>
+              <button class="subtab active" data-tab="info" role="tab" aria-selected="true">1. Kiến thức &amp; Hồ sơ</button>
+              <button class="subtab" data-tab="predict" role="tab" aria-selected="false"><span id="subtab-predict-label">2. Dự đoán</span></button>
+              <button class="subtab" data-tab="punnett" role="tab" aria-selected="false">3. Lai &amp; Xác suất</button>
+              <button class="subtab" data-tab="quiz" role="tab" aria-selected="false">4. Trắc nghiệm</button>
             </div>
             <div id="mobile-ref-svg-dock" class="mobile-ref-svg-dock hidden">
               <div class="mobile-ref-dock-head">
@@ -2819,7 +2819,7 @@
           }
         });
       }
-      switchToSubtab(state.activeSubtab || 'predict');
+      switchToSubtab(state.activeSubtab || 'info');
     },
 
     unmount() {

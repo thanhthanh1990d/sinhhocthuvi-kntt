@@ -346,6 +346,11 @@ window.APP_CLOUD = (function () {
     return Boolean(u && u.email && u.email.toLowerCase() === SUPER_ADMIN_EMAIL);
   }
 
+  function isInAppWebView() {
+    const ua = navigator.userAgent || '';
+    return /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|BytedanceWebview|;\s*wv\)/i.test(ua);
+  }
+
   async function signInWithGoogle() {
     if (!fbAuth) return { ok: false, error: 'Chưa kết nối Firebase Auth trong mục Quản trị.' };
     const provider = new window.firebase.auth.GoogleAuthProvider();
@@ -2059,6 +2064,7 @@ window.APP_CLOUD = (function () {
     isReady,
     getCurrentUser,
     onAuthChange,
+    isInAppWebView,
     signInWithGoogle,
     registerWithEmail,
     signInWithEmail,

@@ -17,7 +17,7 @@
   let mountContainer = null;
 
   const state = {
-    activeSubtab: 'hw', // 'hw' | 'sim' | 'quiz' | 'formulas'
+    activeSubtab: 'formulas', // 'formulas' | 'hw' | 'sim' | 'quiz'
 
     // Tab 1 Hardy-Weinberg
     presetId: 'hw_eq',
@@ -879,16 +879,16 @@
           </div>
 
           <div class="subtabs" role="tablist">
-            <button class="subtab active" data-tab="hw" role="tab">1. Cân bằng H–W</button>
-            <button class="subtab" data-tab="sim" role="tab">2. Tự thụ vs Ngẫu phối</button>
-            <button class="subtab" data-tab="quiz" role="tab">3. Luyện tập Chương 3</button>
-            <button class="subtab" data-tab="formulas" role="tab">4. Công thức nhanh</button>
+            <button class="subtab active" data-tab="formulas" role="tab">1. Kiến thức &amp; Công thức</button>
+            <button class="subtab" data-tab="hw" role="tab">2. Cân bằng H–W</button>
+            <button class="subtab" data-tab="sim" role="tab">3. Tự thụ vs Ngẫu phối</button>
+            <button class="subtab" data-tab="quiz" role="tab">4. Luyện tập Chương 3</button>
           </div>
 
-          <div id="pop-hw-panel" class="pop-tab-panel active"></div>
+          <div id="pop-formulas-panel" class="pop-tab-panel active"></div>
+          <div id="pop-hw-panel" class="pop-tab-panel"></div>
           <div id="pop-sim-panel" class="pop-tab-panel"></div>
           <div id="pop-quiz-panel" class="pop-tab-panel"></div>
-          <div id="pop-formulas-panel" class="pop-tab-panel"></div>
         </div>
       </div>
       ${window.APP_PRACTICE ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📖 Kiến thức mở rộng & Lưu ý trọng tâm — Di truyền học Quần thể') : ''}
@@ -918,7 +918,7 @@
           }
         });
       }
-      switchSubtab(state.activeSubtab || 'hw');
+      switchSubtab(state.activeSubtab || 'formulas');
     },
 
     unmount() {
@@ -927,7 +927,7 @@
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'hw');
+      if (mountContainer) switchSubtab(state.activeSubtab || 'formulas');
     },
 
     getProgressSummary(STUDENT) {
