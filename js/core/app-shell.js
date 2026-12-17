@@ -206,7 +206,10 @@ window.APP_SHELL = (function () {
           completedTag
         });
         renderStudentPill();
-        if (res.awarded) showXpToast(res);
+        if (res.awarded) {
+          showXpToast(res);
+          if (window.APP_FUN_FX) window.APP_FUN_FX.onAnswer(true, res.delta || 0);
+        }
         if (state.activeTopicId === 'home') renderHubDashboard();
         return res;
       },

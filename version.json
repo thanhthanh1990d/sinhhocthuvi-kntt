@@ -1,8 +1,8 @@
 {
-  "version": "20261217-51de07bb",
-  "hash": "51de07bb",
-  "builtAt": "2026-12-17T23:19:49+07:00",
-  "assetCount": 48,
+  "version": "20261218-0aeef914",
+  "hash": "0aeef914",
+  "builtAt": "2026-12-18T05:59:42+07:00",
+  "assetCount": 49,
   "assets": {
     "css/core.css": "dc0a888af8",
     "css/modules/pedigree.css": "7d4d6b00be",
@@ -51,6 +51,7 @@
     "js/modules/review-hk1/hk1-parser.js": "9e55581381",
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
     "js/modules/review-hk1/review-hk1-module.js": "fd06db84de",
-    "js/core/app-shell.js": "4ac4ddb840"
+    "js/core/fun-fx.js": "ae8d30192c",
+    "js/core/app-shell.js": "efba569655"
   }
 }
