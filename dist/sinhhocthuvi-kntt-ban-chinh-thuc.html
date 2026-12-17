@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-463a9f81";
+      window.__APP_BUILD_VERSION__ = "20261217-a16e9fdb";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -12079,14 +12079,19 @@ window.APP_TEACHER_BANK = (function () {
                       </label>
                     ` : `<span class="badge red">❌ ${escapeHtml(p.error)}</span>`}
                   </div>
-                  <div style="font-size:0.8rem;color:#475569;margin-bottom:6px"><strong>Câu của bạn:</strong> ${escapeHtml(String(p.contributedQuestion.question || '').slice(0, 140))}</div>
-                  ${p.ok && p.receivedQuestion ? `
-                    <div style="padding:8px;background:#fff;border-radius:8px;border:1px solid #cbd5e1">
-                      <div style="font-size:0.75rem;color:#0369a1;font-weight:700;margin-bottom:4px">🎁 Đề xuất nhận: ${escapeHtml(p.sourceLabel)}</div>
-                      <div style="font-size:0.86rem;font-weight:700">${escapeHtml(p.receivedQuestion.question)}</div>
-                      ${renderCuratorQuestionPreviewHtml(p.receivedQuestion)}
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:6px">
+                    <div style="padding:10px;background:#fff;border-radius:8px;border:1px solid #e2e8f0">
+                      <div style="font-size:0.78rem;color:#64748b;font-weight:700;margin-bottom:4px">📤 Câu của bạn (Đem đổi)</div>
+                      <div style="font-size:0.93rem;color:#1e293b;line-height:1.45">${escapeHtml(String(p.contributedQuestion.question || ''))}</div>
                     </div>
-                  ` : ''}
+                    ${p.ok && p.receivedQuestion ? `
+                      <div style="padding:10px;background:#fff;border-radius:8px;border:1px solid #86efac">
+                        <div style="font-size:0.78rem;color:#15803d;font-weight:700;margin-bottom:4px">📥 Câu nhận về (Tương đương)</div>
+                        <div style="font-size:0.94rem;font-weight:600;color:#0f172a;line-height:1.45">${escapeHtml(String(p.receivedQuestion.question || '').replace(/^\[Đề xuất cấp cao #\d+\]\s*/i, ''))}</div>
+                        ${renderCuratorQuestionPreviewHtml(p.receivedQuestion)}
+                      </div>
+                    ` : ''}
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -12147,7 +12152,7 @@ window.APP_TEACHER_BANK = (function () {
           if (!selectedQs.length) return;
           exState.busy = true;
           exState.proposals = [];
-          exState.statusMsg = `⏳ Đang thẩm định ${selectedQs.length} câu hỏi và tìm/biên soạn ${selectedQs.length} câu tương ứng...`;
+          exState.statusMsg = `⏳ Đang thẩm định ${selectedQs.length} câu hỏi và tìm ${selectedQs.length} câu tương ứng...`;
           exState.statusKind = 'info';
           renderExchange();
 
