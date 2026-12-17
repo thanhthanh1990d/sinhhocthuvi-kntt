@@ -1241,6 +1241,35 @@ body.role-student .teacher-only {
   display: none !important;
 }
 
+body.role-teacher .student-only {
+  display: none !important;
+}
+
+/* Collapsible Exam/Practice Structure Accordion */
+.prac-cfg-details {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+}
+
+.prac-cfg-details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  list-style: none;
+  padding: 4px 2px;
+}
+
+.prac-cfg-details > summary::-webkit-details-marker { display: none; }
+.prac-cfg-details[open] > summary { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1; }
+
 body:not(.role-admin) .admin-only {
   display: none !important;
 }

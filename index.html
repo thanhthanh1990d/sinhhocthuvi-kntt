@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-f9f8266e";
+      window.__APP_BUILD_VERSION__ = "20261217-889293e3";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -52,7 +52,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/core.css?v=e98a62c6a4" />
+  <link rel="stylesheet" href="css/core.css?v=dc0a888af8" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -110,9 +110,13 @@
           <span class="btn-icon">🔑</span>
           <span>PIN lớp học</span>
         </button>
-        <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" title="Xem mã GV, link chia sẻ lớp học (?gv=...), hạn sử dụng & thống kê học sinh của riêng thầy/cô">
-          <span class="btn-icon">📊</span>
-          <span>Lớp & Link GV</span>
+        <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" title="Chia sẻ link lớp học (?gv=...), mã QR và xem thống kê học sinh của riêng thầy/cô">
+          <span class="btn-icon">📤</span>
+          <span>Chia sẻ</span>
+        </button>
+        <button id="btn-teacher-account" class="ctrl-btn teacher-only" type="button" title="Xem hồ sơ, thời hạn tài khoản, gia hạn, Kho tài nguyên cấp cao và Đổi câu 1:1">
+          <span class="btn-icon">👤</span>
+          <span>Thông tin tài khoản</span>
         </button>
         <button id="btn-admin" class="ctrl-btn teacher-only admin-only" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
           <span class="btn-icon">🔐</span>
@@ -130,7 +134,7 @@
           <span class="btn-icon">🏆</span>
           <span>Top 10</span>
         </button>
-        <button id="btn-share" class="ctrl-btn" type="button" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
+        <button id="btn-share" class="ctrl-btn student-only" type="button" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
           <span class="btn-icon">📤</span>
           <span>Chia sẻ</span>
         </button>
@@ -384,7 +388,7 @@
   <div id="teacher-portal-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-portal-title">
     <div class="modal-card export-modal-card" style="max-width:860px">
       <div class="modal-header">
-        <h2 id="teacher-portal-title">📊 Lớp học, Link Chia sẻ & Thời hạn Giáo viên</h2>
+        <h2 id="teacher-portal-title">📤 Chia sẻ Lớp học &amp; Thống kê (?gv=)</h2>
         <button id="btn-close-teacher-portal" class="small-btn" type="button">✕ Đóng</button>
       </div>
       <div class="modal-body" id="teacher-portal-body"></div>
@@ -780,7 +784,7 @@ service cloud.firestore {
   <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
   <script src="js/core/docx-exporter.js?v=a4a463f38b"></script>
   <script src="js/core/curated-curator.js?v=b46821e910"></script>
-  <script src="js/core/practice-session.js?v=eee7c92b48"></script>
+  <script src="js/core/practice-session.js?v=1d0c05c441"></script>
   <script src="js/core/teacher-bank.js?v=a3f7ff7d79"></script>
   <script src="js/core/worksheet-export.js?v=916dec15f0"></script>
 
@@ -822,10 +826,10 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-bank-11.js?v=e4dbe5ecdc"></script>
   <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
   <script src="js/modules/review-hk1/hk1-parser.js?v=9e55581381"></script>
-  <script src="js/modules/review-hk1/hk1-curated-exams.js?v=627874778a"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=09bdf91693"></script>
+  <script src="js/modules/review-hk1/hk1-curated-exams.js?v=67e65e478c"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=e127a8b5ea"></script>
 
   <!-- App Shell Bootstrap -->
-  <script src="js/core/app-shell.js?v=7f20b34276"></script>
+  <script src="js/core/app-shell.js?v=8024d4d84c"></script>
 </body>
 </html>

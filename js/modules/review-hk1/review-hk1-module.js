@@ -572,52 +572,55 @@
         </details>
       ` : ''}
 
-      <div class="section-box hk1-filter-bar">
-        <div class="section-title-row" style="margin-bottom:8px">
+      <div class="section-box hk1-filter-bar" style="padding:10px 12px">
+        <div class="section-title-row" style="margin-bottom:6px">
           <div>
             <strong>🎯 Luyện tập Cuối kỳ I — ${escapeHtml(gm.label)}</strong>
-            <div class="helper-text" style="margin:2px 0 0">
-              ${activeSet ? `Đang dùng bộ đề: <strong>${escapeHtml(activeSet.title)}</strong> (${pool.length} câu)` : `Ngân hàng chuẩn ${escapeHtml(gm.label)} (${pool.length} câu: Phần I, II, III)`}
-            </div>
+            <span class="pill sync-pill" style="margin-left:6px">Đúng: ${solvedCount}/${displayList.length}</span>
           </div>
-          <span class="pill sync-pill">Đúng lượt này: ${solvedCount}/${displayList.length}</span>
+          <button type="button" id="btn-hk1-to-exam" class="small-btn primary-outline">⏱️ Thi thử →</button>
         </div>
 
-        <div class="hk1-filters-grid">
-          ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+        <details class="prac-cfg-details" style="margin-bottom:0">
+          <summary>
+            <span>⚙️ Cấu trúc đề &amp; Bộ lọc (Mặc định: Tất cả chương • 3 dạng)</span>
+            <span class="badge blue">Mở tùy chọn ▾</span>
+          </summary>
+          <div class="hk1-filters-grid">
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+              <label class="export-field">
+                <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
+                <select id="hk1-prac-source" class="compact-select">
+                  <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
+                  ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+                </select>
+              </label>
+            ` : ''}
+
             <label class="export-field">
-              <span>Nguồn câu hỏi (${escapeHtml(gm.short)}):</span>
-              <select id="hk1-prac-source" class="compact-select">
-                <option value="builtin" ${state.activeSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)}</option>
-                ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${state.activeSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+              <span>Phạm vi chương:</span>
+              <select id="hk1-prac-chapter" class="compact-select">
+                <option value="all" ${state.filterChapter === 'all' ? 'selected' : ''}>Tất cả các chương HK I</option>
+                ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${String(state.filterChapter) === String(ch.id) ? 'selected' : ''}>${escapeHtml(ch.name)}</option>`).join('')}
               </select>
             </label>
-          ` : ''}
 
-          <label class="export-field">
-            <span>Phạm vi chương:</span>
-            <select id="hk1-prac-chapter" class="compact-select">
-              <option value="all" ${state.filterChapter === 'all' ? 'selected' : ''}>Tất cả các chương HK I</option>
-              ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${String(state.filterChapter) === String(ch.id) ? 'selected' : ''}>${escapeHtml(ch.name)}</option>`).join('')}
-            </select>
-          </label>
+            <label class="export-field">
+              <span>Dạng câu hỏi:</span>
+              <select id="hk1-prac-type" class="compact-select">
+                <option value="all" ${state.filterType === 'all' ? 'selected' : ''}>Tất cả 3 dạng (P.I, II, III)</option>
+                <option value="mcq" ${state.filterType === 'mcq' ? 'selected' : ''}>Phần I: Trắc nghiệm 4 lựa chọn</option>
+                <option value="tf" ${state.filterType === 'tf' ? 'selected' : ''}>Phần II: Trắc nghiệm Đúng / Sai</option>
+                <option value="short" ${state.filterType === 'short' ? 'selected' : ''}>Phần III: Trả lời ngắn (Con số)</option>
+              </select>
+            </label>
+          </div>
 
-          <label class="export-field">
-            <span>Dạng câu hỏi:</span>
-            <select id="hk1-prac-type" class="compact-select">
-              <option value="all" ${state.filterType === 'all' ? 'selected' : ''}>Tất cả 3 dạng (P.I, II, III)</option>
-              <option value="mcq" ${state.filterType === 'mcq' ? 'selected' : ''}>Phần I: Trắc nghiệm 4 lựa chọn</option>
-              <option value="tf" ${state.filterType === 'tf' ? 'selected' : ''}>Phần II: Trắc nghiệm Đúng / Sai</option>
-              <option value="short" ${state.filterType === 'short' ? 'selected' : ''}>Phần III: Trả lời ngắn (Con số)</option>
-            </select>
-          </label>
-        </div>
-
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" id="btn-hk1-prac-reset" class="small-btn">↺ Xóa đáp án đang hiện</button>
-          <button type="button" id="btn-hk1-prac-export" class="small-btn accent-outline">🖨️ Tải bộ lọc (Word / PDF)</button>
-          <button type="button" id="btn-hk1-to-exam" class="small-btn primary-outline">⏱️ Sang Thi thử & Tùy biến cấu trúc đề →</button>
-        </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button type="button" id="btn-hk1-prac-reset" class="small-btn">↺ Xóa đáp án đang hiện</button>
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `<button type="button" id="btn-hk1-prac-export" class="small-btn accent-outline">🖨️ Tải bộ lọc (Word / PDF)</button>` : ''}
+          </div>
+        </details>
       </div>
 
       ${filtered.length ? `
@@ -1008,9 +1011,11 @@
     };
   }
 
-  function startExamRun() {
+  function startExamRun(overrideQuestions = null, overrideDurationMin = 0) {
     const ex = state.exam;
-    ex.questions = buildExamQuestions(ex.preset, ex.sourceSetId, Math.random, ex.config);
+    ex.questions = Array.isArray(overrideQuestions) && overrideQuestions.length
+      ? overrideQuestions
+      : buildExamQuestions(ex.preset, ex.sourceSetId, Math.random, ex.config);
     if (!ex.questions.length) {
       alert('Nguồn đề hiện tại chưa có câu hỏi phù hợp với cấu hình đã chọn. Vui lòng tăng số câu hoặc chọn bộ đề khác.');
       return;
@@ -1018,8 +1023,10 @@
     ex.answers = {};
     ex.scoreReport = null;
     ex.onlyUnansweredFilter = false;
-    const cfgMin = clampInt(ex.config && ex.config.durationMin, 5, 180, 45);
-    ex.durationSec = ex.preset === 'custom_set' ? Math.max(300, ex.questions.length * 90) : (cfgMin * 60);
+    const cfgMin = overrideDurationMin > 0
+      ? overrideDurationMin
+      : clampInt(ex.config && ex.config.durationMin, 5, 180, 45);
+    ex.durationSec = (ex.preset === 'custom_set' && !overrideDurationMin) ? Math.max(300, ex.questions.length * 90) : (cfgMin * 60);
     ex.timeLeft = ex.durationSec;
     ex.startedAt = Date.now();
     ex.phase = 'running';
@@ -1098,129 +1105,123 @@
         <div class="section-box">
           <div class="title-row" style="margin-bottom:8px">
             <h3 style="margin:0">📝 Đề thi thử Cuối kỳ I — ${escapeHtml(gm.label)}</h3>
-            <span class="badge purple">Tùy biến cấu trúc theo Khối / Trường</span>
+            <span class="badge green">Chuẩn Bộ GD&amp;ĐT</span>
           </div>
-          <p class="helper-text" style="margin-top:0">
-            Mỗi khối/trường có ma trận điểm khác nhau (VD: Khối 12 chuẩn 18–4–6; Khối 10 & 11 dùng 16–3–6 hoặc 7đ trắc nghiệm + 3đ tự luận giấy, hoặc 100% trắc nghiệm). Thầy/cô chọn mẫu sẵn hoặc tùy chỉnh chi tiết bên dưới.
-          </p>
 
-          <div class="hk1-filters-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))">
-            <label class="export-field">
-              <span>Mẫu cấu trúc đề thi (${escapeHtml(gm.short)}):</span>
-              <select id="hk1-ex-preset" class="compact-select">
-                ${Object.values(EXAM_PRESETS).map(p => `<option value="${p.id}" ${ex.preset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
-                ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn</option>` : ''}
-              </select>
-            </label>
-            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+          <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill" style="margin-bottom:10px">
+            <span>📊 Đề chuẩn: <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • Thời gian: <strong>${summary.durationMin} phút</strong></span>
+            <span>🎯 Tổng điểm: <strong>${formatPts(summary.objMax)} đ</strong>${summary.essayNotePts > 0 ? ` (+ ${formatPts(summary.essayNotePts)}đ Tự luận)` : ''}</span>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
+            <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `<button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất đề thi mẫu (Word / PDF)</button>` : ''}
+          </div>
+
+          <details class="prac-cfg-details" style="margin-bottom:0">
+            <summary>
+              <span>⚙️ Cấu trúc đề (Mặc định chuẩn Bộ GD&amp;ĐT • Bấm để tùy chỉnh)</span>
+              <span class="badge purple">Tùy biến ▾</span>
+            </summary>
+
+            <div class="hk1-filters-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))">
               <label class="export-field">
-                <span>Nguồn câu hỏi:</span>
-                <select id="hk1-ex-source" class="compact-select">
-                  <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
-                  ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+                <span>Mẫu cấu trúc đề thi (${escapeHtml(gm.short)}):</span>
+                <select id="hk1-ex-preset" class="compact-select">
+                  ${Object.values(EXAM_PRESETS).map(p => `<option value="${p.id}" ${ex.preset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+                  ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn</option>` : ''}
                 </select>
               </label>
-            ` : ''}
-          </div>
-
-          ${!isCustomSetMode ? `
-            <div class="hk1-custom-cfg-box">
-              <div class="section-title-row" style="margin-bottom:4px">
-                <strong style="font-size:0.9rem">⚙️ Tùy biến chi tiết số câu, trọng số điểm & thời gian (${escapeHtml(gm.short)})</strong>
-                <button type="button" id="btn-hk1-save-grade-cfg" class="small-btn primary-outline">💾 Lưu làm mặc định cho ${escapeHtml(gm.short)}</button>
-              </div>
-              <div class="hk1-custom-cfg-grid">
-                <div class="hk1-cfg-card">
-                  <div class="hk1-cfg-card-head">
-                    <span>Phần I (MCQ)</span>
-                    <span class="hk1-cfg-avail">có ${avail.mcq} câu</span>
-                  </div>
-                  <div class="hk1-cfg-pair">
-                    <label class="hk1-cfg-mini">
-                      <span>Số câu</span>
-                      <input type="number" id="cfg-mcq-cnt" min="0" max="${Math.max(avail.mcq, 100)}" value="${cfg.mcqCount}" />
-                    </label>
-                    <label class="hk1-cfg-mini">
-                      <span>Điểm / câu</span>
-                      <input type="number" id="cfg-mcq-pts" step="0.05" min="0.05" max="5" value="${cfg.mcqPts}" />
-                    </label>
-                  </div>
-                </div>
-
-                <div class="hk1-cfg-card">
-                  <div class="hk1-cfg-card-head">
-                    <span>Phần II (Đúng/Sai)</span>
-                    <span class="hk1-cfg-avail">có ${avail.tf} câu</span>
-                  </div>
-                  <div class="hk1-cfg-pair">
-                    <label class="hk1-cfg-mini">
-                      <span>Số câu</span>
-                      <input type="number" id="cfg-tf-cnt" min="0" max="${Math.max(avail.tf, 30)}" value="${cfg.tfCount}" />
-                    </label>
-                    <label class="hk1-cfg-mini">
-                      <span>Điểm tối đa</span>
-                      <input type="number" id="cfg-tf-pts" step="0.1" min="0.1" max="5" value="${cfg.tfPts}" />
-                    </label>
-                  </div>
-                </div>
-
-                <div class="hk1-cfg-card">
-                  <div class="hk1-cfg-card-head">
-                    <span>Phần III (Số)</span>
-                    <span class="hk1-cfg-avail">có ${avail.short} câu</span>
-                  </div>
-                  <div class="hk1-cfg-pair">
-                    <label class="hk1-cfg-mini">
-                      <span>Số câu</span>
-                      <input type="number" id="cfg-short-cnt" min="0" max="${Math.max(avail.short, 40)}" value="${cfg.shortCount}" />
-                    </label>
-                    <label class="hk1-cfg-mini">
-                      <span>Điểm / câu</span>
-                      <input type="number" id="cfg-short-pts" step="0.05" min="0.05" max="5" value="${cfg.shortPts}" />
-                    </label>
-                  </div>
-                </div>
-
-                <div class="hk1-cfg-card">
-                  <div class="hk1-cfg-card-head">
-                    <span>⏱️ Thời gian &amp; Tự luận</span>
-                  </div>
-                  <div class="hk1-cfg-pair">
-                    <label class="hk1-cfg-mini">
-                      <span>Phút làm bài</span>
-                      <input type="number" id="cfg-dur-min" min="5" max="180" value="${cfg.durationMin}" />
-                    </label>
-                    <label class="hk1-cfg-mini">
-                      <span>Tự luận (đ)</span>
-                      <input type="number" id="cfg-essay-pts" step="0.5" min="0" max="10" value="${cfg.essayNotePts || 0}" />
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill">
-                <span>📊 Tổng đề thực tế: <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • Thời gian: <strong>${summary.durationMin} phút</strong></span>
-                <span>🎯 Tổng điểm trắc nghiệm: <strong>${formatPts(summary.objMax)} đ</strong>${summary.essayNotePts > 0 ? ` (+ ${formatPts(summary.essayNotePts)}đ Tự luận giấy)` : ''}</span>
-              </div>
-              ${(cfg.mcqCount > avail.mcq || cfg.tfCount > avail.tf || cfg.shortCount > avail.short) ? `
-                <div class="helper-text" style="margin:6px 0 0;color:#b45309">
-                  ℹ️ Lưu ý: Nguồn câu hỏi hiện tại đang có ${avail.mcq} TN, ${avail.tf} Đ/S, ${avail.short} Số (nếu muốn đủ ${cfg.mcqCount} câu MCQ hơn nữa, thầy/cô chọn nguồn Bộ đề đã tải lên hoặc tải đề cương ở Tab 3).
-                </div>
+              ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+                <label class="export-field">
+                  <span>Nguồn câu hỏi:</span>
+                  <select id="hk1-ex-source" class="compact-select">
+                    <option value="builtin" ${ex.sourceSetId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.label)} (${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</option>
+                    ${displaySets.map(s => `<option value="${escapeHtml(s.id)}" ${ex.sourceSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+                  </select>
+                </label>
               ` : ''}
             </div>
-          ` : `
-            <div class="hk1-cfg-summary-pill" style="margin-top:12px">
-              <span>📄 Sẽ thi toàn bộ <strong>${srcPool.length} câu</strong> từ bộ đề đã chọn</span>
-              <span>⏱️ Thời gian ước tính: <strong>${Math.max(5, Math.round((srcPool.length * 90) / 60))} phút</strong></span>
-            </div>
-          `}
 
-          <div id="hk1-cfg-saved-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
+            ${!isCustomSetMode ? `
+              <div class="hk1-custom-cfg-box" style="margin-top:8px">
+                <div class="section-title-row" style="margin-bottom:4px">
+                  <strong style="font-size:0.86rem">Tùy biến chi tiết số câu, điểm &amp; thời gian (${escapeHtml(gm.short)})</strong>
+                  <button type="button" id="btn-hk1-save-grade-cfg" class="small-btn primary-outline">💾 Lưu làm mặc định cho ${escapeHtml(gm.short)}</button>
+                </div>
+                <div class="hk1-custom-cfg-grid">
+                  <div class="hk1-cfg-card">
+                    <div class="hk1-cfg-card-head">
+                      <span>Phần I (MCQ)</span>
+                      <span class="hk1-cfg-avail">có ${avail.mcq} câu</span>
+                    </div>
+                    <div class="hk1-cfg-pair">
+                      <label class="hk1-cfg-mini">
+                        <span>Số câu</span>
+                        <input type="number" id="cfg-mcq-cnt" min="0" max="${Math.max(avail.mcq, 100)}" value="${cfg.mcqCount}" />
+                      </label>
+                      <label class="hk1-cfg-mini">
+                        <span>Điểm / câu</span>
+                        <input type="number" id="cfg-mcq-pts" step="0.05" min="0.05" max="5" value="${cfg.mcqPts}" />
+                      </label>
+                    </div>
+                  </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-            <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
-            <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất đề thi mẫu (Word / PDF)</button>
-            <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
-          </div>
+                  <div class="hk1-cfg-card">
+                    <div class="hk1-cfg-card-head">
+                      <span>Phần II (Đúng/Sai)</span>
+                      <span class="hk1-cfg-avail">có ${avail.tf} câu</span>
+                    </div>
+                    <div class="hk1-cfg-pair">
+                      <label class="hk1-cfg-mini">
+                        <span>Số câu</span>
+                        <input type="number" id="cfg-tf-cnt" min="0" max="${Math.max(avail.tf, 30)}" value="${cfg.tfCount}" />
+                      </label>
+                      <label class="hk1-cfg-mini">
+                        <span>Điểm tối đa</span>
+                        <input type="number" id="cfg-tf-pts" step="0.1" min="0.1" max="5" value="${cfg.tfPts}" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="hk1-cfg-card">
+                    <div class="hk1-cfg-card-head">
+                      <span>Phần III (Số)</span>
+                      <span class="hk1-cfg-avail">có ${avail.short} câu</span>
+                    </div>
+                    <div class="hk1-cfg-pair">
+                      <label class="hk1-cfg-mini">
+                        <span>Số câu</span>
+                        <input type="number" id="cfg-short-cnt" min="0" max="${Math.max(avail.short, 40)}" value="${cfg.shortCount}" />
+                      </label>
+                      <label class="hk1-cfg-mini">
+                        <span>Điểm / câu</span>
+                        <input type="number" id="cfg-short-pts" step="0.05" min="0.05" max="5" value="${cfg.shortPts}" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="hk1-cfg-card">
+                    <div class="hk1-cfg-card-head">
+                      <span>⏱️ Thời gian &amp; Tự luận</span>
+                    </div>
+                    <div class="hk1-cfg-pair">
+                      <label class="hk1-cfg-mini">
+                        <span>Phút làm bài</span>
+                        <input type="number" id="cfg-dur-min" min="5" max="180" value="${cfg.durationMin}" />
+                      </label>
+                      <label class="hk1-cfg-mini">
+                        <span>Tự luận (đ)</span>
+                        <input type="number" id="cfg-essay-pts" step="0.5" min="0" max="10" value="${cfg.essayNotePts || 0}" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+            <div id="hk1-cfg-saved-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
+          </details>
         </div>
       `;
 
@@ -2738,23 +2739,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         if (!CURATED) return;
         const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
         if (!paper || !paper.questions.length) return;
-        const ex = state.exam;
-        ex.phase = 'running';
-        ex.preset = 'custom_set';
-        ex.questions = paper.questions;
-        ex.answers = {};
-        ex.durationSec = paper.meta.durationMin * 60;
-        ex.remainingSec = paper.meta.durationMin * 60;
-        ex.startedAtMs = Date.now();
-        ex.submitted = false;
-        ex.result = null;
-        if (ex.timerId) clearInterval(ex.timerId);
-        ex.timerId = setInterval(() => {
-          ex.remainingSec = Math.max(0, ex.remainingSec - 1);
-          const el = $('hk1-exam-timer');
-          if (el) el.textContent = formatDuration(ex.remainingSec);
-          if (ex.remainingSec <= 0) submitExam();
-        }, 1000);
+        state.exam.preset = 'custom_set';
+        startExamRun(paper.questions, paper.meta.durationMin);
         switchSubtab('exam');
       };
     });

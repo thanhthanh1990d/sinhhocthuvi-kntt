@@ -1,10 +1,10 @@
 {
-  "version": "20261217-f9f8266e",
-  "hash": "f9f8266e",
-  "builtAt": "2026-12-17T14:10:18+07:00",
+  "version": "20261217-889293e3",
+  "hash": "889293e3",
+  "builtAt": "2026-12-17T15:02:58+07:00",
   "assetCount": 48,
   "assets": {
-    "css/core.css": "e98a62c6a4",
+    "css/core.css": "dc0a888af8",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -21,7 +21,7 @@
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "a4a463f38b",
     "js/core/curated-curator.js": "b46821e910",
-    "js/core/practice-session.js": "eee7c92b48",
+    "js/core/practice-session.js": "1d0c05c441",
     "js/core/teacher-bank.js": "a3f7ff7d79",
     "js/core/worksheet-export.js": "916dec15f0",
     "js/modules/molecular/molecular-data.js": "2018591f06",
@@ -49,8 +49,8 @@
     "js/modules/review-hk1/hk1-bank-11.js": "e4dbe5ecdc",
     "js/modules/review-hk1/hk1-extra.js": "57c8403d9f",
     "js/modules/review-hk1/hk1-parser.js": "9e55581381",
-    "js/modules/review-hk1/hk1-curated-exams.js": "627874778a",
-    "js/modules/review-hk1/review-hk1-module.js": "09bdf91693",
-    "js/core/app-shell.js": "7f20b34276"
+    "js/modules/review-hk1/hk1-curated-exams.js": "67e65e478c",
+    "js/modules/review-hk1/review-hk1-module.js": "e127a8b5ea",
+    "js/core/app-shell.js": "8024d4d84c"
   }
 }

@@ -229,29 +229,35 @@
             </div>
           </div>
         ` : `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:0.85rem">
-              <label style="display:inline-flex;align-items:center;gap:5px">
-                <strong>🎯 Số câu mỗi lượt:</strong>
-                <select id="${pId}-limit" class="compact-select">
-                  ${[5, 10, 15, 20, 30].map(n => `<option value="${n}" ${Number(sess.limit) === n ? 'selected' : ''}>${n} câu</option>`).join('')}
-                  <option value="0" ${Number(sess.limit) === 0 ? 'selected' : ''}>Tất cả (${totalPool} câu)</option>
-                </select>
-              </label>
-              <label style="display:inline-flex;align-items:center;gap:5px">
-                <strong>Bộ chọn:</strong>
-                <select id="${pId}-mode" class="compact-select">
-                  <option value="unseen" ${sess.mode === 'unseen' ? 'selected' : ''}>✨ Ưu tiên chưa làm (${info.unseenCount} câu mới)</option>
-                  ${info.wrongCount > 0 ? `<option value="wrong" ${sess.mode === 'wrong' ? 'selected' : ''}>🎯 Ôn câu từng sai (${info.wrongCount})</option>` : ''}
-                  <option value="all" ${sess.mode === 'all' ? 'selected' : ''}>📚 Tất cả theo thứ tự</option>
-                </select>
-              </label>
-              <span class="pill">Đang hiện: <strong>${items.length}</strong>/${totalPool} câu • Đã làm: ${info.seenCount}</span>
+          <details class="prac-cfg-details" style="margin:0;border:none;background:transparent;padding:0">
+            <summary>
+              <span>⚙️ Cấu trúc đề &amp; Số câu (Đang hiện ${items.length}/${totalPool} câu)</span>
+              <span class="badge blue">Tùy chỉnh ▾</span>
+            </summary>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:0.85rem">
+                <label style="display:inline-flex;align-items:center;gap:5px">
+                  <strong>🎯 Số câu mỗi lượt:</strong>
+                  <select id="${pId}-limit" class="compact-select">
+                    ${[5, 10, 15, 20, 30].map(n => `<option value="${n}" ${Number(sess.limit) === n ? 'selected' : ''}>${n} câu</option>`).join('')}
+                    <option value="0" ${Number(sess.limit) === 0 ? 'selected' : ''}>Tất cả (${totalPool} câu)</option>
+                  </select>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px">
+                  <strong>Bộ chọn:</strong>
+                  <select id="${pId}-mode" class="compact-select">
+                    <option value="unseen" ${sess.mode === 'unseen' ? 'selected' : ''}>✨ Ưu tiên chưa làm (${info.unseenCount} câu mới)</option>
+                    ${info.wrongCount > 0 ? `<option value="wrong" ${sess.mode === 'wrong' ? 'selected' : ''}>🎯 Ôn câu từng sai (${info.wrongCount})</option>` : ''}
+                    <option value="all" ${sess.mode === 'all' ? 'selected' : ''}>📚 Tất cả theo thứ tự</option>
+                  </select>
+                </label>
+                <span class="pill">Đã làm: ${info.seenCount}/${totalPool}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" id="${pId}-finish" class="small-btn danger-outline">🏁 Kết thúc luyện tập</button>
+              </div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" id="${pId}-finish" class="small-btn danger-outline">🏁 Kết thúc luyện tập</button>
-            </div>
-          </div>
+          </details>
         `}
       </div>
     `;

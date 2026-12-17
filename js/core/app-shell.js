@@ -2216,47 +2216,14 @@ window.APP_SHELL = (function () {
 
       body.innerHTML = `
         <div class="section-box">
-          <div class="section-title-row">
+          <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
             <div>
-              <strong>👩‍🏫 Hồ sơ & Thời hạn Giáo viên</strong>
-              <div style="font-size:0.84rem;color:#475569;margin-top:2px">
-                ${escapeHtml((rec && rec.fullName) || (user && (user.displayName || user.email)) || 'Giáo viên')} • Mã GV: <code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code>
-              </div>
-            </div>
-            <span class="badge ${tState.badgeColor || 'green'}">${escapeHtml(tState.statusLabel || 'Đang hoạt động')}</span>
-          </div>
-
-          ${!tState.isAdmin ? `
-            <div class="feedback-box ${tState.showRenewalWarning ? 'error' : 'info'}" style="margin:8px 0">
-              <div><strong>⏳ Thời hạn tài khoản GV:</strong> Còn <strong>${tState.daysRemaining} ngày</strong> (hết hạn ngày <strong>${escapeHtml(expDateStr)}</strong>).</div>
-              <div style="margin-top:4px"><strong>👑 Kho tài nguyên cấp cao:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
-              <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / mở Kho tài nguyên cấp cao (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
-              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-                <button type="button" id="btn-tp-req-renew" class="small-btn primary-outline" ${rec && rec.renewalRequested ? 'disabled' : ''}>
-                  ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn thêm 1 năm'}
-                </button>
-                <button type="button" id="btn-tp-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>
-                ${!tState.isVipActive ? `
-                  <button type="button" id="btn-tp-req-vip" class="small-btn accent-outline" ${tState.vipRequested ? 'disabled' : ''}>
-                    ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho tài nguyên cấp cao' : '👑 Gửi yêu cầu mở Kho tài nguyên cấp cao (1 năm)'}
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-          ` : `
-            <div class="feedback-box info" style="margin:8px 0">
-              <strong>👑 Toàn quyền Admin:</strong> Truy cập đầy đủ cả Kho Cơ bản &amp; Kho tài nguyên cấp cao, quản lý thời hạn 500 GV và duyệt từng câu hỏi nguồn chung.
-            </div>
-          `}
-
-          <div style="margin-top:10px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
-            <div>
-              <strong style="display:block;margin-bottom:4px;font-size:0.9rem">🔗 Link Giảng dạy Riêng của thầy/cô (Thống kê riêng lớp mình):</strong>
+              <strong style="display:block;margin-bottom:4px;font-size:0.9rem">🔗 Link Giảng dạy Riêng của thầy/cô (Mã GV: <code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code>):</strong>
               <p class="helper-text" style="margin:0 0 6px">Học sinh mở link hoặc quét mã QR này sẽ tự động gắn về lớp của thầy/cô, hoàn toàn không chồng chéo với giáo viên khác.</p>
               <div class="practice-input-row">
                 <input type="text" id="tp-class-url" class="practice-input" value="${escapeHtml(classUrl)}" readonly />
                 <button type="button" id="btn-tp-copy-url" class="small-btn primary-outline">📋 Copy Link</button>
-                <button type="button" id="btn-tp-signout" class="small-btn">Đăng xuất</button>
+                <button type="button" id="btn-tp-open-acct" class="small-btn accent-outline">👤 Thông tin tài khoản</button>
               </div>
               <div id="tp-copy-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
             </div>
@@ -2307,41 +2274,12 @@ window.APP_SHELL = (function () {
         fb.textContent = ok ? '✅ Đã sao chép Link lớp học riêng!' : 'Vui lòng copy ở ô đường dẫn trên.';
         fb.classList.remove('hidden');
       };
-
-      if ($('btn-tp-req-renew')) {
-        $('btn-tp-req-renew').onclick = async () => {
-          const res = await CLOUD.requestTeacherRenewal('Yêu cầu gia hạn từ Cổng Giáo viên');
-          if (res.ok) {
-            $('btn-tp-req-renew').textContent = '✅ Đã gửi yêu cầu gia hạn lên Admin';
-            $('btn-tp-req-renew').disabled = true;
-          }
+      if ($('btn-tp-open-acct')) {
+        $('btn-tp-open-acct').onclick = () => {
+          closeModal();
+          openTeacherAccountModal();
         };
       }
-      if ($('btn-tp-exchange-11') && window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openQuestionExchangeModal) {
-        $('btn-tp-exchange-11').onclick = () => {
-          modal.classList.add('hidden');
-          window.APP_TEACHER_BANK.openQuestionExchangeModal({ defaultTopicId: state.activeTopicId || 'review-hk1', defaultGrade: 12 });
-        };
-      }
-      if ($('btn-tp-req-vip') && CLOUD && CLOUD.requestVipAccess) {
-        $('btn-tp-req-vip').onclick = async () => {
-          const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho tài nguyên cấp cao (mặc định 1 năm):', 'Xin kích hoạt quyền Kho tài nguyên cấp cao 1 năm');
-          if (note === null) return;
-          const res = await CLOUD.requestVipAccess(note);
-          if (res.ok) {
-            $('btn-tp-req-vip').textContent = '⏳ Đã gửi yêu cầu mở Kho tài nguyên cấp cao';
-            $('btn-tp-req-vip').disabled = true;
-          } else {
-            alert(`❌ ${res.error || 'Lỗi gửi yêu cầu'}`);
-          }
-        };
-      }
-
-      $('btn-tp-signout').onclick = async () => {
-        if (CLOUD) await CLOUD.signOut();
-        setUserRole('student');
-        closeModal();
-      };
 
       let lastRep = null;
       $('btn-tp-load-stats').onclick = async () => {
@@ -2397,6 +2335,115 @@ window.APP_SHELL = (function () {
     };
 
     renderPortal();
+    modal.classList.remove('hidden');
+  }
+
+  /* ================= TEACHER ACCOUNT INFO MODAL ================= */
+  function openTeacherAccountModal() {
+    const modal = $('teacher-portal-modal');
+    const body = $('teacher-portal-body');
+    const titleEl = $('teacher-portal-title');
+    const closeBtn = $('btn-close-teacher-portal');
+    if (!modal || !body) return;
+    if (titleEl) titleEl.textContent = '👤 Thông tin Tài khoản Giáo viên';
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      if (titleEl) titleEl.textContent = '📤 Chia sẻ Lớp học & Thống kê (?gv=)';
+    };
+    if (closeBtn) closeBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+
+    const renderAccount = async () => {
+      const user = CLOUD ? CLOUD.getCurrentUser() : null;
+      const rec = user ? await CLOUD.getTeacherAccountRecord(user, true) : null;
+      const tState = CLOUD ? CLOUD.evaluateTeacherAccountState(rec, user) : {};
+      const adminContact = (CLOUD && CLOUD.getCachedPlatformSettings && CLOUD.getCachedPlatformSettings().renewalContact)
+        || (ANALYTICS && ANALYTICS.getAdminConfig().renewalContact)
+        || 'lythanhthanh1990d@gmail.com';
+      const expDateStr = tState.expiresAtMs ? new Date(tState.expiresAtMs).toLocaleDateString('vi-VN') : 'Không giới hạn';
+
+      body.innerHTML = `
+        <div class="section-box">
+          <div class="section-title-row">
+            <div>
+              <strong>👩‍🏫 Hồ sơ Giáo viên</strong>
+              <div style="font-size:0.86rem;color:#334155;margin-top:4px">
+                <div><strong>Họ tên:</strong> ${escapeHtml((rec && rec.fullName) || (user && (user.displayName || user.email)) || 'Giáo viên')}</div>
+                <div><strong>Email:</strong> ${escapeHtml((user && user.email) || (rec && rec.email) || '')} • <strong>Mã GV:</strong> <code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code></div>
+                ${rec && rec.school ? `<div><strong>Đơn vị:</strong> ${escapeHtml(rec.school)}${rec.province ? ` (${escapeHtml(rec.province)})` : ''}</div>` : ''}
+              </div>
+            </div>
+            <span class="badge ${tState.badgeColor || 'green'}">${escapeHtml(tState.statusLabel || 'Đang hoạt động')}</span>
+          </div>
+
+          ${!tState.isAdmin ? `
+            <div class="feedback-box ${tState.showRenewalWarning ? 'error' : 'info'}" style="margin:10px 0">
+              <div><strong>⏳ Thời hạn tài khoản GV:</strong> Còn <strong>${tState.daysRemaining} ngày</strong> (hết hạn ngày <strong>${escapeHtml(expDateStr)}</strong>).</div>
+              <div style="margin-top:4px"><strong>👑 Kho tài nguyên cấp cao:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
+              <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / mở Kho tài nguyên cấp cao (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
+              <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btn-ta-req-renew" class="small-btn primary-outline" ${rec && rec.renewalRequested ? 'disabled' : ''}>
+                  ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn thêm 1 năm'}
+                </button>
+                <button type="button" id="btn-ta-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>
+                ${!tState.isVipActive ? `
+                  <button type="button" id="btn-ta-req-vip" class="small-btn accent-outline" ${tState.vipRequested ? 'disabled' : ''}>
+                    ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho tài nguyên cấp cao' : '👑 Gửi yêu cầu mở Kho tài nguyên cấp cao (1 năm)'}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          ` : `
+            <div class="feedback-box info" style="margin:10px 0">
+              <strong>👑 Toàn quyền Admin:</strong> Truy cập đầy đủ cả Kho Cơ bản &amp; Kho tài nguyên cấp cao, quản lý thời hạn 500 GV và duyệt từng câu hỏi nguồn chung.
+            </div>
+          `}
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
+            <button type="button" id="btn-ta-signout" class="small-btn danger-outline">🚪 Đăng xuất tài khoản</button>
+          </div>
+        </div>
+      `;
+
+      if ($('btn-ta-req-renew')) {
+        $('btn-ta-req-renew').onclick = async () => {
+          const res = await CLOUD.requestTeacherRenewal('Yêu cầu gia hạn từ mục Thông tin tài khoản');
+          if (res.ok) {
+            $('btn-ta-req-renew').textContent = '✅ Đã gửi yêu cầu gia hạn lên Admin';
+            $('btn-ta-req-renew').disabled = true;
+          }
+        };
+      }
+      if ($('btn-ta-exchange-11') && window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openQuestionExchangeModal) {
+        $('btn-ta-exchange-11').onclick = () => {
+          closeModal();
+          window.APP_TEACHER_BANK.openQuestionExchangeModal({ defaultTopicId: state.activeTopicId || 'review-hk1', defaultGrade: 12 });
+        };
+      }
+      if ($('btn-ta-req-vip') && CLOUD && CLOUD.requestVipAccess) {
+        $('btn-ta-req-vip').onclick = async () => {
+          const note = window.prompt('Lời nhắn gửi Admin xin kích hoạt Kho tài nguyên cấp cao (mặc định 1 năm):', 'Xin kích hoạt quyền Kho tài nguyên cấp cao 1 năm');
+          if (note === null) return;
+          const res = await CLOUD.requestVipAccess(note);
+          if (res.ok) {
+            $('btn-ta-req-vip').textContent = '⏳ Đã gửi yêu cầu mở Kho tài nguyên cấp cao';
+            $('btn-ta-req-vip').disabled = true;
+          } else {
+            alert(`❌ ${res.error || 'Lỗi gửi yêu cầu'}`);
+          }
+        };
+      }
+      if ($('btn-ta-signout')) {
+        $('btn-ta-signout').onclick = async () => {
+          try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+          if (CLOUD) await CLOUD.signOut();
+          setUserRole('student');
+          closeModal();
+        };
+      }
+    };
+
+    renderAccount();
     modal.classList.remove('hidden');
   }
 
@@ -3584,8 +3631,10 @@ window.APP_SHELL = (function () {
     if ($('btn-switch-role')) {
       $('btn-switch-role').addEventListener('click', () => {
         if (state.userRole === 'teacher') {
+          try { sessionStorage.setItem('sh12_manual_stu_preview', '1'); } catch (e) {}
           setUserRole('student');
         } else {
+          try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
           ensureTeacherGate(() => setUserRole('teacher'));
         }
       });
@@ -3661,6 +3710,9 @@ window.APP_SHELL = (function () {
     if ($('btn-teacher-portal')) {
       $('btn-teacher-portal').addEventListener('click', () => ensureTeacherGate(openTeacherPortalModal));
     }
+    if ($('btn-teacher-account')) {
+      $('btn-teacher-account').addEventListener('click', () => ensureTeacherGate(openTeacherAccountModal));
+    }
 
     if ($('btn-admin')) {
       $('btn-admin').addEventListener('click', () => ensureAdminGate(openAdminModal));
@@ -3715,7 +3767,13 @@ window.APP_SHELL = (function () {
           renderStudentPill();
         }
         if (user) {
-          await CLOUD.getTeacherAccountRecord(user, true);
+          const rec = await CLOUD.getTeacherAccountRecord(user, true);
+          const tState = CLOUD.evaluateTeacherAccountState(rec, user);
+          let manualPreview = false;
+          try { manualPreview = sessionStorage.getItem('sh12_manual_stu_preview') === '1'; } catch (e) {}
+          if (tState.exists && tState.canUseTeacherTools && !manualPreview && !state.pendingDuel && !state.pendingSetId) {
+            if (state.userRole !== 'teacher') setUserRole('teacher');
+          }
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
         if (state.activeTopicId === 'home') renderHubDashboard();
