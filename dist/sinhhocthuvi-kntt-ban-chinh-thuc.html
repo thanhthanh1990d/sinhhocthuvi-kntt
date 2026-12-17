@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261217-2f0d7a10";
+      window.__APP_BUILD_VERSION__ = "20261217-463a9f81";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -33330,16 +33330,26 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       </div>
 
       <div class="section-box">
-        <div class="section-title-row">
-          <h3>📂 Bộ đề riêng của bạn (${state.library.cloudMySets.length} Cloud • ${state.library.localSets.length} Máy cục bộ)</h3>
-          ${!isTeacher ? '<span class="pill">Chuyển chế độ Giáo viên để tạo/tải đề mới</span>' : ''}
-        </div>
-        ${(state.library.cloudMySets.length || state.library.localSets.length) ? `
-          <div class="hk1-set-grid">
-            ${state.library.cloudMySets.map(s => renderSetCardHtml(s, 'cloud_mine')).join('')}
-            ${state.library.localSets.map(s => renderSetCardHtml(s, 'local')).join('')}
-          </div>
-        ` : '<p class="helper-text">Chưa có bộ đề tự tạo nào. Hãy sang Tab <strong>3. Tạo đề AI (Word/PDF)</strong> để tải đề cương lên!</p>'}
+        ${(() => {
+          const cloudSets = state.library.cloudMySets || [];
+          const localSets = state.library.localSets || [];
+          const cloudKeys = new Set(cloudSets.map(c => `${String(c.title || '').trim().toLowerCase()}__${c.grade || ''}`));
+          const uniqueLocal = localSets.filter(l => !cloudKeys.has(`${String(l.title || '').trim().toLowerCase()}__${l.grade || ''}`));
+          const cloudQ = cloudSets.reduce((acc, s) => acc + ((s.questions && s.questions.length) || 0), 0);
+          const localQ = localSets.reduce((acc, s) => acc + ((s.questions && s.questions.length) || 0), 0);
+          return `
+            <div class="section-title-row">
+              <h3>📂 Bộ đề riêng của bạn (${cloudQ} câu Cloud • ${localQ} câu trên máy)</h3>
+              ${!isTeacher ? '<span class="pill">Chuyển chế độ Giáo viên để tạo/tải đề mới</span>' : ''}
+            </div>
+            ${(cloudSets.length || uniqueLocal.length) ? `
+              <div class="hk1-set-grid">
+                ${cloudSets.map(s => renderSetCardHtml(s, 'cloud_mine')).join('')}
+                ${uniqueLocal.map(s => renderSetCardHtml(s, 'local')).join('')}
+              </div>
+            ` : '<p class="helper-text">Chưa có bộ đề tự tạo nào. Hãy sang Tab <strong>3. Tạo đề AI (Word/PDF)</strong> để tải đề cương lên!</p>'}
+          `;
+        })()}
       </div>
 
       ${isTeacher && isSuperAdmin ? `
