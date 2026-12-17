@@ -2220,6 +2220,8 @@ window.APP_SHELL = (function () {
     modal.onclick = e => { if (e.target === modal) closeModal(); };
 
     const renderPortal = async () => {
+      body.innerHTML = '<p class="helper-text">⏳ Đang tải Cổng Giáo viên &amp; Giao bài...</p>';
+      try {
       const user = CLOUD ? CLOUD.getCurrentUser() : null;
       const rec = user ? await CLOUD.getTeacherAccountRecord(user, true) : null;
       const tState = CLOUD ? CLOUD.evaluateTeacherAccountState(rec, user) : {};
@@ -2467,6 +2469,9 @@ window.APP_SHELL = (function () {
       }
       updateQuickAssignUrl();
       renderAssignList();
+      } catch (err) {
+        body.innerHTML = `<div class="feedback-box error">❌ Lỗi tải Cổng Giáo viên: ${escapeHtml((err && err.message) || String(err))}</div>`;
+      }
     };
 
     renderPortal();

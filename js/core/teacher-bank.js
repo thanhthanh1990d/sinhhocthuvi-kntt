@@ -1120,6 +1120,21 @@ window.APP_TEACHER_BANK = (function () {
           CLOUD.fetchSharedPoolSets()
         ]);
         const rawAll = allRes.ok ? (allRes.items || []) : [];
+        if (window.HK1_CURATED_EXAMS && typeof window.HK1_CURATED_EXAMS.getAll === 'function') {
+          const curatedList = window.HK1_CURATED_EXAMS.getAll() || [];
+          curatedList.forEach(ex => {
+            if (ex && Array.isArray(ex.questions) && ex.questions.length) {
+              rawAll.push({
+                id: `curated_${ex.id || Math.random().toString(36).slice(2, 8)}`,
+                title: `[Đề sưu tầm] ${ex.title || ex.school || 'Đề HK1'}`,
+                topicId: 'review-hk1',
+                grade: Number(ex.grade) || 12,
+                ownerName: '30 Đề Sưu Tầm 2026-2027',
+                questions: ex.questions
+              });
+            }
+          });
+        }
         wState.allSourceSets = rawAll;
         const poolSets = poolRes.ok ? (poolRes.items || []) : [];
         const focusedObj = wState.focusSetId ? (rawAll.find(s => s.id === wState.focusSetId) || poolSets.find(s => s.id === wState.focusSetId) || null) : null;
