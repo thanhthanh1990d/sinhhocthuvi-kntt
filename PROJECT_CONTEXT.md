@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261217-51de07bb` |
+| **Phiên bản mới nhất đã đóng gói** | `20261218-c183419f` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -45,7 +45,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261217-51de07bb`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261218-c183419f`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -53,6 +53,8 @@
   - Giao diện Admin xem đầy đủ & duyệt từng câu vào Kho Cơ bản / **Kho tài nguyên cấp cao** (giữ nguyên vị trí cuộn, không nhảy về câu #1, gộp chung 1 kho chuẩn per tier/topic/grade); sửa phân loại Nhận biết/Thông hiểu cho câu trả lời ngắn; **Trao đổi câu hỏi 1:1 theo lô (1–15+ câu)** kèm **hàng đợi lưu tạm 7 ngày** cho câu hệ thống tự tạo chưa duyệt.
   - **Tách vai trò Giáo viên / Học sinh (Phương án A):** Ở Chuyên đề 7 (`Ôn HK I`), Chế độ Giáo viên ẩn nút thi thử/thách đấu của HS, thay bằng `📤 Giao bài cho lớp`, `🖨️ Xuất đề thi mẫu`, `👁️ Xem thử như HS`; Cổng Giáo viên (`openTeacherPortalModal`) bổ sung tab `📤 Giao bài cho Lớp` (2 hình thức: Giao nhanh Link/QR & Giao theo đợt có hạn nộp) và nâng cấp tab `📊 Tiến độ Lớp học` với Tên/Lớp, Số câu đã làm, Điểm thi thử gần nhất, Chuyên đề còn yếu, và **Nhận xét tự động của hệ thống** (`buildStudentProgressReview`).
   - **Cải tiến Kho & Trao đổi 1:1:** Nạp 30 đề sưu tầm (`HK1_CURATED_EXAMS.getAll()`) vào bảng duyệt Admin kèm tùy chọn ẩn đề đã duyệt; gộp thẻ Cloud/Local trùng ở `Bộ đề riêng của bạn`; lọc chặt Kho cấp cao theo đúng Khối 10/11/12 + bổ sung mẫu Sinh 10/11; ẩn câu đã đổi & giới hạn **50 câu/ngày**; giao diện so sánh cặp câu hỏi 2 cột rõ ràng.
+  - **Hiệu ứng Game hóa & Linh vật (`js/core/fun-fx.js`):** Âm thanh Web Audio API (Combo/Sai/Fanfare), Confetti, nhãn `+XP` / `Combo`, và bộ **4 linh vật Chibi SVG** (`Bé ADN`, `Bé Vi Khuẩn`, `Bé Mầm Xanh`, `Bé Tế Bào`) tự định vị né vùng thao tác, chạm vào có biểu cảm nhột/giật mình/vẫy tay & đổi bạn.
+  - **Tạo đề AI Word/PDF (`review-hk1-module.js`):** Hiển thị số câu gốc theo từng Phần (`Phần I/II/III • Câu X`), tự cảnh báo `⚠️ Cần đính kèm ảnh/bảng` và nút `🖼️ Đính kèm ảnh` ngay trên thẻ câu hỏi.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
   2. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
