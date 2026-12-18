@@ -2191,7 +2191,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           pBox.type = 'text';
           pBox.className = 'practice-input hk1-paste-box';
           pBox.placeholder = '📋 Bấm vào đây rồi nhấn Ctrl+V để dán ảnh vừa chụp...';
-          pBox.style.cssText = 'margin-top:6px;width:100%;border-color:#0284c7;background:#f0f9ff';
+          pBox.style.cssText = 'margin:6px 0;width:100%;border-color:#0284c7;background:#f0f9ff';
           pBox.onpaste = e => {
             const items = (e.clipboardData && e.clipboardData.items) || [];
             for (const it of items) {
@@ -2203,7 +2203,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               }
             }
           };
-          card.appendChild(pBox);
+          const head = card.querySelector('.section-title-row');
+          if (head && head.nextSibling) card.insertBefore(pBox, head.nextSibling);
+          else card.appendChild(pBox);
         }
         pBox.focus();
       };
@@ -2281,7 +2283,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     for (let i = 0; i <= idx; i++) {
       if (draftList[i] && draftList[i].type === q.type) partNum++;
     }
-    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst)/i.test(q.question || '') && !q.imageDataUrl;
+    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !q.imageDataUrl;
     return `
       <div class="hk1-draft-card ${needs ? 'needs-ai' : ''} ${isDup ? 'hk1-dup-card' : ''}" style="${isDup ? 'border-color:#fca5a5;background:#fff7ed' : ''}">
         <div class="section-title-row" style="margin-bottom:6px">
