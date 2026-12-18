@@ -249,6 +249,42 @@
       .replace(/"/g, '&quot;');
   }
 
+  function renderQuestionStemWithTables(txt, skipMdTables = false) {
+    const lines = String(txt || '').split('\n');
+    let out = '';
+    let tblRows = [];
+    const flushTbl = () => {
+      if (!tblRows.length) return;
+      if (!skipMdTables) {
+        out += `<div class="hk1-table-wrap"><table class="ws-geno-table hk1-word-table"><tbody>${tblRows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      }
+      tblRows = [];
+    };
+    lines.forEach(ln => {
+      const t = ln.trim();
+      if (t.startsWith('|') && t.endsWith('|')) {
+        const cells = t.slice(1, -1).split('|').map(c => c.trim());
+        if (!cells.every(c => /^[-:]+$/.test(c))) tblRows.push(cells);
+      } else {
+        flushTbl();
+        if (t) out += `<div>${escapeHtml(ln)}</div>`;
+      }
+    });
+    flushTbl();
+    return out || escapeHtml(txt || '');
+  }
+
+  function renderQuestionVisualBody(q) {
+    if (!q) return '';
+    const imgsList = (q.imageDataUrls && q.imageDataUrls.length) ? q.imageDataUrls : (q.imageDataUrl ? [q.imageDataUrl] : []);
+    const tblHtml = q.tableHtml ? (String(q.tableHtml).includes('hk1-table-wrap') ? q.tableHtml : `<div class="hk1-table-wrap">${q.tableHtml}</div>`) : '';
+    const stemHtml = renderQuestionStemWithTables(q.question, Boolean(tblHtml));
+    const imgsHtml = imgsList.length
+      ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">${imgsList.map(src => `<img src="${src}" style="max-width:100%;max-height:240px;border-radius:8px;border:1px solid #cbd5e1;display:block" alt="Hình minh họa" />`).join('')}</div>`
+      : '';
+    return `${stemHtml}${tblHtml}${imgsHtml}`;
+  }
+
   function formatPts(num) {
     return String(Math.round((Number(num) || 0) * 100) / 100).replace('.', ',');
   }
@@ -728,7 +764,7 @@
               <span class="pill">${escapeHtml(chMeta.short)}</span>
             </div>
           </div>
-          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
           <div class="quiz-options">
             ${(q.options || []).map((opt, oIdx) => {
               let cls = 'choice-btn';
@@ -758,7 +794,7 @@
               <span class="pill">${escapeHtml(chMeta.short)}</span>
             </div>
           </div>
-          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
           <div>
             ${(q.statements || []).map((stmt, sIdx) => {
               const sAns = tfState[`s_${sIdx}`];
@@ -788,7 +824,7 @@
           </div>
           ${st && st.isCorrect ? `<span class="pill sync-pill">✅ ${q.answer}</span>` : ''}
         </div>
-        <p class="quiz-q">${escapeHtml(q.question)}</p>
+        <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
         <div class="practice-input-row">
           <input type="text" class="practice-input" data-hk1-short-inp="${escapeHtml(q.id)}" value="${escapeHtml((st && st.rawInput) || '')}" placeholder="Nhập đáp án là con số (VD: 2400 hoặc 0,48)..." />
           <button type="button" class="small-btn primary-outline" data-hk1-short-chk="${escapeHtml(q.id)}">Kiểm tra</button>
@@ -1492,7 +1528,7 @@
                 <strong>Câu ${idx + 1} (${d.q.type === 'mcq' ? 'Phần I' : (d.q.type === 'tf' ? 'Phần II Đ/S' : 'Phần III Số')})</strong>
                 <span class="badge ${d.ok ? 'green' : 'amber'}">${formatPts(d.pts)}/${formatPts(d.maxPts)} điểm</span>
               </div>
-              <div style="font-size:0.9rem;margin-bottom:6px">${escapeHtml(d.q.question)}</div>
+              <div style="font-size:0.9rem;margin-bottom:6px">${renderQuestionVisualBody(d.q)}</div>
               ${d.q.type === 'tf' ? `
                 <div style="display:grid;gap:4px;font-size:0.85rem">
                   ${(d.q.statements || []).map((st, si) => {
@@ -1569,7 +1605,7 @@
             <strong>Câu ${idx + 1}</strong>
             <span class="badge blue">Phần I</span>
           </div>
-          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
           <div class="quiz-options">
             ${(q.options || []).map((opt, oi) => `
               <button type="button" class="ch-option-btn ${ans === oi ? 'selected-pending' : ''}" data-ex-mcq="${idx}" data-opt="${oi}">
@@ -1588,7 +1624,7 @@
             <strong>Câu ${idx + 1}</strong>
             <span class="badge purple">Phần II • Đúng / Sai</span>
           </div>
-          <p class="quiz-q">${escapeHtml(q.question)}</p>
+          <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
           ${(q.statements || []).map((st, si) => `
             <div class="tf-row">
               <div>${escapeHtml(st.text)}</div>
@@ -1607,7 +1643,7 @@
           <strong>Câu ${idx + 1}</strong>
           <span class="badge amber">Phần III • Trả lời ngắn (Số)</span>
         </div>
-        <p class="quiz-q">${escapeHtml(q.question)}</p>
+        <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
         <input type="text" class="practice-input" data-ex-short="${idx}" value="${escapeHtml(ans || '')}" placeholder="Nhập con số (VD: 2400 hoặc 0,48)..." />
       </article>
     `;
@@ -1826,11 +1862,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             let issueCnt = 0;
             let visCnt = 0;
             st.draftQuestions.forEach(q => {
-              const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /\|.+\|/.test(q.question || ''));
+              const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
               const missVis = visReHdr.test(q.question || '') && !hasVis;
               const dup = q.dupInfo && (q.dupInfo.status === 'exact' || q.dupInfo.status === 'near');
               if (hasVis || missVis) visCnt++;
-              if (q.needsAiSolve || q.needsAiExplain || missVis || dup) issueCnt++;
+              if (q.needsAiSolve || q.needsAiExplain || q.reviewSuggestion || missVis || dup) issueCnt++;
             });
             const sm = st.draftSortMode || 'issues_first';
             return `
@@ -1875,7 +1911,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               let idxs = st.draftQuestions.map((_, i) => i);
               const visRe = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
               const checkVisual = q => {
-                const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /\|.+\|/.test(q.question || ''));
+                const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
                 const missVis = visRe.test(q.question || '') && !hasVis;
                 return { hasVis, missVis };
               };
@@ -2030,6 +2066,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       if (html) {
         e.preventDefault();
         const marked = PARSER.extractRichHtmlToMarkedText(html);
+        st.pastedTables = PARSER.extractHtmlTablesFromString ? PARSER.extractHtmlTablesFromString(html) : [];
+        st.docxMedia = null;
         st.rawText = marked;
         pasteEl.innerText = marked;
         setStudioStatus('✅ Đã nhận diện nội dung dán từ Word (giữ nguyên bảng số liệu & đáp án tô đỏ/gạch chân).', 'success');
@@ -2054,6 +2092,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       if (!file) return;
       st.fileName = file.name;
       st.fileMime = file.type || '';
+      st.pastedTables = [];
+      st.docxMedia = null;
       const lower = file.name.toLowerCase();
       setStudioStatus(`⏳ Đang đọc file ${file.name}...`, 'info');
       renderStudioTab();
@@ -2102,14 +2142,32 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         list.forEach(q => {
           const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
           counts[p] += 1;
-          const imgs = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
+          const key = `${p}_${counts[p]}`;
+          const imgs = st.docxMedia.byPartNum[key];
           if (Array.isArray(imgs) && imgs.length && !q.imageDataUrl) {
             q.imageDataUrls = imgs;
             q.imageDataUrl = imgs[0];
           } else if (typeof imgs === 'string' && imgs && !q.imageDataUrl) {
             q.imageDataUrl = imgs;
           }
+          const tbls = st.docxMedia.tablesByPartNum && st.docxMedia.tablesByPartNum[key];
+          if (Array.isArray(tbls) && tbls.length && !q.tableHtml) {
+            q.tableHtml = tbls[0];
+          }
         });
+      }
+      if (st.pastedTables && st.pastedTables.length) {
+        if (list.length === 1 && !list[0].tableHtml) {
+          list[0].tableHtml = st.pastedTables[0];
+        } else {
+          let tIdx = 0;
+          list.forEach(q => {
+            if (tIdx >= st.pastedTables.length) return;
+            if (!q.tableHtml && /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || '')) {
+              q.tableHtml = st.pastedTables[tIdx++];
+            }
+          });
+        }
       }
       if (st.pastedImages && st.pastedImages.length) {
         if (list.length === 1 && !list[0].imageDataUrl) {
@@ -2517,30 +2575,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       if (draftList[i] && draftList[i].type === q.type) partNum++;
     }
     const imgsList = (q.imageDataUrls && q.imageDataUrls.length) ? q.imageDataUrls : (q.imageDataUrl ? [q.imageDataUrl] : []);
-    const hasVisual = imgsList.length > 0 || Boolean(q.tableHtml);
+    const hasVisual = imgsList.length > 0 || Boolean(q.tableHtml) || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || '');
     const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVisual;
-    const renderQuestionStemWithTables = txt => {
-      const lines = String(txt || '').split('\n');
-      let out = '';
-      let tblRows = [];
-      const flushTbl = () => {
-        if (!tblRows.length) return;
-        out += `<table class="ws-geno-table" style="margin:6px 0;width:auto"><tbody>${tblRows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-        tblRows = [];
-      };
-      lines.forEach(ln => {
-        const t = ln.trim();
-        if (t.startsWith('|') && t.endsWith('|')) {
-          const cells = t.slice(1, -1).split('|').map(c => c.trim());
-          if (!cells.every(c => /^[-:]+$/.test(c))) tblRows.push(cells);
-        } else {
-          flushTbl();
-          if (t) out += `<div>${escapeHtml(ln)}</div>`;
-        }
-      });
-      flushTbl();
-      return out || escapeHtml(txt || '');
-    };
+    const isAnsBoxSug = Boolean(q.reviewSuggestion && q.reviewSuggestion.kind === 'answer_box');
     return `
       <div class="hk1-draft-card ${needs ? 'needs-ai' : ''} ${isDup ? 'hk1-dup-card' : ''}" style="${isDup ? 'border-color:#fca5a5;background:#fff7ed' : ''}">
         <div class="section-title-row" style="margin-bottom:6px">
@@ -2569,7 +2606,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         ${isDup ? `<div style="font-size:0.78rem;color:#b91c1c;margin-bottom:4px">⚠️ Khớp với: <strong>${escapeHtml(dup.matchSource || 'Câu hỏi khác')}</strong></div>` : ''}
         ${q.reviewSuggestion ? `
           <div class="feedback-box" style="margin:6px 0 8px;background:#fffbeb;border:1.5px solid #f59e0b;color:#78350f;text-align:left">
-            <div style="font-weight:700;font-size:0.84rem;margin-bottom:4px">💡 AI đánh giá &amp; đề xuất chỉnh sửa (đang giữ nguyên đáp án/câu chữ gốc):</div>
+            <div style="font-weight:700;font-size:0.84rem;margin-bottom:4px">${isAnsBoxSug ? '💡 Phát hiện khung bảng đáp án ở cuối câu Trả lời ngắn (đang giữ nguyên bản gốc):' : '💡 AI đánh giá &amp; đề xuất chỉnh sửa (đang giữ nguyên đáp án/câu chữ gốc):'}</div>
             <div style="font-size:0.82rem;margin-bottom:6px">${escapeHtml(q.reviewSuggestion.reason)}</div>
             ${q.type === 'tf' && Array.isArray(q.reviewSuggestion.proposedStatements) ? `
               <div style="font-size:0.79rem;background:#ffffff;border:1px solid #fde68a;border-radius:6px;padding:6px 8px;margin-bottom:6px">
@@ -2580,14 +2617,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             ${q.type === 'mcq' && typeof q.reviewSuggestion.proposedAnswer === 'number' ? `<div style="font-size:0.8rem;margin-bottom:6px">Đáp án AI đề xuất: <strong>${String.fromCharCode(65 + q.reviewSuggestion.proposedAnswer)}</strong></div>` : ''}
             ${q.type === 'short' && q.reviewSuggestion.proposedAnswer !== null && q.reviewSuggestion.proposedAnswer !== undefined ? `<div style="font-size:0.8rem;margin-bottom:6px">Đáp án số AI đề xuất: <strong>${escapeHtml(q.reviewSuggestion.proposedAnswer)}</strong></div>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="small-btn primary-outline" data-draft-approve-sug="${idx}">✅ Duyệt áp dụng đề xuất</button>
-              <button type="button" class="small-btn" data-draft-dismiss-sug="${idx}">✖️ Giữ bản gốc (Bỏ qua)</button>
+              <button type="button" class="small-btn primary-outline" data-draft-approve-sug="${idx}">${isAnsBoxSug ? '🧹 Xóa khung bảng thừa (Khuyên dùng)' : '✅ Duyệt áp dụng đề xuất'}</button>
+              <button type="button" class="small-btn" data-draft-dismiss-sug="${idx}">${isAnsBoxSug ? '✖️ Giữ nguyên khung bảng' : '✖️ Giữ bản gốc (Bỏ qua)'}</button>
             </div>
           </div>
         ` : ''}
-        <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${renderQuestionStemWithTables(q.question)}</div>
-        ${q.tableHtml || ''}
-        ${imgsList.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">${imgsList.map(src => `<img src="${src}" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;display:block" alt="Hình minh họa" />`).join('')}</div>` : ''}
+        <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${renderQuestionVisualBody(q)}</div>
         ${q.type === 'mcq' ? `
           <div style="font-size:0.84rem;display:grid;gap:2px;margin-bottom:6px">
             ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✅ ' : ''}${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</div>`).join('')}

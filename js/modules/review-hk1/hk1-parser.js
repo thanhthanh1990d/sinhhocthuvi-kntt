@@ -112,6 +112,126 @@ window.HK1_PARSER = (function () {
     throw new Error('Không tìm thấy nội dung word/document.xml bên trong file .docx.');
   }
 
+  function escapeHtmlBasic(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildWordTableHtmlFromDocxNode(tblNode) {
+    const trs = Array.from(tblNode.getElementsByTagNameNS('*', 'tr'));
+    if (trs.length < 2) return '';
+    const gridRows = [];
+    const activeVMerge = {};
+    trs.forEach((tr, ri) => {
+      const rowCells = [];
+      let colIdx = 0;
+      const tcs = Array.from(tr.getElementsByTagNameNS('*', 'tc'));
+      tcs.forEach(tc => {
+        const tcPr = tc.getElementsByTagNameNS('*', 'tcPr')[0];
+        let colspan = 1;
+        let hasVMerge = false;
+        let vmVal = '';
+        if (tcPr) {
+          const gs = tcPr.getElementsByTagNameNS('*', 'gridSpan')[0];
+          if (gs) {
+            const n = parseInt(gs.getAttribute('w:val') || gs.getAttribute('val') || '1', 10);
+            if (n > 1) colspan = n;
+          }
+          const vm = tcPr.getElementsByTagNameNS('*', 'vMerge')[0];
+          if (vm) {
+            hasVMerge = true;
+            vmVal = vm.getAttribute('w:val') || vm.getAttribute('val') || 'continue';
+          }
+        }
+        const txt = Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim();
+        if (hasVMerge && vmVal !== 'restart') {
+          if (activeVMerge[colIdx]) activeVMerge[colIdx].rowspan += 1;
+        } else {
+          const cellObj = { text: txt, colspan, rowspan: 1, rowIdx: ri };
+          rowCells.push(cellObj);
+          if (hasVMerge && vmVal === 'restart') {
+            for (let k = 0; k < colspan; k++) activeVMerge[colIdx + k] = cellObj;
+          } else {
+            for (let k = 0; k < colspan; k++) delete activeVMerge[colIdx + k];
+          }
+        }
+        colIdx += colspan;
+      });
+      if (rowCells.length) gridRows.push(rowCells);
+    });
+    if (gridRows.length < 2) return '';
+    const hasTwoHeaderRows = gridRows[0].some(c => c.rowspan > 1);
+    const bodyHtml = gridRows.map((row, ri) => {
+      const isHeadRow = ri === 0 || (ri === 1 && hasTwoHeaderRows);
+      const tag = isHeadRow ? 'th' : 'td';
+      const tds = row.map(c => {
+        const csAttr = c.colspan > 1 ? ` colspan="${c.colspan}"` : '';
+        const rsAttr = c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : '';
+        return `<${tag}${csAttr}${rsAttr}>${escapeHtmlBasic(c.text)}</${tag}>`;
+      }).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    return `<div class="hk1-table-wrap"><table class="ws-geno-table hk1-word-table"><tbody>${bodyHtml}</tbody></table></div>`;
+  }
+
+  function extractHtmlTablesFromString(htmlStr) {
+    if (!htmlStr || !/<table/i.test(htmlStr)) return [];
+    const cleaned = String(htmlStr).replace(/<!--[\s\S]*?-->/g, '');
+    const div = document.createElement('div');
+    div.innerHTML = cleaned;
+    div.querySelectorAll('style,script,head,meta,link,title,xml').forEach(el => el.remove());
+    const out = [];
+    div.querySelectorAll('table').forEach(tbl => {
+      const trs = Array.from(tbl.querySelectorAll('tr'));
+      if (trs.length < 2) return;
+      const hasTwoHeaderRows = trs[0] && Array.from(trs[0].querySelectorAll('th,td')).some(td => Number(td.getAttribute('rowspan')) > 1);
+      const bodyHtml = trs.map((tr, ri) => {
+        const isHeadRow = ri === 0 || (ri === 1 && hasTwoHeaderRows);
+        const tag = isHeadRow ? 'th' : 'td';
+        const cells = Array.from(tr.querySelectorAll('th,td')).map(td => {
+          const cs = parseInt(td.getAttribute('colspan') || '1', 10) || 1;
+          const rs = parseInt(td.getAttribute('rowspan') || '1', 10) || 1;
+          const csAttr = cs > 1 ? ` colspan="${cs}"` : '';
+          const rsAttr = rs > 1 ? ` rowspan="${rs}"` : '';
+          const txt = td.textContent.replace(/\s+/g, ' ').trim();
+          return `<${tag}${csAttr}${rsAttr}>${escapeHtmlBasic(txt)}</${tag}>`;
+        }).join('');
+        return cells ? `<tr>${cells}</tr>` : '';
+      }).filter(Boolean).join('');
+      if (bodyHtml) out.push(`<div class="hk1-table-wrap"><table class="ws-geno-table hk1-word-table"><tbody>${bodyHtml}</tbody></table></div>`);
+    });
+    return out;
+  }
+
+  function detectTrailingAnswerBox(text) {
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    let endIdx = lines.length - 1;
+    while (endIdx >= 0 && !lines[endIdx].trim()) endIdx -= 1;
+    if (endIdx < 0) return null;
+    const lastLine = lines[endIdx].trim();
+    if (!(lastLine.startsWith('|') && lastLine.endsWith('|'))) return null;
+    const prevLine = endIdx > 0 ? lines[endIdx - 1].trim() : '';
+    if (prevLine.startsWith('|') && prevLine.endsWith('|')) return null;
+
+    const cells = lastLine.slice(1, -1).split('|').map(c => c.trim());
+    const nonEmpty = cells.filter(Boolean);
+    if (nonEmpty.length > 1) return null;
+    let boxNumber = null;
+    if (nonEmpty.length === 1) {
+      const m = nonEmpty[0].match(/^(?:Đáp\s*án\s*[:\.]?\s*|[A-D]\s*[\.\:]\s*)?(-?\d+(?:[\.,]\d+)?)$/i);
+      if (!m) return null;
+      boxNumber = Number(m[1].replace(',', '.'));
+    }
+    return {
+      rawBoxLine: lastLine,
+      boxNumber,
+      cleanTextWithoutBox: lines.slice(0, endIdx).join('\n').trim()
+    };
+  }
+
   async function extractDocxMediaMap(arrayBuffer) {
     try {
       const bytes = new Uint8Array(arrayBuffer);
@@ -177,12 +297,15 @@ window.HK1_PARSER = (function () {
       });
 
       const docDom = new DOMParser().parseFromString(docXml, 'application/xml');
-      const paras = Array.from(docDom.getElementsByTagNameNS('*', 'p'));
+      const bodyEl = docDom.getElementsByTagNameNS('*', 'body')[0];
+      const topNodes = bodyEl ? Array.from(bodyEl.children) : Array.from(docDom.getElementsByTagNameNS('*', 'p'));
       let curPart = 1;
       let curQNum = 0;
       const byPartNum = {};
       const ordered = [];
-      paras.forEach(p => {
+      const tablesByPartNum = {};
+      const tablesOrdered = [];
+      const handleParagraph = p => {
         const txt = Array.from(p.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').trim();
         if (/^(?:PHẦN|Phần)\s*(?:II|2)\b/i.test(txt)) curPart = 2;
         else if (/^(?:PHẦN|Phần)\s*(?:III|3)\b/i.test(txt)) curPart = 3;
@@ -206,10 +329,29 @@ window.HK1_PARSER = (function () {
             }
           }
         });
+      };
+      topNodes.forEach(node => {
+        const ln = node.localName || node.nodeName.split(':').pop();
+        if (ln === 'tbl') {
+          const tblHtml = buildWordTableHtmlFromDocxNode(node);
+          if (tblHtml) {
+            tablesOrdered.push({ part: curPart, qNum: curQNum, html: tblHtml });
+            if (curQNum > 0) {
+              const k = `${curPart}_${curQNum}`;
+              if (!tablesByPartNum[k]) tablesByPartNum[k] = [];
+              tablesByPartNum[k].push(tblHtml);
+            }
+          }
+          Array.from(node.getElementsByTagNameNS('*', 'p')).forEach(handleParagraph);
+        } else if (ln === 'p') {
+          handleParagraph(node);
+        } else {
+          Array.from(node.getElementsByTagNameNS('*', 'p')).forEach(handleParagraph);
+        }
       });
-      return { byPartNum, ordered };
+      return { byPartNum, ordered, tablesByPartNum, tablesOrdered };
     } catch {
-      return { byPartNum: {}, ordered: [] };
+      return { byPartNum: {}, ordered: [], tablesByPartNum: {}, tablesOrdered: [] };
     }
   }
 
@@ -674,27 +816,33 @@ window.HK1_PARSER = (function () {
 
       // Kiểm tra dạng 3: Trả lời ngắn (đáp án là con số)
       let numAns = null;
-      let cleanShortText = rest;
-      const boxAnsMatch = cleanShortText.match(/\n\s*\|\s*(?:Đáp\s*án\s*[:\.]?\s*|[A-D]\.\s*)?(-?\d+(?:[\.,]\d+)?)\s*\|\s*$/i);
+      const boxInfo = detectTrailingAnswerBox(rest);
       const numInline = inlineAnswerRaw.match(/-?\d+(?:[\.,]\d+)?/);
       if (numInline) numAns = Number(numInline[0].replace(',', '.'));
-      else if (boxAnsMatch) {
-        numAns = Number(boxAnsMatch[1].replace(',', '.'));
-        cleanShortText = cleanShortText.slice(0, boxAnsMatch.index).trim();
+      else if (boxInfo && boxInfo.boxNumber !== null) {
+        numAns = boxInfo.boxNumber;
       } else if (trailingKeyMap[qNum] && trailingKeyMap[qNum].type === 'short') numAns = trailingKeyMap[qNum].answer;
 
-      questions.push({
+      const shortObj = {
         id: `doc_q_${qNum}_${idx}`,
         qNum,
         type: 'short',
-        chapter: guessChapterFromText(cleanShortText, g),
-        question: cleanShortText,
+        chapter: guessChapterFromText(rest, g),
+        question: rest,
         answer: numAns,
         tolerance: 0.01,
         explanation: inlineExplain,
         needsAiSolve: numAns === null || Number.isNaN(numAns),
         needsAiExplain: !inlineExplain
-      });
+      };
+      if (boxInfo) {
+        shortObj.reviewSuggestion = {
+          kind: 'answer_box',
+          reason: `Phát hiện khung bảng đáp án ở cuối câu ("${boxInfo.rawBoxLine}")${boxInfo.boxNumber !== null ? ` — hệ thống đã tách sẵn số ${boxInfo.boxNumber} vào ô Đáp án số` : ''}. Khuyên xóa khung bảng này khỏi đề bài để giao diện gọn đẹp và tránh lộ đáp án cho học sinh.`,
+          proposedQuestion: boxInfo.cleanTextWithoutBox
+        };
+      }
+      questions.push(shortObj);
     });
 
     return questions;
@@ -1037,6 +1185,22 @@ Lưu ý BẮT BUỘC:
         }
       });
     }
+    // Hậu kiểm 1b: phát hiện khung bảng đáp án thừa 1 hàng ở cuối câu Trả lời ngắn (kể cả câu có ô trống)
+    normalized.forEach(q => {
+      if (q.type !== 'short') return;
+      const boxInQ = detectTrailingAnswerBox(q.question);
+      if (boxInQ && !q.reviewSuggestion) {
+        if (boxInQ.boxNumber !== null && !Number.isFinite(q.answer)) {
+          q.answer = boxInQ.boxNumber;
+          q.needsAiSolve = false;
+        }
+        q.reviewSuggestion = {
+          kind: 'answer_box',
+          reason: `Phát hiện khung bảng đáp án ở cuối câu ("${boxInQ.rawBoxLine}")${boxInQ.boxNumber !== null ? ` — đã tách sẵn số ${boxInQ.boxNumber} vào ô Đáp án số` : ''}. Khuyên xóa khung bảng này khỏi đề bài để giao diện gọn đẹp và tránh lộ đáp án cho học sinh.`,
+          proposedQuestion: boxInQ.cleanTextWithoutBox
+        };
+      }
+    });
     // Hậu kiểm 2: mỗi bảng Markdown (| ... |) trong text gốc chỉ gắn vào DUY NHẤT 1 câu hỏi khớp nhất (ngăn tuyệt đối gắn lặp)
     if (text && /\|.+\|/.test(text)) {
       const stopWords = new Set(['cua', 'của', 'các', 'một', 'trong', 'khi', 'được', 'những', 'này', 'sau', 'đây', 'cho', 'với', 'theo', 'nào', 'hãy', 'biết', 'trên', 'dưới', 'tính', 'trạng', 'loài', 'tế', 'bào', 'nhiễm', 'sắc', 'thể', 'gene', 'nhận', 'định', 'đúng', 'sai', 'thu', 'kết', 'quả', 'quan', 'sát', 'bằng', 'làm', 'như', 'hình', 'bảng', 'số', 'liệu', 'về']);
@@ -1142,6 +1306,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
       let reviewSuggestion = null;
       if (q.reviewSuggestion && typeof q.reviewSuggestion === 'object' && String(q.reviewSuggestion.reason || '').trim()) {
         reviewSuggestion = {
+          kind: q.reviewSuggestion.kind ? String(q.reviewSuggestion.kind) : '',
           reason: String(q.reviewSuggestion.reason).trim(),
           proposedQuestion: q.reviewSuggestion.proposedQuestion ? stripMarkerTag(q.reviewSuggestion.proposedQuestion) : '',
           proposedAnswer: q.reviewSuggestion.proposedAnswer !== undefined && q.reviewSuggestion.proposedAnswer !== null ? q.reviewSuggestion.proposedAnswer : null,
@@ -1221,6 +1386,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
     arrayBufferToBase64,
     extractDocxXml,
     extractDocxMediaMap,
+    extractHtmlTablesFromString,
     parseDocxXmlToMarkedText,
     extractRichHtmlToMarkedText,
     extractPdfText,
