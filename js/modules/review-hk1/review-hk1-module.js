@@ -2163,9 +2163,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const attachBlob = blob => {
           const reader = new FileReader();
           reader.onload = () => {
-            if (state.studio.draft[idx]) {
+            if (st.draftQuestions[idx]) {
               const sy = window.scrollY;
-              state.studio.draft[idx].imageDataUrl = String(reader.result || '');
+              st.draftQuestions[idx].imageDataUrl = String(reader.result || '');
               renderStudioTab();
               window.scrollTo(0, sy);
             }
@@ -2223,9 +2223,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           if (!f) return;
           const reader = new FileReader();
           reader.onload = () => {
-            if (state.studio.draft[idx]) {
+            if (st.draftQuestions[idx]) {
               const sy = window.scrollY;
-              state.studio.draft[idx].imageDataUrl = String(reader.result || '');
+              st.draftQuestions[idx].imageDataUrl = String(reader.result || '');
               renderStudioTab();
               window.scrollTo(0, sy);
             }
@@ -2282,7 +2282,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const isDup = dup && (dup.status === 'exact' || dup.status === 'near');
     const typeLabel = q.type === 'mcq' ? 'Phần I (MCQ)' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
     const partName = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II' : 'Phần III');
-    const draftList = (state.studio && state.studio.draft) || [];
+    const draftList = (state.studio && state.studio.draftQuestions) || [];
     let partNum = 0;
     for (let i = 0; i <= idx; i++) {
       if (draftList[i] && draftList[i].type === q.type) partNum++;
