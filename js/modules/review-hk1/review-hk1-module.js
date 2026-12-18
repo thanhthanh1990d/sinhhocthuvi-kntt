@@ -3521,6 +3521,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       if (!parsed.length) {
         setStudioStatus('⚠️ Không tách được câu theo mẫu "Câu 1...". Thầy/cô hãy dùng nút "✨ Phân tích & Giải bằng Gemini AI" cho tài liệu tự do!', 'error');
       } else {
+        st.editingIdx = null;
         st.draftQuestions = parsed;
         attachStudioMediaToDraft(st.draftQuestions);
         const dupInfo = runStudioDuplicateCheck();
@@ -3576,6 +3577,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           grade: state.activeGrade
         });
         st.draftTitle = res.title || st.draftTitle;
+        st.editingIdx = null;
         st.draftQuestions = res.questions || [];
         attachStudioMediaToDraft(st.draftQuestions);
         const dupInfo = runStudioDuplicateCheck();
@@ -3797,8 +3799,103 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       btn.onclick = () => {
         const idx = Number(btn.dataset.draftDel);
         st.draftQuestions.splice(idx, 1);
+        if (st.editingIdx === idx) st.editingIdx = null;
+        else if (typeof st.editingIdx === 'number' && st.editingIdx > idx) st.editingIdx -= 1;
         runStudioDuplicateCheck();
         renderStudioTab();
+      };
+    });
+
+    box.querySelectorAll('[data-draft-edit]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftEdit);
+        const sy = window.scrollY;
+        st.editingIdx = st.editingIdx === idx ? null : idx;
+        renderStudioTab();
+        window.scrollTo(0, sy);
+      };
+    });
+
+    box.querySelectorAll('[data-draft-edit-cancel]').forEach(btn => {
+      btn.onclick = () => {
+        const sy = window.scrollY;
+        st.editingIdx = null;
+        renderStudioTab();
+        window.scrollTo(0, sy);
+      };
+    });
+
+    box.querySelectorAll('[data-edit-st-ans]').forEach(btn => {
+      btn.onclick = () => {
+        const cur = btn.dataset.val === 'true';
+        const next = !cur;
+        btn.dataset.val = next ? 'true' : 'false';
+        btn.textContent = next ? '✓ Đúng' : '✕ Sai';
+        btn.style.borderColor = next ? '#16a34a' : '#dc2626';
+        btn.style.color = next ? '#15803d' : '#b91c1c';
+        btn.style.background = next ? '#f0fdf4' : '#fef2f2';
+      };
+    });
+
+    box.querySelectorAll('[data-draft-edit-save]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftEditSave);
+        const q = st.draftQuestions[idx];
+        if (!q) return;
+        const card = btn.closest('.hk1-draft-card');
+        if (!card) return;
+        const sy = window.scrollY;
+        const qEl = card.querySelector(`[data-edit-q="${idx}"]`);
+        const chEl = card.querySelector(`[data-edit-ch="${idx}"]`);
+        const lvEl = card.querySelector(`[data-edit-level="${idx}"]`);
+        const expEl = card.querySelector(`[data-edit-exp="${idx}"]`);
+
+        if (qEl && qEl.value.trim()) q.question = qEl.value.trim();
+        if (chEl) q.chapter = Number(chEl.value) || 1;
+        if (lvEl) q.level = lvEl.value || 'NB';
+
+        if (q.type === 'mcq') {
+          const newOpts = [0, 1, 2, 3].map(oi => {
+            const inp = card.querySelector(`[data-edit-opt="${idx}:${oi}"]`);
+            return inp ? inp.value.trim() : ((q.options && q.options[oi]) || '');
+          });
+          q.options = newOpts;
+          const rSel = card.querySelector(`input[name="edit-mcq-ans-${idx}"]:checked`);
+          if (rSel) q.answer = Number(rSel.value) || 0;
+          q.needsAiSolve = !(typeof q.answer === 'number' && q.answer >= 0 && q.answer < 4);
+        } else if (q.type === 'tf') {
+          const curStmts = Array.isArray(q.statements) ? q.statements : [];
+          q.statements = curStmts.map((s, si) => {
+            const tInp = card.querySelector(`[data-edit-st-text="${idx}:${si}"]`);
+            const aBtn = card.querySelector(`[data-edit-st-ans="${idx}:${si}"]`);
+            const eInp = card.querySelector(`[data-edit-st-exp="${idx}:${si}"]`);
+            return {
+              text: tInp ? tInp.value.trim() : (s.text || ''),
+              answer: aBtn ? (aBtn.dataset.val === 'true') : Boolean(s.answer),
+              explain: eInp ? eInp.value.trim() : (s.explain || '')
+            };
+          });
+          q.needsAiSolve = q.statements.some(s => s.answer === null || s.answer === undefined);
+        } else {
+          const sInp = card.querySelector(`[data-edit-short="${idx}"]`);
+          if (sInp) {
+            const val = parseNumericInput(sInp.value);
+            if (Number.isFinite(val)) {
+              q.answer = val;
+              q.needsAiSolve = false;
+            }
+          }
+        }
+
+        if (expEl && q.type !== 'tf') {
+          q.explanation = expEl.value.trim();
+          q.needsAiExplain = !q.explanation;
+        }
+        delete q.reviewSuggestion;
+        st.editingIdx = null;
+        runStudioDuplicateCheck();
+        renderStudioTab();
+        window.scrollTo(0, sy);
       };
     });
 
@@ -3901,6 +3998,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const hasVisual = imgsList.length > 0 || Boolean(q.tableHtml) || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || '');
     const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVisual;
     const isAnsBoxSug = Boolean(q.reviewSuggestion && q.reviewSuggestion.kind === 'answer_box');
+    const isEditing = state.studio && state.studio.editingIdx === idx;
+    const cogTier = getQuestionCogTier(q);
+    const cogMap = { nb: ['NB', 'blue'], th: ['TH', 'green'], vd: ['VD', 'purple'] };
+    const cogMeta = cogMap[cogTier] || cogMap.nb;
     return `
       <div class="hk1-draft-card ${needs ? 'needs-ai' : ''} ${isDup ? 'hk1-dup-card' : ''}" style="${isDup ? 'border-color:#fca5a5;background:#fff7ed' : ''}">
         <div class="section-title-row" style="margin-bottom:6px">
@@ -3908,6 +4009,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <strong>${partName} • Câu ${partNum || (idx + 1)}</strong>
             <span class="helper-text" style="font-size:0.76rem">(#${idx + 1})</span>
             <span class="badge blue">${typeLabel}</span>
+            <span class="badge ${cogMeta[1]}">${cogMeta[0]}</span>
             <span class="badge ${needs ? 'amber' : 'green'}">${q.needsAiSolve ? '⚠️ Chưa có đáp án' : '✓ Đủ đáp án'}</span>
             ${q.reviewSuggestion ? '<span class="badge amber" style="background:#fef3c7;color:#92400e">💡 AI gợi ý kiểm tra</span>' : ''}
             ${needsVisual ? '<span class="badge amber" style="background:#fef3c7;color:#b45309">⚠️ Cần đính kèm ảnh/bảng</span>' : ''}
@@ -3915,17 +4017,83 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             ${dup && dup.status === 'exact' ? '<span class="badge amber" style="background:#fee2e2;color:#b91c1c">🔁 Trùng 100%</span>' : ''}
             ${dup && dup.status === 'near' ? `<span class="badge amber">🔍 Gần giống ${Math.round((dup.similarity || 0.85) * 100)}%</span>` : ''}
           </div>
-          <div style="display:flex;gap:6px;align-items:center">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             ${(needsVisual || hasVisual) ? `
               <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
               <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
             ` : ''}
+            <button type="button" class="small-btn primary-outline" data-draft-edit="${idx}">${isEditing ? '✖️ Đóng sửa' : '✏️ Sửa'}</button>
             <select data-draft-ch="${idx}" class="compact-select">
               ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${Number(q.chapter) === ch.id ? 'selected' : ''}>${escapeHtml(ch.short)}</option>`).join('')}
             </select>
             <button type="button" class="small-btn danger-outline" data-draft-del="${idx}">✕</button>
           </div>
         </div>
+        ${isEditing ? `
+          <div class="hk1-studio-edit-box">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <strong style="font-size:0.86rem;color:#0369a1">✏️ Chỉnh sửa trực tiếp câu hỏi #${idx + 1}</strong>
+              <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:5px">
+                <span>Chương:</span>
+                <select data-edit-ch="${idx}" class="compact-select">
+                  ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${Number(q.chapter) === ch.id ? 'selected' : ''}>${escapeHtml(ch.short)}</option>`).join('')}
+                </select>
+              </label>
+              <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:5px">
+                <span>Mức độ:</span>
+                <select data-edit-level="${idx}" class="compact-select" style="min-width:120px">
+                  <option value="NB" ${cogTier === 'nb' ? 'selected' : ''}>NB (Nhận biết)</option>
+                  <option value="TH" ${cogTier === 'th' ? 'selected' : ''}>TH (Thông hiểu)</option>
+                  <option value="VD" ${cogTier === 'vd' ? 'selected' : ''}>VD (Vận dụng)</option>
+                </select>
+              </label>
+            </div>
+            <label style="display:grid;gap:4px">
+              <span style="font-size:0.82rem;font-weight:700">Nội dung câu hỏi:</span>
+              <textarea data-edit-q="${idx}" class="hk1-edit-textarea" rows="3">${escapeHtml(q.question || '')}</textarea>
+            </label>
+            ${q.type === 'mcq' ? `
+              <div style="display:grid;gap:6px">
+                <span style="font-size:0.82rem;font-weight:700">Các phương án A, B, C, D (chọn chấm tròn làm đáp án đúng):</span>
+                ${[0, 1, 2, 3].map(oi => `
+                  <div class="hk1-edit-opt-row">
+                    <input type="radio" name="edit-mcq-ans-${idx}" value="${oi}" ${q.answer === oi ? 'checked' : ''} title="Chọn làm đáp án đúng" />
+                    <strong style="width:18px">${String.fromCharCode(65 + oi)}.</strong>
+                    <input type="text" data-edit-opt="${idx}:${oi}" class="hk1-edit-input" value="${escapeHtml((q.options && q.options[oi]) || '')}" />
+                  </div>
+                `).join('')}
+              </div>
+            ` : (q.type === 'tf' ? `
+              <div style="display:grid;gap:6px">
+                <span style="font-size:0.82rem;font-weight:700">Các nhận định Đúng / Sai (bấm nút để đổi Đúng/Sai):</span>
+                ${(q.statements || []).map((s, si) => `
+                  <div style="display:grid;gap:4px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px">
+                    <div class="hk1-edit-opt-row">
+                      <input type="text" data-edit-st-text="${idx}:${si}" class="hk1-edit-input" value="${escapeHtml(s.text || '')}" style="flex:1" />
+                      <button type="button" class="small-btn" data-edit-st-ans="${idx}:${si}" data-val="${s.answer ? 'true' : 'false'}" style="border-color:${s.answer ? '#16a34a' : '#dc2626'};color:${s.answer ? '#15803d' : '#b91c1c'};background:${s.answer ? '#f0fdf4' : '#fef2f2'}">${s.answer ? '✓ Đúng' : '✕ Sai'}</button>
+                    </div>
+                    <input type="text" data-edit-st-exp="${idx}:${si}" class="hk1-edit-input" value="${escapeHtml(s.explain || '')}" placeholder="Giải thích ngắn cho ý này (nếu có)..." style="font-size:0.8rem" />
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <label style="display:grid;gap:4px;max-width:220px">
+                <span style="font-size:0.82rem;font-weight:700">Đáp án số:</span>
+                <input type="text" data-edit-short="${idx}" class="hk1-edit-input" value="${q.answer !== null && q.answer !== undefined ? escapeHtml(q.answer) : ''}" />
+              </label>
+            `)}
+            ${q.type !== 'tf' ? `
+              <label style="display:grid;gap:4px">
+                <span style="font-size:0.82rem;font-weight:700">💡 Lời giải thích đáp án:</span>
+                <textarea data-edit-exp="${idx}" class="hk1-edit-textarea" rows="2" placeholder="Nhập lời giải thích ngắn gọn...">${escapeHtml(q.explanation || '')}</textarea>
+              </label>
+            ` : ''}
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button type="button" class="small-btn" data-draft-edit-cancel="${idx}">Hủy</button>
+              <button type="button" class="ctrl-btn export-primary" data-draft-edit-save="${idx}">💾 Lưu câu hỏi</button>
+            </div>
+          </div>
+        ` : ''}
         ${isDup ? `<div style="font-size:0.78rem;color:#b91c1c;margin-bottom:4px">⚠️ Khớp với: <strong>${escapeHtml(dup.matchSource || 'Câu hỏi khác')}</strong></div>` : ''}
         ${q.reviewSuggestion ? `
           <div class="feedback-box" style="margin:6px 0 8px;background:#fffbeb;border:1.5px solid #f59e0b;color:#78350f;text-align:left">

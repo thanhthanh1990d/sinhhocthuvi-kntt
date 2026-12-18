@@ -120,9 +120,37 @@ window.HK1_PARSER = (function () {
       .replace(/"/g, '&quot;');
   }
 
+  function isChoiceLayoutCells(cellTexts) {
+    const nonEmpty = (cellTexts || []).map(c => String(c || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (nonEmpty.length < 3) return false;
+    const upperLetters = new Set();
+    let upperHits = 0;
+    const lowerLetters = new Set();
+    let lowerHits = 0;
+    nonEmpty.forEach(c => {
+      const mU = c.match(/^([A-D])[\.\)]\s*\S/);
+      if (mU) {
+        upperHits += 1;
+        upperLetters.add(mU[1]);
+      }
+      const mL = c.match(/^([a-d])[\.\)]\s*\S/);
+      if (mL) {
+        lowerHits += 1;
+        lowerLetters.add(mL[1]);
+      }
+    });
+    if (upperLetters.size >= 3 && upperHits === nonEmpty.length) return true;
+    if (lowerLetters.size >= 3 && lowerHits === nonEmpty.length) return true;
+    return false;
+  }
+
   function buildWordTableHtmlFromDocxNode(tblNode) {
     const trs = Array.from(tblNode.getElementsByTagNameNS('*', 'tr'));
     if (trs.length < 2) return '';
+    const rawTexts = Array.from(tblNode.getElementsByTagNameNS('*', 'tc')).map(tc =>
+      Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
+    );
+    if (isChoiceLayoutCells(rawTexts)) return '';
     const gridRows = [];
     const activeVMerge = {};
     trs.forEach((tr, ri) => {
@@ -187,6 +215,8 @@ window.HK1_PARSER = (function () {
     div.querySelectorAll('table').forEach(tbl => {
       const trs = Array.from(tbl.querySelectorAll('tr'));
       if (trs.length < 2) return;
+      const rawTexts = Array.from(tbl.querySelectorAll('th,td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+      if (isChoiceLayoutCells(rawTexts)) return;
       const hasTwoHeaderRows = trs[0] && Array.from(trs[0].querySelectorAll('th,td')).some(td => Number(td.getAttribute('rowspan')) > 1);
       const bodyHtml = trs.map((tr, ri) => {
         const isHeadRow = ri === 0 || (ri === 1 && hasTwoHeaderRows);
@@ -479,15 +509,26 @@ window.HK1_PARSER = (function () {
     topNodes.forEach(node => {
       const ln = node.localName || node.nodeName.split(':').pop();
       if (ln === 'tbl') {
-        const rows = Array.from(node.getElementsByTagNameNS('*', 'tr'));
-        rows.forEach(tr => {
-          const cells = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc =>
-            Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
-          );
-          if (cells.some(Boolean)) {
-            lines.push({ text: `| ${cells.join(' | ')} |`, markedSegments: [], isMarked: false });
-          }
-        });
+        const tcsAll = Array.from(node.getElementsByTagNameNS('*', 'tc'));
+        const cellTextsAll = tcsAll.map(tc =>
+          Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
+        );
+        const isContainerOrChoices = isChoiceLayoutCells(cellTextsAll) || cellTextsAll.some(c => /^\s*(?:Câu|Bài)\s+\d+/i.test(c));
+        if (isContainerOrChoices) {
+          tcsAll.forEach(tc => {
+            Array.from(tc.getElementsByTagNameNS('*', 'p')).forEach(pushParagraph);
+          });
+        } else {
+          const rows = Array.from(node.getElementsByTagNameNS('*', 'tr'));
+          rows.forEach(tr => {
+            const cells = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc =>
+              Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
+            );
+            if (cells.some(Boolean)) {
+              lines.push({ text: `| ${cells.join(' | ')} |`, markedSegments: [], isMarked: false });
+            }
+          });
+        }
       } else if (ln === 'p') {
         pushParagraph(node);
       } else {
@@ -547,6 +588,20 @@ window.HK1_PARSER = (function () {
     div.innerHTML = cleanedHtml;
     div.querySelectorAll('style,script,head,meta,link,title,xml').forEach(el => el.remove());
     div.querySelectorAll('table').forEach(tbl => {
+      const tdList = Array.from(tbl.querySelectorAll('th,td'));
+      const allCellTexts = tdList.map(td => td.textContent.replace(/\s+/g, ' ').trim());
+      if (isChoiceLayoutCells(allCellTexts)) {
+        const frag = document.createDocumentFragment();
+        tdList.forEach(td => {
+          const txt = td.textContent.replace(/\s+/g, ' ').trim();
+          if (!txt) return;
+          const p = document.createElement('p');
+          while (td.firstChild) p.appendChild(td.firstChild);
+          frag.appendChild(p);
+        });
+        tbl.replaceWith(frag);
+        return;
+      }
       const mdLines = Array.from(tbl.querySelectorAll('tr')).map(tr => {
         const cells = Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
         return cells.some(Boolean) ? `| ${cells.join(' | ')} |` : '';
@@ -1124,7 +1179,7 @@ Lưu ý BẮT BUỘC:
 - ĐÁNH GIÁ CHÉO & ĐỀ XUẤT CHỈNH SỬA: Sau khi giữ nguyên văn + đáp án tô đỏ gốc, hãy tự đánh giá chuyên môn (kết hợp xem hình ảnh/bảng số liệu đính kèm nếu có). Nếu phát hiện đáp án tô đỏ có vẻ nhầm hoặc câu chữ đề gốc có dấu hiệu gõ nhầm/mâu thuẫn dữ liệu bảng/hình, KHÔNG được tự ý sửa vào câu chính mà hãy ghi đề xuất vào trường "reviewSuggestion" để giáo viên xem xét duyệt.
 - QUAN TRỌNG VỀ BẢNG SỐ LIỆU: Nếu câu hỏi có bảng số liệu (kể cả bảng bị ngắt qua 2 trang), TUYỆT ĐỐI KHÔNG tóm tắt thành văn xuôi! Hãy giữ nguyên toàn bộ các hàng/cột của bảng dưới dạng Markdown table (| Cột 1 | Cột 2 | ... |) ngay trong trường "question".
 - CÔNG THỨC SINH HỌC & TOÁN HỌC: TUYỆT ĐỐI KHÔNG xuất mã LaTeX thô (\frac{...}{...}, \(...\), $...$, \times). Hãy viết kiểu gene liên kết dạng phân số gạch chéo giữ nguyên từ nguồn (ví dụ: AB/ab, Aa/Bb, Ab/aB), dùng dấu × cho phép lai (AB/ab × AB/ab), và viết chỉ số mũ dạng X^H, X^h.
-- Với câu nào chưa hề có đáp án tô đỏ hay đáp án sẵn, hãy tự giải chính xác theo kiến thức Sinh học ${g} KNTT (dựa vào cả hình ảnh nếu có) và điền đủ đáp án + giải thích.`;
+- GIẢI THÍCH BẮT BUỘC: Ở TẤT CẢ các câu (kể cả câu đã có sẵn đáp án tô đỏ/gạch chân), luôn điền đầy đủ trường "explanation" (cho mcq/short) hoặc "explain" cho từng ý (cho tf) ngắn gọn, chính xác (1–2 câu) để học sinh hiểu vì sao chọn đáp án đó.`;
   }
 
   async function parseAndSolveWithGemini({ apiKey, model, text, fileBase64, mimeType, extraImages, grade = 12 }) {

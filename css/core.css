@@ -1173,6 +1173,41 @@ select {
   margin-bottom: 10px;
 }
 
+.hk1-studio-edit-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1.5px solid #0284c7;
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.hk1-edit-textarea,
+.hk1-edit-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.hk1-edit-textarea:focus,
+.hk1-edit-input:focus {
+  outline: none;
+  border-color: #0284c7;
+}
+
+.hk1-edit-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .hk1-pill-row {
   display: flex;
   gap: 6px;
