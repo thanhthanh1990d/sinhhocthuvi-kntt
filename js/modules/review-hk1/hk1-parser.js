@@ -998,12 +998,122 @@ window.HK1_PARSER = (function () {
     return pref || getSavedApiKey();
   }
 
+  const BIO_GRADE_KEYWORDS = {
+    10: [
+      'thành phần hóa học của tế bào', 'nguyên tố đại lượng', 'nguyên tố vi lượng', 'carbohydrate', 'monosaccharide',
+      'polysaccharide', 'phospholipid', 'nucleic acid', 'tế bào nhân sơ', 'tế bào nhân thực', 'màng sinh chất',
+      'lưới nội chất', 'bộ máy golgi', 'lysosome', 'khung xương tế bào', 'ti thể', 'lục lạp', 'thành tế bào',
+      'vận chuyển thụ động', 'vận chuyển chủ động', 'thẩm thấu', 'co nguyên sinh', 'enzyme', 'trung tâm hoạt động',
+      'hô hấp tế bào', 'đường phân', 'chu trình krebs', 'chuỗi truyền electron', 'lên men', 'quang hợp',
+      'pha sáng', 'pha tối', 'chu trình calvin', 'chu kì tế bào', 'nguyên phân', 'giảm phân'
+    ],
+    11: [
+      'lông hút', 'đai caspary', 'mạch gỗ', 'mạch rây', 'thoát hơi nước', 'khí khổng', 'đồng hóa nitrogen',
+      'cố định đạm', 'cố định nitrogen', 'hệ tuần hoàn', 'tuần hoàn hở', 'tuần hoàn kín', 'chu kì tim',
+      'huyết áp', 'nút xoang nhĩ', 'hệ hô hấp', 'ống khí', 'mang cá', 'phế nang', 'tiêu hóa ở động vật',
+      'miễn dịch không đặc hiệu', 'miễn dịch đặc hiệu', 'kháng nguyên', 'kháng thể', 'tế bào b', 'tế bào t',
+      'cân bằng nội môi', 'hormone thực vật', 'auxin', 'gibberellin', 'cytokinin', 'ethylene', 'abscisic',
+      'hướng động', 'ứng động', 'xinap', 'synapse', 'điện thế nghỉ', 'điện thế hoạt động', 'cung phản xạ', 'tập tính'
+    ],
+    12: [
+      'tái bản dna', 'nhân đôi dna', 'phiên mã', 'dịch mã', 'mã di truyền', 'bộ ba đối mã', 'anticodon',
+      'operon lac', 'vùng vận hành', 'điều hòa biểu hiện gene', 'đột biến gene', 'đột biến điểm',
+      'công nghệ dna tái tổ hợp', 'plasmid', 'nucleosome', 'nhiễm sắc thể', 'mendel', 'quy luật phân li',
+      'phân li độc lập', 'tương tác gene', 'liên kết gene', 'hoán vị gene', 'tần số hoán vị', 'morgan',
+      'di truyền giới tính', 'liên kết với giới tính', 'di truyền ngoài nhân', 'ti thể', 'cây hoa phấn', 'correns',
+      'thể lệch bội', 'thể đa bội', 'thể tam bội', 'thể tứ bội', 'thể một', 'thể ba', 'thường biến',
+      'di truyền học quần thể', 'vốn gene', 'tần số allele', 'hardy-weinberg', 'quần thể tự thụ phấn', 'phả hệ'
+    ]
+  };
+
+  function analyzeSourceGradeAndSubject(text = '', filename = '') {
+    const fname = String(filename || '').toLowerCase();
+    const raw = String(text || '');
+    const headSample = `${fname}\n${raw.slice(0, 2200)}`.toLowerCase();
+    const fullLower = raw.slice(0, 45000).toLowerCase();
+
+    const checkExplicitGrade = (str, g) => {
+      const pats = [
+        new RegExp(`(?:môn\\s*sinh(?:\\s*học)?|sinh\\s*học|sinh|sh|khối|lớp|hk\\s*1|hk\\s*2|hk1|hk2|k[ìy]\\s*[12]|de[\\s_\\-]*thi|de[\\s_\\-]*cuong|on[\\s_\\-]*tap)[\\s_\\-:]*k?${g}\\b`, 'i'),
+        new RegExp(`(?:^|[\\s_\\-\\(\\[])k${g}(?=[\\s_\\-\\.\\)\\]]|$)`, 'i'),
+        new RegExp(`\\bsinh\\s*${g}\\b`, 'i')
+      ];
+      return pats.some(re => re.test(str));
+    };
+
+    const explicitHits = [10, 11, 12].filter(g => checkExplicitGrade(headSample, g));
+    if (explicitHits.length === 1) {
+      return {
+        detectedGrade: explicitHits[0],
+        confidence: 'high',
+        isNonBiology: false,
+        nonBiologySubject: '',
+        reason: `Tiêu đề/tên file ghi rõ Sinh học ${explicitHits[0]}`,
+        scores: { 10: 0, 11: 0, 12: 0 }
+      };
+    }
+
+    const scores = { 10: 0, 11: 0, 12: 0 };
+    const matchedSamples = { 10: [], 11: [], 12: [] };
+    [10, 11, 12].forEach(g => {
+      BIO_GRADE_KEYWORDS[g].forEach(kw => {
+        if (fullLower.includes(kw)) {
+          scores[g] += 1;
+          if (matchedSamples[g].length < 4) matchedSamples[g].push(kw);
+        }
+      });
+    });
+
+    const totalBioHits = scores[10] + scores[11] + scores[12];
+    if (totalBioHits <= 1 && raw.trim().length >= 80) {
+      const nonBioChecks = [
+        { subj: 'Hóa học', re: /\b(?:mol|este|hydrocarbon|axit\s*cacboxylic|kim\s*loại\s*kiềm|oxi\s*hóa|khử|chất\s*điện\s*li|phản\s*ứng\s*hóa\s*học|dung\s*dịch\s*hcl|naoh|fe2o3|cuo)\b/gi },
+        { subj: 'Vật lí', re: /\b(?:điện\s*trở|cường\s*độ\s*dòng\s*điện|dao\s*động\s*điều\s*hòa|con\s*lắc\s*lò\s*xo|bước\s*sóng|từ\s*trường|hiệu\s*điện\s*thế|vận\s*tốc\s*góc|quang\s*phổ)\b/gi },
+        { subj: 'Toán học', re: /\b(?:nguyên\s*hàm|tích\s*phân|đạo\s*hàm|hàm\s*số\s*bậc|phương\s*trình\s*mặt\s*phẳng|vectơ|bất\s*phương\s*trình|khối\s*chóp|lăng\s*trụ)\b/gi },
+        { subj: 'Tiếng Anh', re: /\b(?:choose\s+the\s+best\s+answer|read\s+the\s+following\s+passage|closest\s+in\s+meaning|underlined\s+part|mark\s+the\s+letter)\b/gi },
+        { subj: 'Ngữ văn / Lịch sử / Địa lí', re: /\b(?:tác\s*phẩm\s*văn\s*học|biện\s*pháp\s*tu\s*từ|chiến\s*dịch\s*điện\s*biên|cách\s*mạng\s*tháng\s*tám|vùng\s*kinh\s*tế\s*trọng\s*điểm|đồng\s*bằng\s*sông\s*hồng)\b/gi }
+      ];
+      for (const chk of nonBioChecks) {
+        const m = fullLower.match(chk.re);
+        if (m && m.length >= 2) {
+          return {
+            detectedGrade: 0,
+            confidence: 'high',
+            isNonBiology: true,
+            nonBiologySubject: chk.subj,
+            reason: `Không thấy thuật ngữ Sinh học; phát hiện nhiều từ khóa của môn ${chk.subj} (${m.slice(0, 3).join(', ')})`,
+            scores
+          };
+        }
+      }
+    }
+
+    const ranked = [10, 11, 12].map(g => ({ g, s: scores[g] })).sort((a, b) => b.s - a.s);
+    const best = ranked[0];
+    const second = ranked[1];
+    if (best.s >= 3 && best.s >= second.s * 1.6) {
+      return {
+        detectedGrade: best.g,
+        confidence: best.s >= 6 ? 'high' : 'medium',
+        isNonBiology: false,
+        nonBiologySubject: '',
+        reason: `Từ khóa chuyên môn nổi bật của Sinh học ${best.g}: ${matchedSamples[best.g].join(', ')}`,
+        scores
+      };
+    }
+
+    return {
+      detectedGrade: 0,
+      confidence: 'low',
+      isNonBiology: false,
+      nonBiologySubject: '',
+      reason: '',
+      scores
+    };
+  }
+
   function detectGradeFromTextOrFilename(text = '', filename = '') {
-    const sample = `${String(filename || '')}\n${String(text || '').slice(0, 600)}`.toLowerCase();
-    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*10\b|\bsinh10\b/i.test(sample)) return 10;
-    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*11\b|\bsinh11\b/i.test(sample)) return 11;
-    if (/(?:môn\s*sinh(?:\s*học)?|sinh\s*học|sinh|khối|lớp|hk1|cuối\s*k[ìi])\s*12\b|\bsinh12\b/i.test(sample)) return 12;
-    return 0;
+    return analyzeSourceGradeAndSubject(text, filename).detectedGrade || 0;
   }
 
   async function discoverAvailableFlashModels(apiKey) {
@@ -1179,136 +1289,242 @@ Lưu ý BẮT BUỘC:
 - ĐÁNH GIÁ CHÉO & ĐỀ XUẤT CHỈNH SỬA: Sau khi giữ nguyên văn + đáp án tô đỏ gốc, hãy tự đánh giá chuyên môn (kết hợp xem hình ảnh/bảng số liệu đính kèm nếu có). Nếu phát hiện đáp án tô đỏ có vẻ nhầm hoặc câu chữ đề gốc có dấu hiệu gõ nhầm/mâu thuẫn dữ liệu bảng/hình, KHÔNG được tự ý sửa vào câu chính mà hãy ghi đề xuất vào trường "reviewSuggestion" để giáo viên xem xét duyệt.
 - QUAN TRỌNG VỀ BẢNG SỐ LIỆU: Nếu câu hỏi có bảng số liệu (kể cả bảng bị ngắt qua 2 trang), TUYỆT ĐỐI KHÔNG tóm tắt thành văn xuôi! Hãy giữ nguyên toàn bộ các hàng/cột của bảng dưới dạng Markdown table (| Cột 1 | Cột 2 | ... |) ngay trong trường "question".
 - CÔNG THỨC SINH HỌC & TOÁN HỌC: TUYỆT ĐỐI KHÔNG xuất mã LaTeX thô (\frac{...}{...}, \(...\), $...$, \times). Hãy viết kiểu gene liên kết dạng phân số gạch chéo giữ nguyên từ nguồn (ví dụ: AB/ab, Aa/Bb, Ab/aB), dùng dấu × cho phép lai (AB/ab × AB/ab), và viết chỉ số mũ dạng X^H, X^h.
-- GIẢI THÍCH BẮT BUỘC: Ở TẤT CẢ các câu (kể cả câu đã có sẵn đáp án tô đỏ/gạch chân), luôn điền đầy đủ trường "explanation" (cho mcq/short) hoặc "explain" cho từng ý (cho tf) ngắn gọn, chính xác (1–2 câu) để học sinh hiểu vì sao chọn đáp án đó.`;
+- GIẢI THÍCH BẮT BUỘC: Ở TẤT CẢ các câu (kể cả câu đã có sẵn đáp án tô đỏ/gạch chân), luôn điền đầy đủ trường "explanation" (cho mcq/short) hoặc "explain" cho từng ý (cho tf) ngắn gọn, chính xác (1–2 câu) để học sinh hiểu vì sao chọn đáp án đó.
+- MỨC ĐỘ NHẬN THỨC: Gắn thêm trường "level": "NB" (Nhận biết) | "TH" (Thông hiểu) | "VD" (Vận dụng) cho mỗi câu.`;
   }
 
-  async function parseAndSolveWithGemini({ apiKey, model, text, fileBase64, mimeType, extraImages, grade = 12 }) {
-    const g = Number(grade) || 12;
-    const parts = [{ text: buildAiPromptForGrade(g) }];
-    if (fileBase64 && mimeType) {
-      parts.push({ inline_data: { mime_type: mimeType, data: fileBase64 } });
-      parts.push({ text: `Hãy đọc toàn bộ câu hỏi Sinh học ${g} trong file đính kèm trên và chuyển thành JSON chuẩn theo hướng dẫn.` });
-    }
-    if (Array.isArray(extraImages) && extraImages.length) {
-      const seenImg = new Set();
-      let imgCount = 0;
-      extraImages.forEach(item => {
-        if (imgCount >= 16 || !item || !item.dataUrl || seenImg.has(item.dataUrl)) return;
-        const m = String(item.dataUrl).match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/i);
-        if (!m) return;
-        seenImg.add(item.dataUrl);
-        imgCount += 1;
-        const imgMime = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
-        if (item.label) parts.push({ text: `${item.label}:` });
-        parts.push({ inline_data: { mime_type: imgMime, data: m[2] } });
-      });
-    }
-    if (text && text.trim()) {
-      parts.push({ text: `Nội dung tài liệu đề cương Sinh học ${g}:\n\n${text.slice(0, 45000)}` });
-    }
-    const res = await callGeminiJson({ apiKey, model, parts });
-    const list = Array.isArray(res) ? res : (Array.isArray(res.questions) ? res.questions : []);
-    const normalized = normalizeParsedQuestions(list, g);
-    // Hậu kiểm 1: đối chiếu nguyên văn & đáp án tô đỏ gốc từ parseLocalTextToQuestions (khóa cứng ground truth, đưa sai lệch sang reviewSuggestion)
-    if (text && text.trim()) {
-      const localAnchor = parseLocalTextToQuestions(text, g);
-      const normWords = s => String(s || '')
-        .toLowerCase()
-        .replace(/\[\[MARKED:[^\]]+\]\]/g, '')
-        .replace(/^[a-dA-D][\.\)]\s+/, '')
-        .replace(/[^\p{L}\p{N}]+/gu, ' ')
-        .trim();
-      const wordOverlap = (a, b) => {
-        const wa = normWords(a).split(/\s+/).filter(Boolean);
-        const wb = normWords(b).split(/\s+/).filter(Boolean);
-        if (!wa.length || !wb.length) return 1;
-        const sb = new Set(wb);
-        const sa = new Set(wa);
-        const hitA = wa.filter(w => sb.has(w)).length / wa.length;
-        const hitB = wb.filter(w => sa.has(w)).length / wb.length;
-        return Math.min(hitA, hitB);
-      };
-      const usedAnchor = new Set();
-      const sameCount = localAnchor.length === normalized.length;
-      normalized.forEach((q, qi) => {
-        let anchor = null;
-        if (sameCount && localAnchor[qi] && localAnchor[qi].type === q.type) {
-          anchor = localAnchor[qi];
-          usedAnchor.add(qi);
+  function splitTextIntoSafeChunks(rawText, maxChars = 11500, maxQPerChunk = 22) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return [];
+    const blocks = clean.split(/(?=(?:^|\n)\s*(?:Câu|Bài)\s+\d+\s*[\.\:])/i).filter(b => b.trim());
+    if (blocks.length <= 1) {
+      const paras = clean.split(/\n{2,}/).filter(p => p.trim());
+      const chunks = [];
+      let cur = '';
+      paras.forEach(p => {
+        if (cur && (cur.length + p.length + 2 > maxChars)) {
+          chunks.push(cur.trim());
+          cur = p;
         } else {
-          let bestIdx = -1;
-          let bestOv = 0.45;
-          localAnchor.forEach((la, li) => {
-            if (usedAnchor.has(li) || la.type !== q.type) return;
-            const ov = wordOverlap(la.question, q.question);
-            if (ov > bestOv) {
-              bestOv = ov;
-              bestIdx = li;
-            }
-          });
-          if (bestIdx >= 0) {
-            anchor = localAnchor[bestIdx];
-            usedAnchor.add(bestIdx);
-          }
-        }
-        if (!anchor || anchor.needsAiSolve) return;
-
-        if (q.type === 'mcq') {
-          if (Array.isArray(anchor.options) && anchor.options.length === 4) {
-            q.options = anchor.options.map(o => String(o || '').replace(/\s*\[\[MARKED:[^\]]+\]\]\s*/g, '').trim());
-          }
-          if (typeof anchor.answer === 'number' && q.answer !== anchor.answer) {
-            if (!q.reviewSuggestion) {
-              q.reviewSuggestion = {
-                reason: `AI đánh giá đáp án hợp lý là ${String.fromCharCode(65 + q.answer)}, khác với dấu tô đỏ/đáp án gốc là ${String.fromCharCode(65 + anchor.answer)}.`,
-                proposedAnswer: q.answer
-              };
-            }
-            q.answer = anchor.answer;
-          }
-          q.needsAiSolve = false;
-        } else if (q.type === 'tf' && Array.isArray(anchor.statements) && Array.isArray(q.statements) && anchor.statements.length === q.statements.length) {
-          const diffs = [];
-          const proposedStatements = q.statements.map(s => ({ text: s.text, answer: Boolean(s.answer) }));
-          q.statements.forEach((stItem, si) => {
-            const origSt = anchor.statements[si];
-            if (!origSt || typeof origSt.answer !== 'boolean') return;
-            const origTextClean = origSt.text.replace(/\[\[MARKED:[^\]]+\]\]/g, '').trim();
-            const textEdited = wordOverlap(origTextClean, stItem.text) < 0.85;
-            const ansChanged = Boolean(stItem.answer) !== origSt.answer;
-            if (textEdited || ansChanged) {
-              const lbl = String.fromCharCode(97 + si);
-              const partsMsg = [];
-              if (textEdited) partsMsg.push(`câu chữ bị đổi khác đề gốc ("${origTextClean}" → "${stItem.text}")`);
-              if (ansChanged) partsMsg.push(`AI chấm ${stItem.answer ? 'Đúng' : 'Sai'} khác bản tô đỏ gốc (${origSt.answer ? 'Đúng' : 'Sai'})`);
-              diffs.push(`Ý ${lbl}: ${partsMsg.join('; ')}`);
-              if (textEdited) stItem.text = origTextClean;
-              stItem.answer = origSt.answer;
-            }
-          });
-          if (diffs.length && !q.reviewSuggestion) {
-            q.reviewSuggestion = {
-              reason: `AI phát hiện khác biệt so với dữ liệu gốc — ${diffs.join(' | ')}`,
-              proposedStatements
-            };
-          } else if (diffs.length && q.reviewSuggestion && !q.reviewSuggestion.proposedStatements) {
-            q.reviewSuggestion.proposedStatements = proposedStatements;
-          }
-          q.needsAiSolve = false;
-        } else if (q.type === 'short' && Number.isFinite(anchor.answer)) {
-          if (Math.abs(Number(q.answer) - Number(anchor.answer)) > (anchor.tolerance || 0.01)) {
-            if (!q.reviewSuggestion) {
-              q.reviewSuggestion = {
-                reason: `AI tính ra đáp án ${q.answer}, khác với đáp án gốc (${anchor.answer}).`,
-                proposedAnswer: q.answer
-              };
-            }
-            q.answer = anchor.answer;
-          }
-          q.needsAiSolve = false;
+          cur = cur ? `${cur}\n\n${p}` : p;
         }
       });
+      if (cur.trim()) chunks.push(cur.trim());
+      return chunks;
     }
+
+    const chunks = [];
+    let curBlocks = [];
+    let curLen = 0;
+    let activePartBanner = '';
+    const flushChunk = () => {
+      if (!curBlocks.length) return;
+      let joined = curBlocks.join('\n').trim();
+      if (activePartBanner && !/^\s*(?:PHẦN|Phần)\s+(I|II|III|IV|1|2|3)\b/i.test(joined)) {
+        joined = `${activePartBanner}\n${joined}`;
+      }
+      chunks.push(joined);
+      const partMatches = joined.match(/(?:^|\n)\s*(?:PHẦN|Phần)\s+(?:I|II|III|IV|1|2|3)[^\n]*/gi);
+      if (partMatches && partMatches.length) {
+        activePartBanner = partMatches[partMatches.length - 1].trim();
+      }
+      curBlocks = [];
+      curLen = 0;
+    };
+
+    blocks.forEach(b => {
+      const bLen = b.length;
+      if (curBlocks.length && (curBlocks.length >= maxQPerChunk || curLen + bLen > maxChars)) {
+        flushChunk();
+      }
+      curBlocks.push(b);
+      curLen += bLen + 1;
+    });
+    flushChunk();
+    return chunks;
+  }
+
+  async function solveQuestionBatchesWithGemini({ apiKey, model, questions, grade = 12, onlyMissing = true, batchSize = 20, extraImages = [], onProgress = null }) {
+    const g = Number(grade) || 12;
+    const chOpt = g === 11 ? '1|2' : '1|2|3';
+    const workList = (questions || []).map(q => ({ ...q }));
+    const targetIndices = [];
+    workList.forEach((q, idx) => {
+      if (!onlyMissing || q.needsAiSolve || q.needsAiExplain || !q.level) targetIndices.push(idx);
+    });
+    if (!targetIndices.length) {
+      return { questions: workList, completedBatches: 0, totalBatches: 0, failedBatches: 0, lastError: null };
+    }
+
+    const totalBatches = Math.ceil(targetIndices.length / batchSize);
+    let completedBatches = 0;
+    let failedBatches = 0;
+    let lastError = null;
+
+    for (let b = 0; b < totalBatches; b++) {
+      const sliceIdxs = targetIndices.slice(b * batchSize, (b + 1) * batchSize);
+      const startNum = b * batchSize + 1;
+      const endNum = Math.min((b + 1) * batchSize, targetIndices.length);
+      if (typeof onProgress === 'function') {
+        onProgress({
+          phase: 'batch',
+          batchIdx: b + 1,
+          totalBatches,
+          doneItems: b * batchSize,
+          totalItems: targetIndices.length,
+          msg: `🤖 Đang phân tích lô ${b + 1}/${totalBatches} (câu ${startNum}–${endNum}/${targetIndices.length})...`
+        });
+      }
+
+      const payloadItems = sliceIdxs.map(idx => {
+        const q = workList[idx];
+        const qId = q.id || `q_${idx + 1}`;
+        q.id = qId;
+        return {
+          id: qId,
+          seqInExam: idx + 1,
+          type: q.type,
+          question: String(q.question || '').replace(/\[\[MARKED:[^\]]+\]\]/g, ''),
+          options: q.options,
+          statements: q.statements ? q.statements.map(s => ({ text: s.text, answer: s.answer })) : undefined,
+          hasPresetAnswer: !q.needsAiSolve,
+          currentAnswer: !q.needsAiSolve ? q.answer : undefined
+        };
+      });
+
+      const batchPrompt = `Bạn là chuyên gia giáo viên Sinh học ${g} (SGK KNTT). Dưới đây là lô ${payloadItems.length} câu hỏi đã tách nguyên văn.
+Với MỖI câu trong danh sách, hãy trả về JSON đúng cấu trúc:
+{ "solved": [ {
+  "id": "...",
+  "chapter": ${chOpt},
+  "level": "NB" | "TH" | "VD",
+  "answer": 0..3 (cho mcq) hoặc số thực (cho short),
+  "statements": [ { "answer": true|false, "explain": "Giải thích ngắn gọn ý này" } ] (cho tf),
+  "explanation": "Giải thích ngắn gọn 1-2 câu vì sao đúng (cho mcq/short)",
+  "reviewSuggestion": { "reason": "...", "proposedAnswer": ... } (CHỈ thêm nếu hasPresetAnswer=true mà đáp án sẵn sai kiến thức/ảnh)
+} ] }
+Lưu ý BẮT BUỘC: Không viết LaTeX thô (dùng AB/ab, ×, X^H); luôn điền đủ "explanation" (hoặc "explain" từng ý cho tf) và "level" ("NB"|"TH"|"VD").
+Danh sách câu hỏi:\n${JSON.stringify(payloadItems)}`;
+
+      const parts = [{ text: batchPrompt }];
+      if (Array.isArray(extraImages) && extraImages.length) {
+        const batchSet = new Set(sliceIdxs.map(i => i + 1));
+        let imgAdded = 0;
+        extraImages.forEach(item => {
+          if (imgAdded >= 6 || !item || !item.dataUrl) return;
+          const mNum = String(item.label || '').match(/Câu\s*(\d+)/i);
+          if (mNum && !batchSet.has(Number(mNum[1]))) return;
+          const m = String(item.dataUrl).match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/i);
+          if (!m) return;
+          imgAdded += 1;
+          parts.push({ text: `${item.label || 'Hình minh họa'}:` });
+          parts.push({ inline_data: { mime_type: m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase(), data: m[2] } });
+        });
+      }
+
+      try {
+        const res = await callGeminiJson({ apiKey, model, parts });
+        const solvedArr = Array.isArray(res && res.solved) ? res.solved : (Array.isArray(res) ? res : []);
+        const byId = new Map(solvedArr.map(s => [String(s && s.id), s]));
+
+        sliceIdxs.forEach(idx => {
+          const q = workList[idx];
+          const s = byId.get(String(q.id));
+          if (!s) return;
+          if (s.chapter) {
+            const cNum = Number(s.chapter);
+            if ((g === 11 && (cNum === 1 || cNum === 2)) || (g !== 11 && [1, 2, 3].includes(cNum))) {
+              q.chapter = cNum;
+            }
+          }
+          const lv = String(s.level || '').toUpperCase().trim();
+          if (['NB', 'TH', 'VD'].includes(lv)) q.level = lv;
+
+          if (q.type === 'mcq') {
+            if (typeof s.answer === 'number' && s.answer >= 0 && s.answer < 4) {
+              if (!q.needsAiSolve && q.answer !== s.answer) {
+                q.reviewSuggestion = q.reviewSuggestion || {
+                  reason: `AI đề xuất đáp án ${String.fromCharCode(65 + s.answer)}, khác với đáp án gốc đã đánh dấu (${String.fromCharCode(65 + q.answer)}).`,
+                  proposedAnswer: s.answer
+                };
+              } else {
+                q.answer = s.answer;
+                q.needsAiSolve = false;
+              }
+            }
+          } else if (q.type === 'short') {
+            const numAns = typeof s.answer === 'number' ? s.answer : Number(String(s.answer || '').replace(',', '.'));
+            if (Number.isFinite(numAns)) {
+              if (!q.needsAiSolve && Math.abs(Number(q.answer) - numAns) > (q.tolerance || 0.01)) {
+                q.reviewSuggestion = q.reviewSuggestion || {
+                  reason: `AI tính ra đáp án ${numAns}, khác với đáp án gốc (${q.answer}).`,
+                  proposedAnswer: numAns
+                };
+              } else {
+                q.answer = numAns;
+                q.needsAiSolve = false;
+              }
+            }
+          } else if (q.type === 'tf' && Array.isArray(s.statements) && Array.isArray(q.statements)) {
+            const hadPresetTf = !q.needsAiSolve;
+            const diffs = [];
+            q.statements = q.statements.map((st, si) => {
+              const ss = s.statements[si];
+              if (!ss) return st;
+              const aiAns = typeof ss.answer === 'boolean' ? ss.answer : st.answer;
+              if (hadPresetTf && typeof ss.answer === 'boolean' && Boolean(st.answer) !== Boolean(ss.answer)) {
+                diffs.push(`ý ${String.fromCharCode(97 + si)} (${ss.answer ? 'Đúng' : 'Sai'} thay vì ${st.answer ? 'Đúng' : 'Sai'})`);
+              }
+              return {
+                text: st.text,
+                answer: hadPresetTf ? st.answer : aiAns,
+                explain: ss.explain || st.explain || ''
+              };
+            });
+            if (hadPresetTf && diffs.length && !q.reviewSuggestion) {
+              q.reviewSuggestion = {
+                reason: `AI nhận định khác với đáp án gốc ở ${diffs.join(', ')}.`,
+                proposedStatements: q.statements.map((st, si) => ({
+                  text: st.text,
+                  answer: (s.statements[si] && typeof s.statements[si].answer === 'boolean') ? s.statements[si].answer : Boolean(st.answer)
+                }))
+              };
+            }
+            q.needsAiSolve = q.statements.some(st => st.answer === null || st.answer === undefined);
+          }
+
+          if (s.reviewSuggestion && s.reviewSuggestion.reason && !q.reviewSuggestion) {
+            q.reviewSuggestion = s.reviewSuggestion;
+          }
+          if (s.explanation) {
+            q.explanation = String(s.explanation).trim();
+            q.needsAiExplain = false;
+          } else if (q.type === 'tf' && q.statements && q.statements.some(st => st.explain)) {
+            q.needsAiExplain = false;
+          }
+        });
+        completedBatches += 1;
+      } catch (err) {
+        failedBatches += 1;
+        lastError = err;
+        if (err && err.isQuotaOrOverload) break;
+      }
+
+      if (b + 1 < totalBatches) {
+        await new Promise(r => setTimeout(r, 850));
+      }
+    }
+
+    return {
+      questions: workList,
+      completedBatches,
+      totalBatches,
+      failedBatches,
+      lastError
+    };
+  }
+
+  function applyPostChecksToNormalized(normalized, text) {
     // Hậu kiểm 1b: phát hiện khung bảng đáp án thừa 1 hàng ở cuối câu Trả lời ngắn (kể cả câu có ô trống)
     normalized.forEach(q => {
       if (q.type !== 'short') return;
@@ -1368,56 +1584,123 @@ Lưu ý BẮT BUỘC:
         }
       });
     }
+    return normalized;
+  }
+
+  async function parseAndSolveWithGemini({ apiKey, model, text, fileBase64, mimeType, extraImages, grade = 12, onProgress = null }) {
+    const g = Number(grade) || 12;
+
+    // TẦNG 1 (HYBRID LOCAL-FIRST): Với tài liệu Word/Text rõ cấu trúc "Câu 1...", tách nguyên văn + đáp án tô đỏ trước (0ms), sau đó gửi AI theo từng lô 20 câu!
+    if (text && text.trim() && !(fileBase64 && mimeType)) {
+      const localQs = parseLocalTextToQuestions(text, g);
+      if (localQs.length >= 3) {
+        if (typeof onProgress === 'function') {
+          onProgress({ phase: 'local', msg: `⚡ Đã tách sẵn ${localQs.length} câu nguyên văn tại chỗ. Bắt đầu gửi AI phân tích theo từng lô 20 câu...`, totalItems: localQs.length, doneItems: 0, batchIdx: 0, totalBatches: Math.ceil(localQs.length / 20) });
+        }
+        const batchRes = await solveQuestionBatchesWithGemini({
+          apiKey,
+          model,
+          questions: localQs,
+          grade: g,
+          onlyMissing: false,
+          batchSize: 20,
+          extraImages,
+          onProgress
+        });
+        if (batchRes.completedBatches === 0 && batchRes.lastError) {
+          const e = batchRes.lastError;
+          e.partialQuestions = applyPostChecksToNormalized(batchRes.questions, text);
+          throw e;
+        }
+        return {
+          title: `Bộ đề cương Ôn tập HK1 — Sinh học ${g} (${batchRes.questions.length} câu)`,
+          questions: applyPostChecksToNormalized(batchRes.questions, text),
+          hybridUsed: true,
+          completedBatches: batchRes.completedBatches,
+          totalBatches: batchRes.totalBatches,
+          failedBatches: batchRes.failedBatches,
+          partialError: batchRes.lastError ? batchRes.lastError.message : ''
+        };
+      }
+    }
+
+    // TẦNG 2: Tài liệu văn bản tự do chưa đánh "Câu 1..." -> Chia theo từng khúc ~11.500 ký tự (~20-25 câu)
+    if (text && text.trim() && !(fileBase64 && mimeType)) {
+      const chunks = splitTextIntoSafeChunks(text, 11500, 22);
+      const collected = [];
+      let detectedTitle = '';
+      let completedChunks = 0;
+      let failedChunks = 0;
+      let lastChunkErr = null;
+      for (let ci = 0; ci < chunks.length; ci++) {
+        if (typeof onProgress === 'function') {
+          onProgress({
+            phase: 'chunk',
+            batchIdx: ci + 1,
+            totalBatches: chunks.length,
+            doneItems: collected.length,
+            totalItems: chunks.length * 20,
+            msg: `🤖 Đang đọc đoạn ${ci + 1}/${chunks.length} tài liệu tự do...`
+          });
+        }
+        try {
+          const parts = [{ text: buildAiPromptForGrade(g) }];
+          parts.push({ text: `Nội dung tài liệu đề cương Sinh học ${g} (phần ${ci + 1}/${chunks.length}):\n\n${chunks[ci]}` });
+          const res = await callGeminiJson({ apiKey, model, parts });
+          if (!detectedTitle && res && res.title) detectedTitle = res.title;
+          const list = Array.isArray(res) ? res : (Array.isArray(res && res.questions) ? res.questions : []);
+          collected.push(...normalizeParsedQuestions(list, g));
+          completedChunks += 1;
+        } catch (err) {
+          failedChunks += 1;
+          lastChunkErr = err;
+          if (err && err.isQuotaOrOverload) break;
+        }
+        if (ci + 1 < chunks.length) await new Promise(r => setTimeout(r, 850));
+      }
+      if (completedChunks === 0 && lastChunkErr) throw lastChunkErr;
+      const finalList = applyPostChecksToNormalized(collected, text);
+      return {
+        title: detectedTitle || `Bộ đề cương Ôn tập HK1 — Sinh học ${g} (AI phân tích)`,
+        questions: finalList,
+        completedBatches: completedChunks,
+        totalBatches: chunks.length,
+        failedBatches: failedChunks,
+        partialError: lastChunkErr ? lastChunkErr.message : ''
+      };
+    }
+
+    // TẦNG 3: File PDF scan (binary)
+    const parts = [{ text: buildAiPromptForGrade(g) }];
+    if (fileBase64 && mimeType) {
+      parts.push({ inline_data: { mime_type: mimeType, data: fileBase64 } });
+      parts.push({ text: `Hãy đọc toàn bộ câu hỏi Sinh học ${g} trong file đính kèm trên và chuyển thành JSON chuẩn theo hướng dẫn.` });
+    }
+    const res = await callGeminiJson({ apiKey, model, parts });
+    const list = Array.isArray(res) ? res : (Array.isArray(res && res.questions) ? res.questions : []);
+    const normalized = applyPostChecksToNormalized(normalizeParsedQuestions(list, g), text);
     return {
       title: (res && res.title) || `Bộ đề cương Ôn tập HK1 — Sinh học ${g} (AI phân tích)`,
-      questions: normalized
+      questions: normalized,
+      completedBatches: 1,
+      totalBatches: 1,
+      failedBatches: 0,
+      partialError: ''
     };
   }
 
-  async function solveMissingWithGemini({ apiKey, model, questions, grade = 12 }) {
-    const g = Number(grade) || 12;
-    const needSolve = questions.filter(q => q.needsAiSolve || q.needsAiExplain);
-    if (!needSolve.length) return questions;
-
-    const prompt = `Bạn là giáo viên Sinh học ${g} (KNTT). Dưới đây là danh sách các câu hỏi bị thiếu đáp án hoặc thiếu giải thích. Hãy giải chính xác từng câu và trả về JSON dạng { "solved": [ { "id": "...", "chapter": ${g === 11 ? '1|2' : '1|2|3'}, "answer": ..., "statements": [...], "explanation": "..." } ] }.
-Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
-      id: q.id,
-      type: q.type,
-      question: q.question,
-      options: q.options,
-      statements: q.statements,
-      currentAnswer: q.answer
-    })))}`;
-
-    const res = await callGeminiJson({ apiKey, model, parts: [{ text: prompt }] });
-    const solvedArr = Array.isArray(res.solved) ? res.solved : [];
-    const byId = new Map(solvedArr.map(s => [s.id, s]));
-
-    return questions.map(q => {
-      const s = byId.get(q.id);
-      if (!s) return q;
-      const updated = { ...q };
-      if (s.chapter) updated.chapter = Number(s.chapter) || q.chapter;
-      if (q.type === 'mcq' && typeof s.answer === 'number') {
-        updated.answer = s.answer;
-        updated.needsAiSolve = false;
-      } else if (q.type === 'short' && typeof s.answer === 'number') {
-        updated.answer = s.answer;
-        updated.needsAiSolve = false;
-      } else if (q.type === 'tf' && Array.isArray(s.statements)) {
-        updated.statements = q.statements.map((st, idx) => ({
-          text: (q.statements[idx] && q.statements[idx].text) || st.text,
-          answer: typeof st.answer === 'boolean' ? st.answer : Boolean(st.answer),
-          explain: st.explain || ''
-        }));
-        updated.needsAiSolve = false;
-      }
-      if (s.explanation) {
-        updated.explanation = s.explanation;
-        updated.needsAiExplain = false;
-      }
-      return updated;
+  async function solveMissingWithGemini({ apiKey, model, questions, grade = 12, onProgress = null }) {
+    const batchRes = await solveQuestionBatchesWithGemini({
+      apiKey,
+      model,
+      questions,
+      grade,
+      onlyMissing: true,
+      batchSize: 20,
+      onProgress
     });
+    if (batchRes.completedBatches === 0 && batchRes.lastError) throw batchRes.lastError;
+    return batchRes.questions;
   }
 
   function normalizeParsedQuestions(list, grade = 12) {
@@ -1427,6 +1710,8 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
     return (list || []).map((q, idx) => {
       const type = q.type === 'tf' ? 'tf' : (q.type === 'short' ? 'short' : 'mcq');
       const chapter = allowedChapters.includes(Number(q.chapter)) ? Number(q.chapter) : guessChapterFromText(q.question, g);
+      const rawLv = String(q.level || '').toUpperCase().trim();
+      const level = ['NB', 'TH', 'VD'].includes(rawLv) ? rawLv : undefined;
       let reviewSuggestion = null;
       if (q.reviewSuggestion && typeof q.reviewSuggestion === 'object' && String(q.reviewSuggestion.reason || '').trim()) {
         reviewSuggestion = {
@@ -1450,6 +1735,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
           id: q.id || `ai_mcq_${idx + 1}`,
           type: 'mcq',
           chapter,
+          ...(level ? { level } : {}),
           question: stripMarkerTag(q.question),
           options: opts,
           answer: ans,
@@ -1470,6 +1756,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
           id: q.id || `ai_tf_${idx + 1}`,
           type: 'tf',
           chapter,
+          ...(level ? { level } : {}),
           question: stripMarkerTag(q.question),
           statements: stmts,
           explanation: String(q.explanation || ''),
@@ -1484,6 +1771,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
         id: q.id || `ai_short_${idx + 1}`,
         type: 'short',
         chapter,
+        ...(level ? { level } : {}),
         question: stripMarkerTag(q.question),
         answer: Number.isFinite(numVal) ? numVal : 0,
         tolerance: typeof q.tolerance === 'number' ? q.tolerance : 0.01,
@@ -1506,6 +1794,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
     clearTemporaryAdminLease,
     getTempLeaseInfo,
     getEffectiveApiKey,
+    analyzeSourceGradeAndSubject,
     detectGradeFromTextOrFilename,
     arrayBufferToBase64,
     extractDocxXml,

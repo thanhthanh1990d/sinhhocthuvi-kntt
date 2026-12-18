@@ -268,6 +268,9 @@
       fileMime: '',
       draftTitle: 'Bộ đề cương Ôn tập Cuối kỳ I — Sinh học 12',
       draftQuestions: [],
+      appendMode: false,
+      gradeMismatch: null,
+      batchProgress: null,
       statusMsg: '',
       statusKind: 'info',
       busy: false,
@@ -3165,9 +3168,35 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
         ` : ''}
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
           <button type="button" id="btn-hk1-parse-local" class="small-btn primary-outline" ${st.busy ? 'disabled' : ''}>⚡ Tách nhanh tại chỗ (Không cần Key)</button>
           <button type="button" id="btn-hk1-parse-ai" class="ctrl-btn export-primary" ${st.busy ? 'disabled' : ''}>✨ Nạp và phân tích tự động (${escapeHtml(gm.short)})</button>
+          ${st.draftQuestions.length ? `
+            <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer">
+              <input type="checkbox" id="hk1-studio-append" ${st.appendMode ? 'checked' : ''} ${st.busy ? 'disabled' : ''} />
+              <span>➕ Nạp nối tiếp vào ${st.draftQuestions.length} câu đang có</span>
+            </label>
+          ` : ''}
+        </div>
+        ${(st.gradeMismatch && !st.gradeMismatch.acknowledged) ? `
+          <div class="feedback-box ${st.gradeMismatch.isNonBiology ? 'error' : ''}" style="margin-top:10px;text-align:left;border:2px solid ${st.gradeMismatch.isNonBiology ? '#dc2626' : '#f59e0b'};background:${st.gradeMismatch.isNonBiology ? '#fef2f2' : '#fffbeb'};color:${st.gradeMismatch.isNonBiology ? '#7f1d1d' : '#78350f'}">
+            <div style="font-weight:800;font-size:0.92rem;margin-bottom:4px">
+              ${st.gradeMismatch.isNonBiology
+                ? `🚨 Cảnh báo nhầm môn học (${escapeHtml(st.gradeMismatch.nonBiologySubject)})!`
+                : `⚠️ Cảnh báo lệch Khối lớp: Tệp nghi thuộc Sinh học ${st.gradeMismatch.detectedGrade} (đang chọn ${escapeHtml(gm.short)})`}
+            </div>
+            <div style="font-size:0.86rem;margin-bottom:8px">${escapeHtml(st.gradeMismatch.reason)}. Hãy xác nhận trước khi phân tích để tránh trộn sai kho câu hỏi!</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${!st.gradeMismatch.isNonBiology ? `<button type="button" id="btn-hk1-mismatch-switch" class="ctrl-btn export-primary">🔄 Chuyển ngay sang Sinh học ${st.gradeMismatch.detectedGrade}</button>` : ''}
+              <button type="button" id="btn-hk1-mismatch-keep" class="small-btn">✅ Vẫn giữ ${escapeHtml(gm.short)} &amp; tiếp tục</button>
+            </div>
+          </div>
+        ` : ''}
+        <div id="hk1-studio-progress" class="${st.batchProgress ? '' : 'hidden'}" style="margin-top:10px;padding:10px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px">
+          <div id="hk1-studio-progress-msg" style="font-size:0.86rem;font-weight:700;color:#0369a1;margin-bottom:6px">${escapeHtml((st.batchProgress && st.batchProgress.msg) || '')}</div>
+          <div style="height:8px;background:#e0f2fe;border-radius:999px;overflow:hidden">
+            <div id="hk1-studio-progress-bar" style="height:100%;width:${(st.batchProgress && st.batchProgress.pct) || 10}%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width 0.2s ease"></div>
+          </div>
         </div>
         ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
         ${st.offerTempKeyLease && !leaseInfo.active ? `
@@ -3393,19 +3422,83 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         st.docxMedia = null;
         st.rawText = marked;
         pasteEl.innerText = marked;
+        checkStudioGradeMismatch(st.rawText, st.fileName, true);
         setStudioStatus('✅ Đã nhận diện nội dung dán từ Word (giữ nguyên bảng số liệu & đáp án tô đỏ/gạch chân).', 'success');
-        const msgBox = box.querySelector('.feedback-box');
-        if (msgBox) msgBox.textContent = st.statusMsg;
+        renderStudioTab();
       }
     });
     pasteEl.addEventListener('input', () => {
       st.rawText = pasteEl.innerText || '';
+      if (st.gradeMismatch) st.gradeMismatch = null;
     });
+
+    const checkStudioGradeMismatch = (rawTxt, fname, resetAck = false) => {
+      if (st.gradeMismatch && st.gradeMismatch.acknowledged && !resetAck) return false;
+      if (!PARSER.analyzeSourceGradeAndSubject) return false;
+      const res = PARSER.analyzeSourceGradeAndSubject(rawTxt || '', fname || '');
+      if (res.isNonBiology) {
+        st.gradeMismatch = { isNonBiology: true, nonBiologySubject: res.nonBiologySubject, detectedGrade: 0, reason: res.reason, acknowledged: false };
+        return true;
+      }
+      if (res.detectedGrade && res.detectedGrade !== state.activeGrade) {
+        st.gradeMismatch = { isNonBiology: false, detectedGrade: res.detectedGrade, nonBiologySubject: '', reason: res.reason, acknowledged: false };
+        return true;
+      }
+      st.gradeMismatch = null;
+      return false;
+    };
+
+    const mergeOrSetDraftQuestions = (incomingList) => {
+      const list = Array.isArray(incomingList) ? incomingList : [];
+      attachStudioMediaToDraft(list);
+      st.editingIdx = null;
+      if (st.appendMode && Array.isArray(st.draftQuestions) && st.draftQuestions.length) {
+        const prefix = `b${Date.now().toString(36)}_`;
+        const retagged = list.map((q, i) => ({ ...q, id: `${prefix}${i + 1}_${q.type}` }));
+        st.draftQuestions = [...st.draftQuestions, ...retagged];
+      } else {
+        st.draftQuestions = list;
+      }
+    };
+
+    const updateLiveBatchProgress = info => {
+      const pct = info && info.totalBatches > 0
+        ? Math.max(8, Math.min(98, Math.round((info.batchIdx / info.totalBatches) * 100)))
+        : 15;
+      st.batchProgress = { msg: (info && info.msg) || 'Đang phân tích...', pct };
+      const wrap = $('hk1-studio-progress');
+      const msgEl = $('hk1-studio-progress-msg');
+      const barEl = $('hk1-studio-progress-bar');
+      if (wrap) wrap.classList.remove('hidden');
+      if (msgEl) msgEl.textContent = st.batchProgress.msg;
+      if (barEl) barEl.style.width = `${pct}%`;
+    };
+
+    if ($('hk1-studio-append')) {
+      $('hk1-studio-append').onchange = e => { st.appendMode = Boolean(e.target.checked); };
+    }
+    if ($('btn-hk1-mismatch-switch')) {
+      $('btn-hk1-mismatch-switch').onclick = () => {
+        const targetG = st.gradeMismatch && st.gradeMismatch.detectedGrade;
+        if (!targetG) return;
+        st.gradeMismatch = null;
+        switchGrade(targetG, { keepExamState: true, updateDraftTitle: true });
+        setStudioStatus(`✅ Đã chuyển sang Sinh học ${targetG} (KNTT)! Thầy có thể bấm "Nạp và phân tích tự động" ngay.`, 'success');
+        renderStudioTab();
+      };
+    }
+    if ($('btn-hk1-mismatch-keep')) {
+      $('btn-hk1-mismatch-keep').onclick = () => {
+        if (st.gradeMismatch) st.gradeMismatch.acknowledged = true;
+        renderStudioTab();
+      };
+    }
 
     $('btn-hk1-load-sample').onclick = () => {
       st.rawText = SAMPLE_DOCS_BY_GRADE[state.activeGrade] || SAMPLE_DOCS_BY_GRADE[12];
       st.fileName = `De-cuong-mau-Sinh${state.activeGrade}.txt`;
       st.fileBuffer = null;
+      st.gradeMismatch = null;
       setStudioStatus(`📋 Đã nạp đề cương mẫu Sinh học ${state.activeGrade} (gồm câu tô đỏ sẵn và câu chưa có đáp án để thử AI).`, 'info');
       renderStudioTab();
     };
@@ -3417,6 +3510,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       st.fileMime = file.type || '';
       st.pastedTables = [];
       st.docxMedia = null;
+      st.gradeMismatch = null;
       const lower = file.name.toLowerCase();
       setStudioStatus(`⏳ Đang đọc file ${file.name}...`, 'info');
       renderStudioTab();
@@ -3429,29 +3523,25 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           st.rawText = PARSER.parseDocxXmlToMarkedText(xml);
           st.docxMedia = PARSER.extractDocxMediaMap ? await PARSER.extractDocxMediaMap(buf) : null;
           const mediaCount = st.docxMedia && st.docxMedia.ordered ? st.docxMedia.ordered.length : 0;
-          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Phân tích bằng Gemini AI"!`, 'success');
+          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Nạp và phân tích tự động"!`, 'success');
         } else if (lower.endsWith('.pdf')) {
           st.fileMime = 'application/pdf';
           try {
             const pdfText = await PARSER.extractPdfText(buf);
             st.rawText = pdfText;
             if (pdfText.trim().length > 40) {
-              setStudioStatus(`✅ Đã trích xuất chữ từ PDF "${file.name}". Bấm "Tách nhanh tại chỗ" hoặc "Phân tích bằng Gemini AI"!`, 'success');
+              setStudioStatus(`✅ Đã trích xuất chữ từ PDF "${file.name}". Bấm "Tách nhanh tại chỗ" hoặc "Nạp và phân tích tự động"!`, 'success');
             } else {
-              setStudioStatus(`ℹ️ PDF "${file.name}" có thể là file ảnh scan. Hãy bấm "✨ Phân tích & Giải bằng Gemini AI" để AI đọc trực tiếp file PDF!`, 'info');
+              setStudioStatus(`ℹ️ PDF "${file.name}" có thể là file ảnh scan. Hãy bấm "✨ Nạp và phân tích tự động" để AI đọc trực tiếp file PDF!`, 'info');
             }
           } catch (pdfErr) {
-            setStudioStatus(`ℹ️ Chưa trích chữ PDF trực tiếp (${pdfErr.message}). Hãy bấm "✨ Phân tích & Giải bằng Gemini AI" để AI đọc thẳng file PDF!`, 'info');
+            setStudioStatus(`ℹ️ Chưa trích chữ PDF trực tiếp (${pdfErr.message}). Hãy bấm "✨ Nạp và phân tích tự động" để AI đọc thẳng file PDF!`, 'info');
           }
         } else {
           st.rawText = new TextDecoder('utf-8').decode(buf);
           setStudioStatus(`✅ Đã đọc file văn bản "${file.name}".`, 'success');
         }
-        const detectedGrade = PARSER.detectGradeFromTextOrFilename ? PARSER.detectGradeFromTextOrFilename(st.rawText, file.name) : 0;
-        if (detectedGrade && detectedGrade !== state.activeGrade) {
-          switchGrade(detectedGrade, { keepExamState: true });
-          setStudioStatus(`✅ Đã đọc "${file.name}" và tự động chuyển sang Khối ${detectedGrade} theo nội dung đề cương!`, 'success');
-        }
+        checkStudioGradeMismatch(st.rawText, file.name, true);
       } catch (err) {
         setStudioStatus(`❌ Lỗi đọc file: ${err.message}`, 'error');
       }
@@ -3517,17 +3607,20 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         renderStudioTab();
         return;
       }
+      if (checkStudioGradeMismatch(text, st.fileName, false)) {
+        setStudioStatus('⚠️ Vui lòng xác nhận cảnh báo Khối/Môn phía trên trước khi tách câu hỏi.', 'error');
+        renderStudioTab();
+        return;
+      }
       const parsed = PARSER.parseLocalTextToQuestions(text, state.activeGrade);
       if (!parsed.length) {
-        setStudioStatus('⚠️ Không tách được câu theo mẫu "Câu 1...". Thầy/cô hãy dùng nút "✨ Phân tích & Giải bằng Gemini AI" cho tài liệu tự do!', 'error');
+        setStudioStatus('⚠️ Không tách được câu theo mẫu "Câu 1...". Thầy/cô hãy dùng nút "✨ Nạp và phân tích tự động" cho tài liệu tự do!', 'error');
       } else {
-        st.editingIdx = null;
-        st.draftQuestions = parsed;
-        attachStudioMediaToDraft(st.draftQuestions);
+        mergeOrSetDraftQuestions(parsed);
         const dupInfo = runStudioDuplicateCheck();
         const needCount = parsed.filter(q => q.needsAiSolve || q.needsAiExplain).length;
         const dupNote = dupInfo.totalDupCount ? ` ⚠️ Có ${dupInfo.totalDupCount} câu trùng/gần giống.` : '';
-        setStudioStatus(`✅ Đã tách ${parsed.length} câu hỏi Sinh ${state.activeGrade} tại chỗ! ${needCount ? `Có ${needCount} câu chưa đủ đáp án/giải thích.` : ''}${dupNote}`, 'success');
+        setStudioStatus(`✅ Đã tách ${parsed.length} câu hỏi Sinh ${state.activeGrade} tại chỗ${st.appendMode ? ` (tổng cộng ${st.draftQuestions.length} câu)` : ''}! ${needCount ? `Có ${needCount} câu chưa đủ đáp án/giải thích.` : ''}${dupNote}`, 'success');
       }
       renderStudioTab();
     };
@@ -3545,8 +3638,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         renderStudioTab();
         return;
       }
+      if (text && checkStudioGradeMismatch(text, st.fileName, false)) {
+        setStudioStatus('⚠️ Phát hiện tệp/nội dung có dấu hiệu lệch Khối hoặc khác Môn. Vui lòng chọn Chuyển Khối hoặc Xác nhận giữ Khối ở hộp cảnh báo phía trên!', 'error');
+        renderStudioTab();
+        return;
+      }
       st.busy = true;
-      setStudioStatus(`🤖 Gemini AI đang đọc đề cương Sinh học ${state.activeGrade}, nhận diện 3 dạng câu hỏi và tự giải các câu còn thiếu...`, 'info');
+      st.batchProgress = { msg: `🤖 Đang chuẩn bị phân tích tài liệu Sinh học ${state.activeGrade} theo từng lô an toàn (20 câu/lô)...`, pct: 8 };
+      setStudioStatus(`🤖 Gemini AI đang xử lý tài liệu Sinh học ${state.activeGrade} (tự động chia lô 20 câu để tránh lỗi JSON/quá tải)...`, 'info');
       renderStudioTab();
 
       try {
@@ -3574,23 +3673,36 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           fileBase64: usePdfBinary ? PARSER.arrayBufferToBase64(st.fileBuffer) : null,
           mimeType: usePdfBinary ? 'application/pdf' : null,
           extraImages,
-          grade: state.activeGrade
+          grade: state.activeGrade,
+          onProgress: updateLiveBatchProgress
         });
-        st.draftTitle = res.title || st.draftTitle;
-        st.editingIdx = null;
-        st.draftQuestions = res.questions || [];
-        attachStudioMediaToDraft(st.draftQuestions);
+        if (!st.appendMode) st.draftTitle = res.title || st.draftTitle;
+        mergeOrSetDraftQuestions(res.questions || []);
         const dupInfo = runStudioDuplicateCheck();
         const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
         const sugCount = st.draftQuestions.filter(q => q.reviewSuggestion).length;
-        const sugNote = sugCount ? ` (💡 Có ${sugCount} câu AI gợi ý kiểm tra lại — xem ở Bước 2)` : '';
-        st.offerTempKeyLease = false;
-        setStudioStatus(`✅ AI đã phân tích & đối chiếu xong ${st.draftQuestions.length} câu hỏi (Sinh ${state.activeGrade})!${dupNote}${sugNote}`, 'success');
+        const sugNote = sugCount ? ` (💡 Có ${sugCount} câu AI gợi ý kiểm tra lại)` : '';
+        const partialNote = res.failedBatches
+          ? ` ⚠️ ${res.completedBatches}/${res.totalBatches} lô hoàn tất (${res.failedBatches} lô gián đoạn: ${res.partialError || 'quá tải'} — đã giữ nguyên toàn bộ câu và có thể bấm "🤖 Nhờ AI giải phần còn thiếu" ở Bước 2!).`
+          : '';
+        st.offerTempKeyLease = Boolean(res.failedBatches);
+        setStudioStatus(
+          `✅ Đã xử lý ${res.questions.length} câu hỏi Sinh ${state.activeGrade}${st.appendMode ? ` (nạp nối tiếp — tổng ${st.draftQuestions.length} câu)` : ''}!${dupNote}${sugNote}${partialNote}`,
+          res.failedBatches ? 'info' : 'success'
+        );
       } catch (err) {
+        if (err && Array.isArray(err.partialQuestions) && err.partialQuestions.length) {
+          mergeOrSetDraftQuestions(err.partialQuestions);
+          runStudioDuplicateCheck();
+        }
         st.offerTempKeyLease = Boolean(err && err.isQuotaOrOverload);
-        setStudioStatus(`❌ ${err.message}`, 'error');
+        const keptMsg = (err && Array.isArray(err.partialQuestions) && err.partialQuestions.length)
+          ? ` Đã giữ sẵn ${err.partialQuestions.length} câu tách nguyên văn ở Bước 2 để thầy chỉnh sửa hoặc giải tiếp sau.`
+          : '';
+        setStudioStatus(`❌ ${err.message}${keptMsg}`, 'error');
       } finally {
         st.busy = false;
+        st.batchProgress = null;
       }
       renderStudioTab();
     };
@@ -3602,16 +3714,29 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const model = getChosenModel();
         PARSER.saveModel(model);
         st.busy = true;
-        setStudioStatus(`🤖 Gemini AI đang giải bổ sung các câu Sinh ${state.activeGrade} còn thiếu đáp án/lời giải...`, 'info');
+        st.batchProgress = { msg: `🤖 Đang giải bổ sung theo lô (20 câu/lô)...`, pct: 10 };
+        setStudioStatus(`🤖 Gemini AI đang giải bổ sung các câu Sinh ${state.activeGrade} còn thiếu đáp án/lời giải theo từng lô 20 câu...`, 'info');
         renderStudioTab();
         try {
-          st.draftQuestions = await PARSER.solveMissingWithGemini({ apiKey, model, questions: st.draftQuestions, grade: state.activeGrade });
+          st.draftQuestions = await PARSER.solveMissingWithGemini({
+            apiKey,
+            model,
+            questions: st.draftQuestions,
+            grade: state.activeGrade,
+            onProgress: updateLiveBatchProgress
+          });
           runStudioDuplicateCheck();
-          setStudioStatus('✅ AI đã giải xong và điền đầy đủ giải thích!', 'success');
+          const leftMissing = st.draftQuestions.filter(q => q.needsAiSolve || q.needsAiExplain).length;
+          setStudioStatus(
+            leftMissing ? `⚠️ Đã giải xong một phần — còn ${leftMissing} câu chưa xong do giới hạn API, thầy có thể bấm giải lại phần còn lại.` : '✅ AI đã giải xong và điền đầy đủ giải thích!',
+            leftMissing ? 'info' : 'success'
+          );
         } catch (err) {
+          st.offerTempKeyLease = Boolean(err && err.isQuotaOrOverload);
           setStudioStatus(`❌ ${err.message}`, 'error');
         } finally {
           st.busy = false;
+          st.batchProgress = null;
         }
         renderStudioTab();
       };
