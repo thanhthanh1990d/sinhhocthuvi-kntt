@@ -1777,7 +1777,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
       <div class="section-box">
         <div class="section-title-row">
-          <h3>📄 Bước 1: Tải file Đề cương (${escapeHtml(gm.short)}) hoặc Dán trực tiếp</h3>
+          <h3>📄 Bước 1: Nạp dữ liệu nguồn (${escapeHtml(gm.short)})</h3>
           <button type="button" id="btn-hk1-load-sample" class="small-btn">📋 Nạp đề mẫu ${escapeHtml(gm.short)}</button>
         </div>
         <p class="helper-text" style="margin-top:0">
@@ -1796,10 +1796,19 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <span>Hoặc dán trực tiếp nội dung từ Word/PDF (có thể chỉnh sửa trước khi tách):</span>
           <div id="hk1-paste-rich" class="hk1-rich-paste" contenteditable="true" data-placeholder="Dán (Ctrl+V) trực tiếp đề cương từ Microsoft Word vào đây để giữ nguyên nhận diện chữ đỏ/gạch chân, hoặc gõ văn bản...">${escapeHtml(st.rawText)}</div>
         </label>
+        ${(st.pastedImages && st.pastedImages.length) ? `
+          <div style="margin-top:8px;padding:8px;border:1px dashed #38bdf8;border-radius:8px;background:#f0f9ff">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <strong style="font-size:0.82rem;color:#0369a1">🖼️ Đã nhận ${st.pastedImages.length} ảnh từ thao tác dán (tự gắn vào câu thiếu ảnh khi tách):</strong>
+              <button type="button" id="btn-hk1-clear-pasted-imgs" class="small-btn danger-outline">✕ Xóa ảnh dán</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">${st.pastedImages.map(src => `<img src="${src}" style="height:64px;border-radius:6px;border:1px solid #bae6fd" alt="Ảnh dán" />`).join('')}</div>
+          </div>
+        ` : ''}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button type="button" id="btn-hk1-parse-local" class="small-btn primary-outline" ${st.busy ? 'disabled' : ''}>⚡ Tách nhanh tại chỗ (Không cần Key)</button>
-          <button type="button" id="btn-hk1-parse-ai" class="ctrl-btn export-primary" ${st.busy ? 'disabled' : ''}>✨ Phân tích & Giải bằng Gemini AI (${escapeHtml(gm.short)})</button>
+          <button type="button" id="btn-hk1-parse-ai" class="ctrl-btn export-primary" ${st.busy ? 'disabled' : ''}>✨ Nạp và phân tích tự động (${escapeHtml(gm.short)})</button>
         </div>
         ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
         ${st.offerTempKeyLease && !leaseInfo.active ? `
@@ -1812,17 +1821,30 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
       ${st.draftQuestions.length ? `
         <div class="section-box">
-          <div class="section-title-row">
-            <h3>🛠️ Bước 2: Rà soát Bộ câu hỏi ${escapeHtml(gm.short)} & Tạo Bộ đề (${st.draftQuestions.length} câu)</h3>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <select id="hk1-draft-sort" class="compact-select" title="Sắp xếp câu hỏi ở Bước 2">
-                <option value="issues_first" ${(st.draftSortMode || 'issues_first') === 'issues_first' ? 'selected' : ''}>⚠️ Đưa câu cần xử lý lên đầu</option>
-                <option value="visual_only" ${st.draftSortMode === 'visual_only' ? 'selected' : ''}>🖼️ Chỉ xem câu có ảnh / bảng số liệu</option>
-                <option value="original" ${st.draftSortMode === 'original' ? 'selected' : ''}>📄 Theo thứ tự tài liệu gốc</option>
-              </select>
-              ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
-            </div>
-          </div>
+          ${(() => {
+            const visReHdr = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+            let issueCnt = 0;
+            let visCnt = 0;
+            st.draftQuestions.forEach(q => {
+              const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /\|.+\|/.test(q.question || ''));
+              const missVis = visReHdr.test(q.question || '') && !hasVis;
+              const dup = q.dupInfo && (q.dupInfo.status === 'exact' || q.dupInfo.status === 'near');
+              if (hasVis || missVis) visCnt++;
+              if (q.needsAiSolve || q.needsAiExplain || missVis || dup) issueCnt++;
+            });
+            const sm = st.draftSortMode || 'issues_first';
+            return `
+              <div class="section-title-row">
+                <h3>🛠️ Bước 2: Rà soát Bộ câu hỏi ${escapeHtml(gm.short)} &amp; Tạo Bộ đề (${st.draftQuestions.length} câu)</h3>
+                ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
+              </div>
+              <div class="subtabs" role="tablist" style="margin:6px 0 10px">
+                <button type="button" class="subtab ${sm === 'issues_first' ? 'active' : ''}" data-draft-sort-btn="issues_first">⚠️ Cần xử lý trước (${issueCnt})</button>
+                <button type="button" class="subtab ${sm === 'visual_only' ? 'active' : ''}" data-draft-sort-btn="visual_only">🖼️ Câu có ảnh / bảng (${visCnt})</button>
+                <button type="button" class="subtab ${sm === 'original' ? 'active' : ''}" data-draft-sort-btn="original">📄 Thứ tự tài liệu (${st.draftQuestions.length})</button>
+              </div>
+            `;
+          })()}
 
           <label class="export-field" style="margin-bottom:10px">
             <span>Tên Bộ đề cương sẽ lưu / chia sẻ cho học sinh (${escapeHtml(gm.short)}):</span>
@@ -1878,9 +1900,15 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       ` : ''}
     `;
 
-    if ($('hk1-draft-sort')) {
-      $('hk1-draft-sort').onchange = e => {
-        st.draftSortMode = e.target.value;
+    box.querySelectorAll('[data-draft-sort-btn]').forEach(btn => {
+      btn.onclick = () => {
+        st.draftSortMode = btn.dataset.draftSortBtn;
+        renderStudioTab();
+      };
+    });
+    if ($('btn-hk1-clear-pasted-imgs')) {
+      $('btn-hk1-clear-pasted-imgs').onclick = () => {
+        st.pastedImages = [];
         renderStudioTab();
       };
     }
@@ -1980,13 +2008,31 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
     const pasteEl = $('hk1-paste-rich');
     pasteEl.addEventListener('paste', e => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) {
+            e.preventDefault();
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (!st.pastedImages) st.pastedImages = [];
+              st.pastedImages.push(String(reader.result || ''));
+              setStudioStatus(`🖼️ Đã nhận ${st.pastedImages.length} ảnh từ nội dung dán!`, 'success');
+              renderStudioTab();
+            };
+            reader.readAsDataURL(f);
+            return;
+          }
+        }
+      }
       const html = e.clipboardData && e.clipboardData.getData('text/html');
       if (html) {
         e.preventDefault();
         const marked = PARSER.extractRichHtmlToMarkedText(html);
         st.rawText = marked;
         pasteEl.innerText = marked;
-        setStudioStatus('✅ Đã nhận diện nội dung dán từ Word (bao gồm các phương án tô đỏ/gạch chân).', 'success');
+        setStudioStatus('✅ Đã nhận diện nội dung dán từ Word (giữ nguyên bảng số liệu & đáp án tô đỏ/gạch chân).', 'success');
         const msgBox = box.querySelector('.feedback-box');
         if (msgBox) msgBox.textContent = st.statusMsg;
       }
@@ -2049,6 +2095,39 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       renderStudioTab();
     };
 
+    const attachStudioMediaToDraft = list => {
+      if (!Array.isArray(list) || !list.length) return;
+      if (st.docxMedia && st.docxMedia.byPartNum) {
+        const counts = { 1: 0, 2: 0, 3: 0 };
+        list.forEach(q => {
+          const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
+          counts[p] += 1;
+          const imgs = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
+          if (Array.isArray(imgs) && imgs.length && !q.imageDataUrl) {
+            q.imageDataUrls = imgs;
+            q.imageDataUrl = imgs[0];
+          } else if (typeof imgs === 'string' && imgs && !q.imageDataUrl) {
+            q.imageDataUrl = imgs;
+          }
+        });
+      }
+      if (st.pastedImages && st.pastedImages.length) {
+        if (list.length === 1 && !list[0].imageDataUrl) {
+          list[0].imageDataUrls = [...st.pastedImages];
+          list[0].imageDataUrl = st.pastedImages[0];
+        } else {
+          let pIdx = 0;
+          const visReAttach = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+          list.forEach(q => {
+            if (pIdx >= st.pastedImages.length) return;
+            if (!q.imageDataUrl && visReAttach.test(q.question || '')) {
+              q.imageDataUrl = st.pastedImages[pIdx++];
+            }
+          });
+        }
+      }
+    };
+
     $('btn-hk1-parse-local').onclick = () => {
       const text = (pasteEl.innerText || st.rawText || '').trim();
       st.rawText = text;
@@ -2062,20 +2141,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         setStudioStatus('⚠️ Không tách được câu theo mẫu "Câu 1...". Thầy/cô hãy dùng nút "✨ Phân tích & Giải bằng Gemini AI" cho tài liệu tự do!', 'error');
       } else {
         st.draftQuestions = parsed;
-        if (st.docxMedia && st.docxMedia.byPartNum) {
-          const counts = { 1: 0, 2: 0, 3: 0 };
-          st.draftQuestions.forEach(q => {
-            const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
-            counts[p] += 1;
-            const imgs = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
-            if (Array.isArray(imgs) && imgs.length && !q.imageDataUrl) {
-              q.imageDataUrls = imgs;
-              q.imageDataUrl = imgs[0];
-            } else if (typeof imgs === 'string' && imgs && !q.imageDataUrl) {
-              q.imageDataUrl = imgs;
-            }
-          });
-        }
+        attachStudioMediaToDraft(st.draftQuestions);
         const dupInfo = runStudioDuplicateCheck();
         const needCount = parsed.filter(q => q.needsAiSolve || q.needsAiExplain).length;
         const dupNote = dupInfo.totalDupCount ? ` ⚠️ Có ${dupInfo.totalDupCount} câu trùng/gần giống.` : '';
@@ -2113,20 +2179,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         });
         st.draftTitle = res.title || st.draftTitle;
         st.draftQuestions = res.questions || [];
-        if (st.docxMedia && st.docxMedia.byPartNum) {
-          const counts = { 1: 0, 2: 0, 3: 0 };
-          st.draftQuestions.forEach(q => {
-            const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
-            counts[p] += 1;
-            const imgs = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
-            if (Array.isArray(imgs) && imgs.length && !q.imageDataUrl) {
-              q.imageDataUrls = imgs;
-              q.imageDataUrl = imgs[0];
-            } else if (typeof imgs === 'string' && imgs && !q.imageDataUrl) {
-              q.imageDataUrl = imgs;
-            }
-          });
-        }
+        attachStudioMediaToDraft(st.draftQuestions);
         const dupInfo = runStudioDuplicateCheck();
         const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
         st.offerTempKeyLease = false;

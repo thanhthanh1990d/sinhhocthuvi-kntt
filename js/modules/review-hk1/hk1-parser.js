@@ -299,14 +299,19 @@ window.HK1_PARSER = (function () {
     // Chèn marker [ĐÁP_ÁN_ĐÁNH_DẤU: ...] nếu trong dòng chỉ có 1 hoặc vài đoạn tô đỏ/gạch chân (VD: chữ cái A. hoặc B.)
     const plainLines = lines.map(l => {
       if (!l.markedSegments.length) return l.text;
+      const mTfLower = l.text.match(/^([a-d])[\.\)]\s+/);
+      if (mTfLower && l.isMarked) {
+        return `${l.text} [[MARKED:Đ]]`;
+      }
       // Kiểm tra nếu đánh dấu ở một lựa chọn A./B./C./D.
       const hitLetters = [];
       l.markedSegments.forEach(seg => {
         const m = seg.match(/^([A-Da-d])(?:[\.\)]|$)/);
-        if (m) hitLetters.push(m[1].toUpperCase());
+        if (m) hitLetters.push(m[1]);
       });
       if (hitLetters.length === 1) {
-        return `${l.text} [[MARKED:${hitLetters[0]}]]`;
+        if (/^[a-d]$/.test(hitLetters[0])) return `${l.text} [[MARKED:Đ]]`;
+        return `${l.text} [[MARKED:${hitLetters[0].toUpperCase()}]]`;
       }
       // Nếu đánh dấu nguyên dòng phương án
       const mLine = l.text.match(/^([A-D])[\.\)]\s+/);
@@ -380,12 +385,22 @@ window.HK1_PARSER = (function () {
       const clean = curLine.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
       if (clean) {
         let suffix = '';
-        const hits = [];
-        curMarked.forEach(seg => {
-          const m = seg.match(/^([A-D])(?:[\.\)]|$)/);
-          if (m) hits.push(m[1]);
-        });
-        if (hits.length === 1) suffix = ` [[MARKED:${hits[0]}]]`;
+        const mTf = clean.match(/^([a-d])[\.\)]\s+/);
+        if (mTf && curMarked.length > 0) {
+          suffix = ' [[MARKED:Đ]]';
+        } else {
+          const hits = [];
+          curMarked.forEach(seg => {
+            const m = seg.match(/^([A-D])(?:[\.\)]|$)/);
+            if (m) hits.push(m[1]);
+          });
+          if (hits.length === 1) {
+            suffix = ` [[MARKED:${hits[0]}]]`;
+          } else {
+            const mMcq = clean.match(/^([A-D])[\.\)]\s+/);
+            if (mMcq && curMarked.length > 0) suffix = ` [[MARKED:${mMcq[1]}]]`;
+          }
+        }
         outLines.push(clean + suffix);
       }
       curLine = '';
@@ -513,11 +528,15 @@ window.HK1_PARSER = (function () {
       const qNum = Number(headerMatch[1]);
       let rest = headerMatch[2].trim();
 
-      // Trích marker tô đỏ/gạch chân [[MARKED:A]]
+      // Trích marker tô đỏ/gạch chân [[MARKED:A]] (giữ lại set cho trường hợp Đúng/Sai dùng A/B/C/D)
       let markedLetter = null;
+      const markedUpperSet = new Set();
+      const isTfStemHint = /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(rest);
       rest = rest.replace(/\[\[MARKED:([A-D])\]\]/g, (_, lt) => {
-        markedLetter = lt.toUpperCase();
-        return '';
+        const up = lt.toUpperCase();
+        markedLetter = up;
+        markedUpperSet.add(up);
+        return isTfStemHint ? '[[MARKED:Đ]]' : '';
       }).trim();
 
       // Trích "Lời giải:" / "Giải thích:" / "Đáp án:" nội tuyến nếu có
@@ -534,8 +553,8 @@ window.HK1_PARSER = (function () {
         rest = rest.slice(0, ansMatch.index).trim();
       }
 
-      // Kiểm tra dạng 1: MCQ (có A. ... B. ... C. ... D. ...)
-      const mcqSplit = rest.split(/(?:^|\s|\n)([A-D])[\.\)]\s+/);
+      // Kiểm tra dạng 1: MCQ (có A. ... B. ... C. ... D. ... và không phải câu Đúng/Sai)
+      const mcqSplit = !isTfStemHint ? rest.split(/(?:^|\s|\n)([A-D])[\.\)]\s+/) : [];
       if (mcqSplit.length >= 9) {
         const stem = mcqSplit[0].trim();
         const opts = [];
@@ -568,8 +587,8 @@ window.HK1_PARSER = (function () {
         }
       }
 
-      // Kiểm tra dạng 2: Trắc nghiệm Đúng/Sai (a) ... b) ... c) ... d) ...)
-      const tfSplit = rest.split(/(?:^|\n)\s*([a-d])[\)\.]\s+/);
+      // Kiểm tra dạng 2: Trắc nghiệm Đúng/Sai (a) ... b) ... c) ... d) ... hoặc A. B. C. D. khi hỏi Đúng/Sai)
+      const tfSplit = rest.split(isTfStemHint ? /(?:^|\n)\s*([a-dA-D])[\)\.]\s+/ : /(?:^|\n)\s*([a-d])[\)\.]\s+/);
       if (tfSplit.length >= 9) {
         const stem = tfSplit[0].trim();
         const stmts = [];
@@ -600,6 +619,9 @@ window.HK1_PARSER = (function () {
           }
         }
         if (stmts.length >= 2) {
+          if (stmts.some(s => s.answer === true)) {
+            stmts.forEach(s => { if (s.answer === null) s.answer = false; });
+          }
           const missingAns = stmts.some(s => s.answer === null);
           questions.push({
             id: `doc_q_${qNum}_${idx}`,
@@ -852,9 +874,37 @@ Lưu ý:
     }
     const res = await callGeminiJson({ apiKey, model, parts });
     const list = Array.isArray(res) ? res : (Array.isArray(res.questions) ? res.questions : []);
+    const normalized = normalizeParsedQuestions(list, g);
+    // Hậu kiểm: nếu text gốc có bảng Markdown (| ... |) nhưng AI tóm tắt làm mất bảng, tự động khôi phục bảng gốc vào question
+    if (text && /\|.+\|/.test(text)) {
+      const blocks = text.split(/(?=(?:^|\n)\s*Câu\s+\d+\s*[\.\:])/i);
+      const tableBlocks = blocks.map(b => {
+        const tblLines = b.split('\n').filter(l => l.trim().startsWith('|') && l.trim().endsWith('|'));
+        if (tblLines.length < 2) return null;
+        const headText = b.split('\n').filter(l => !l.trim().startsWith('|')).slice(0, 4).join(' ').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ');
+        return { headText, tableMd: tblLines.join('\n') };
+      }).filter(Boolean);
+      normalized.forEach(q => {
+        if (/\|.+\|/.test(q.question || '')) return;
+        const qWords = String(q.question || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length >= 3);
+        let best = null;
+        let bestScore = 0;
+        tableBlocks.forEach(tb => {
+          const hits = qWords.filter(w => tb.headText.includes(w)).length;
+          const score = qWords.length ? hits / qWords.length : 0;
+          if (score > bestScore && hits >= 3) {
+            bestScore = score;
+            best = tb;
+          }
+        });
+        if (best) {
+          q.question = `${String(q.question || '').trim()}\n${best.tableMd}`;
+        }
+      });
+    }
     return {
       title: (res && res.title) || `Bộ đề cương Ôn tập HK1 — Sinh học ${g} (AI phân tích)`,
-      questions: normalizeParsedQuestions(list, g)
+      questions: normalized
     };
   }
 
