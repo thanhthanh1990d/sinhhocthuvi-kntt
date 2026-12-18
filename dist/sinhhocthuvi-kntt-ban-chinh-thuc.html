@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261218-c44f3e3f";
+      window.__APP_BUILD_VERSION__ = "20261218-f9152f71";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -30450,8 +30450,19 @@ window.HK1_PARSER = (function () {
   }
 
   function extractRichHtmlToMarkedText(htmlStr) {
+    const cleanedHtml = String(htmlStr || '').replace(/<!--[\s\S]*?-->/g, '');
     const div = document.createElement('div');
-    div.innerHTML = htmlStr || '';
+    div.innerHTML = cleanedHtml;
+    div.querySelectorAll('style,script,head,meta,link,title,xml').forEach(el => el.remove());
+    div.querySelectorAll('table').forEach(tbl => {
+      const mdLines = Array.from(tbl.querySelectorAll('tr')).map(tr => {
+        const cells = Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+        return cells.some(Boolean) ? `| ${cells.join(' | ')} |` : '';
+      }).filter(Boolean);
+      const p = document.createElement('p');
+      p.textContent = mdLines.join('\n');
+      tbl.replaceWith(p);
+    });
 
     function isNodeMarked(el) {
       if (!el || el.nodeType !== 1) return false;
@@ -33029,6 +33040,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <select id="hk1-draft-sort" class="compact-select" title="Sắp xếp câu hỏi ở Bước 2">
                 <option value="issues_first" ${(st.draftSortMode || 'issues_first') === 'issues_first' ? 'selected' : ''}>⚠️ Đưa câu cần xử lý lên đầu</option>
+                <option value="visual_only" ${st.draftSortMode === 'visual_only' ? 'selected' : ''}>🖼️ Chỉ xem câu có ảnh / bảng số liệu</option>
                 <option value="original" ${st.draftSortMode === 'original' ? 'selected' : ''}>📄 Theo thứ tự tài liệu gốc</option>
               </select>
               ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
@@ -33045,7 +33057,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             ${dupSum.totalDupCount > 0 ? `<button type="button" id="btn-hk1-clean-dups" class="small-btn danger-outline">🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</button>` : ''}
             <button type="button" id="btn-hk1-recheck-dups" class="small-btn">🔍 Kiểm tra trùng lặp</button>
             <button type="button" id="btn-hk1-save-local" class="small-btn primary-outline">💾 Lưu trên máy</button>
-            <button type="button" id="btn-hk1-save-cloud" class="ctrl-btn export-primary">☁️ Lưu Cloud & Tạo mã QR cho HS</button>
+            <button type="button" id="btn-hk1-save-cloud" class="small-btn primary-outline">☁️ Lưu Cloud</button>
+            <button type="button" id="btn-hk1-make-qr" class="ctrl-btn export-primary">📱 Tạo QR đề thi</button>
             <button type="button" id="btn-hk1-practice-draft" class="small-btn">📘 Luyện thử ngay</button>
           </div>
           ${dupSum.totalDupCount > 0 ? `
@@ -33060,13 +33073,24 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <div class="hk1-draft-list">
             ${(() => {
               const sortMode = st.draftSortMode || 'issues_first';
-              const idxs = st.draftQuestions.map((_, i) => i);
-              if (sortMode === 'issues_first') {
+              let idxs = st.draftQuestions.map((_, i) => i);
+              const visRe = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+              const checkVisual = q => {
+                const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /\|.+\|/.test(q.question || ''));
+                const missVis = visRe.test(q.question || '') && !hasVis;
+                return { hasVis, missVis };
+              };
+              if (sortMode === 'visual_only') {
+                idxs = idxs.filter(i => {
+                  const v = checkVisual(st.draftQuestions[i]);
+                  return v.hasVis || v.missVis;
+                });
+                if (!idxs.length) return '<div class="feedback-box info">Chưa phát hiện câu hỏi nào có ảnh hoặc bảng số liệu trong bộ đề này.</div>';
+              } else if (sortMode === 'issues_first') {
                 const hasIssue = q => {
-                  const hasVis = (q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /\|.+\|/.test(q.question || '');
-                  const missVis = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVis;
+                  const v = checkVisual(q);
                   const dup = q.dupInfo && (q.dupInfo.status === 'exact' || q.dupInfo.status === 'near');
-                  return Boolean(q.needsAiSolve || q.needsAiExplain || missVis || dup);
+                  return Boolean(q.needsAiSolve || q.needsAiExplain || v.missVis || dup);
                 };
                 idxs.sort((a, b) => Number(hasIssue(st.draftQuestions[b])) - Number(hasIssue(st.draftQuestions[a])) || a - b);
               }
@@ -33393,27 +33417,38 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     }
 
+    const saveDraftToCloud = async (openQrAfter = false) => {
+      const saved = saveDraftAsSet(false);
+      if (!CLOUD || !CLOUD.isReady()) {
+        setStudioStatus('⚠️ Chưa kết nối Firebase Cloud.', 'error');
+        renderStudioTab();
+        return;
+      }
+      st.busy = true;
+      setStudioStatus('☁️ Đang lưu bộ đề lên Firebase sinhhoc12ab...', 'info');
+      renderStudioTab();
+      const res = await CLOUD.saveReviewSet(saved);
+      st.busy = false;
+      if (res.ok && res.set) {
+        st.lastSavedCloudSet = res.set;
+        setStudioStatus(`✅ Đã lưu bộ đề "${res.set.title}" lên Cloud thành công!`, 'success');
+        await refreshCloudSets();
+        if (openQrAfter) openShareForSet(res.set);
+      } else {
+        setStudioStatus(`❌ ${res.error || 'Lỗi lưu Cloud'}`, 'error');
+      }
+      renderStudioTab();
+    };
     if ($('btn-hk1-save-cloud')) {
-      $('btn-hk1-save-cloud').onclick = async () => {
-        const saved = saveDraftAsSet(false);
-        if (!CLOUD || !CLOUD.isReady()) {
-          setStudioStatus('⚠️ Chưa kết nối Firebase Cloud.', 'error');
-          renderStudioTab();
-          return;
-        }
-        st.busy = true;
-        setStudioStatus('☁️ Đang lưu bộ đề lên Firebase sinhhoc12ab...', 'info');
-        renderStudioTab();
-        const res = await CLOUD.saveReviewSet(saved);
-        st.busy = false;
-        if (res.ok && res.set) {
-          setStudioStatus(`✅ Đã lưu Cloud & sẵn sàng chia sẻ mã QR cho bộ đề "${res.set.title}"!`, 'success');
-          await refreshCloudSets();
-          openShareForSet(res.set);
+      $('btn-hk1-save-cloud').onclick = () => saveDraftToCloud(false);
+    }
+    if ($('btn-hk1-make-qr')) {
+      $('btn-hk1-make-qr').onclick = () => {
+        if (st.lastSavedCloudSet && st.lastSavedCloudSet.title === ($('hk1-draft-title') ? $('hk1-draft-title').value.trim() : st.draftTitle)) {
+          openShareForSet(st.lastSavedCloudSet);
         } else {
-          setStudioStatus(`❌ ${res.error || 'Lỗi lưu Cloud'}`, 'error');
+          saveDraftToCloud(true);
         }
-        renderStudioTab();
       };
     }
 
@@ -33582,7 +33617,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     }
     const imgsList = (q.imageDataUrls && q.imageDataUrls.length) ? q.imageDataUrls : (q.imageDataUrl ? [q.imageDataUrl] : []);
     const hasVisual = imgsList.length > 0 || Boolean(q.tableHtml);
-    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVisual;
+    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVisual;
     const renderQuestionStemWithTables = txt => {
       const lines = String(txt || '').split('\n');
       let out = '';

@@ -320,8 +320,19 @@ window.HK1_PARSER = (function () {
   }
 
   function extractRichHtmlToMarkedText(htmlStr) {
+    const cleanedHtml = String(htmlStr || '').replace(/<!--[\s\S]*?-->/g, '');
     const div = document.createElement('div');
-    div.innerHTML = htmlStr || '';
+    div.innerHTML = cleanedHtml;
+    div.querySelectorAll('style,script,head,meta,link,title,xml').forEach(el => el.remove());
+    div.querySelectorAll('table').forEach(tbl => {
+      const mdLines = Array.from(tbl.querySelectorAll('tr')).map(tr => {
+        const cells = Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+        return cells.some(Boolean) ? `| ${cells.join(' | ')} |` : '';
+      }).filter(Boolean);
+      const p = document.createElement('p');
+      p.textContent = mdLines.join('\n');
+      tbl.replaceWith(p);
+    });
 
     function isNodeMarked(el) {
       if (!el || el.nodeType !== 1) return false;
