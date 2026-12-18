@@ -689,6 +689,54 @@ window.HK1_PARSER = (function () {
     };
   }
 
+  function detectDocumentSectionPart(lineText) {
+    const t = String(lineText || '').replace(/\s+/g, ' ').trim();
+    if (!t || t.length > 140) return 0;
+    // Bắt buộc kiểm tra TỰ LUẬN trước (vì đề cương hay ghi "II. PHẦN TỰ LUẬN" hoặc "IV. TỰ LUẬN")
+    if (/^(?:(?:PHẦN|Phần)\s*(?:I|II|III|IV|V|\d+)|I{1,3}|IV|V|[A-D])?[\.\:\-\s]*(?:PHẦN\s*)?TỰ\s*LUẬN\b/i.test(t) ||
+        /^(?:PHẦN|Phần)\s*(?:IV|4)\b/i.test(t)) {
+      return 4;
+    }
+    const pm = t.match(/^(?:PHẦN|Phần)\s*(I|II|III|IV|1|2|3|4)\b/i);
+    if (pm) {
+      const tok = pm[1].toUpperCase();
+      if (tok === 'II' || tok === '2') return 2;
+      if (tok === 'III' || tok === '3') return 3;
+      if (tok === 'IV' || tok === '4') return 4;
+      return 1;
+    }
+    if (/^(?:[A-D]\.|I)[\.\:\-\s]*(?:TRẮC\s*NGHIỆM\s*(?:NHIỀU\s*LỰA\s*CHỌN|KHÁCH\s*QUAN)|NHIỀU\s*PHƯƠNG\s*ÁN\s*LỰA\s*CHỌN)/i.test(t)) return 1;
+    if (/^(?:[A-D]\.|II|I)[\.\:\-\s]*(?:TRẮC\s*NGHIỆM\s*)?ĐÚNG\s*[\/\-]?\s*SAI\b/i.test(t)) return 2;
+    if (/^(?:[A-D]\.|III|II|I)[\.\:\-\s]*(?:TRẮC\s*NGHIỆM\s*)?TRẢ\s*LỜI\s*NGẮN\b/i.test(t)) return 3;
+    return 0;
+  }
+
+  function normalizeStemForSlotMatch(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/\[\[MARKED:[^\]]+\]\]/g, '')
+      .replace(/^(?:câu|bài)\s+\d{1,3}\s*[\.\:\-\)]?\s*/i, '')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isShortTopicHeadingLine(headerKeyword, bodyText) {
+    const clean = String(bodyText || '').replace(/\[\[MARKED:[^\]]+\]\]/g, '').trim();
+    if (!clean) return true;
+    const firstLine = clean.split('\n')[0].trim();
+    const restLines = clean.split('\n').slice(1).map(l => l.trim()).filter(Boolean);
+    const hasOptionsOrStmts = /(?:^|\s|\n)[A-D][\.\)]\s+/.test(clean) || /(?:^|\n)\s*(?:[a-d][\.\)]|I{1,3}|IV)\s*[\.\)]\s+/.test(clean);
+    if (hasOptionsOrStmts) return false;
+    if (/[?？]|Đáp\s*án(?:\s+là)?\s*[:\.]|Hướng\s*dẫn\s*[:\.]/i.test(clean)) return false;
+    if (/\|.+\|/.test(clean)) return false;
+    const wordCount = firstLine.split(/\s+/).filter(Boolean).length;
+    const hasActionVerb = /\b(hãy|trình\s*bày|nêu|phân\s*biệt|so\s*sánh|giải\s*thích|tại\s*sao|vì\s*sao|chứng\s*minh|mô\s*tả|viết|tính|xác\s*định|vẽ|lập\s*bảng|cho\s*biết|kể\s*tên|định\s*nghĩa)\b/i.test(clean);
+    if (/^bài$/i.test(String(headerKeyword || '').trim()) && wordCount <= 14 && !hasActionVerb) return true;
+    if (wordCount <= 10 && restLines.length === 0 && !hasActionVerb) return true;
+    return false;
+  }
+
   async function extractDocxMediaMap(arrayBuffer, oleMathMap = null) {
     try {
       const files = await readDocxZipEntries(arrayBuffer, fileName =>
@@ -723,17 +771,42 @@ window.HK1_PARSER = (function () {
       const topNodes = bodyEl ? Array.from(bodyEl.children) : Array.from(docDom.getElementsByTagNameNS('*', 'p'));
       let curPart = 1;
       let curQNum = 0;
+      let curSlot = null;
+      const blocks = [];
       const byPartNum = {};
       const ordered = [];
       const tablesByPartNum = {};
       const tablesOrdered = [];
       const handleParagraph = p => {
         const txt = Array.from(p.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').trim();
-        if (/^(?:PHẦN|Phần)\s*(?:II|2)\b/i.test(txt)) { curPart = 2; curQNum = 0; }
-        else if (/^(?:PHẦN|Phần)\s*(?:III|3)\b/i.test(txt)) { curPart = 3; curQNum = 0; }
-        else if (/^(?:PHẦN|Phần)\s*(?:I|1)\b/i.test(txt)) { curPart = 1; curQNum = 0; }
-        const mQ = txt.match(/^(?:Câu|Bài)\s*(\d+)/i);
-        if (mQ) curQNum = Number(mQ[1]);
+        const secPart = detectDocumentSectionPart(txt);
+        if (secPart > 0) {
+          curPart = secPart;
+          curQNum = 0;
+          curSlot = null;
+        }
+        const mQ = txt.match(/^(Câu|Bài)\s*(\d{1,3})\s*[\.\:\-\)]?\s*([\s\S]*)$/i);
+        if (mQ) {
+          const isHeading = isShortTopicHeadingLine(mQ[1], mQ[2] || '');
+          if (!isHeading) {
+            curQNum = Number(mQ[2]);
+            curSlot = {
+              idx: blocks.length,
+              part: curPart,
+              qNum: curQNum,
+              rawTexts: [mQ[3] || ''],
+              stemNorm: normalizeStemForSlotMatch(mQ[3] || ''),
+              images: [],
+              tables: []
+            };
+            blocks.push(curSlot);
+          } else {
+            curSlot = null;
+          }
+        } else if (curSlot && txt && !/^(?:[A-D]|[a-d]|I{1,3}|IV)[\.\)]\s/.test(txt)) {
+          curSlot.rawTexts.push(txt);
+          curSlot.stemNorm = normalizeStemForSlotMatch(curSlot.rawTexts.join(' ').slice(0, 260));
+        }
         const blips = [
           ...Array.from(p.getElementsByTagNameNS('*', 'blip')),
           ...Array.from(p.getElementsByTagNameNS('*', 'imagedata'))
@@ -744,6 +817,9 @@ window.HK1_PARSER = (function () {
           const dataUrl = ridToDataUrl[rid];
           if (dataUrl) {
             ordered.push({ part: curPart, qNum: curQNum, dataUrl });
+            if (curSlot && !curSlot.images.includes(dataUrl)) {
+              curSlot.images.push(dataUrl);
+            }
             if (curQNum > 0) {
               const k = `${curPart}_${curQNum}`;
               if (!byPartNum[k]) byPartNum[k] = [];
@@ -758,6 +834,9 @@ window.HK1_PARSER = (function () {
           const tblHtml = buildWordTableHtmlFromDocxNode(node, oleMathMap);
           if (tblHtml) {
             tablesOrdered.push({ part: curPart, qNum: curQNum, html: tblHtml });
+            if (curSlot) {
+              curSlot.tables.push(tblHtml);
+            }
             if (curQNum > 0) {
               const k = `${curPart}_${curQNum}`;
               if (!tablesByPartNum[k]) tablesByPartNum[k] = [];
@@ -771,7 +850,7 @@ window.HK1_PARSER = (function () {
           Array.from(node.getElementsByTagNameNS('*', 'p')).forEach(handleParagraph);
         }
       });
-      return { byPartNum, ordered, tablesByPartNum, tablesOrdered };
+      return { blocks, byPartNum, ordered, tablesByPartNum, tablesOrdered };
     } catch {
       return { byPartNum: {}, ordered: [], tablesByPartNum: {}, tablesOrdered: [] };
     }
@@ -900,50 +979,46 @@ window.HK1_PARSER = (function () {
       }
     });
 
-    // Chèn marker đánh dấu tô đỏ/gạch chân theo ngữ cảnh Phần I (MCQ) hoặc Phần II (Đúng/Sai dùng a-d hoặc A-D)
-    let curPart = 0;
-    let inTfQuestion = false;
-    const plainLines = lines.map(l => {
-      if (/^\s*(?:PHẦN|Phần)\s+(I|II|III|IV|1|2|3)\b/i.test(l.text)) {
-        const pm = l.text.match(/^\s*(?:PHẦN|Phần)\s+(I|II|III|IV|1|2|3)\b/i);
-        const token = pm ? pm[1].toUpperCase() : '';
-        curPart = (token === 'II' || token === '2') ? 2 : ((token === 'III' || token === '3') ? 3 : 1);
-        inTfQuestion = false;
-      } else if (/^\s*(?:Câu|Bài)\s+\d+/i.test(l.text)) {
-        inTfQuestion = /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(l.text);
-      } else if (/(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(l.text)) {
-        inTfQuestion = true;
-      }
-
-      if (!l.markedSegments.length) return l.text;
-      const isTfCtx = curPart === 2 || inTfQuestion;
-      const mTfLower = l.text.match(/^([a-d])[\.\)]\s+/);
-      if (mTfLower && l.isMarked) {
-        return `${l.text} [[MARKED:Đ]]`;
-      }
-      const mOptUpper = l.text.match(/^([A-D])[\.\)]\s+/);
-      if (isTfCtx && mOptUpper && l.isMarked) {
-        return `${l.text} [[MARKED:Đ]]`;
-      }
-      // Kiểm tra nếu đánh dấu ở một lựa chọn A./B./C./D. hoặc a./b./c./d.
-      const hitLetters = [];
-      l.markedSegments.forEach(seg => {
-        const m = seg.match(/^([A-Da-d])(?:[\.\)]|$)/);
-        if (m) hitLetters.push(m[1]);
-      });
-      if (hitLetters.length === 1) {
-        if (isTfCtx || /^[a-d]$/.test(hitLetters[0])) return `${l.text} [[MARKED:Đ]]`;
-        return `${l.text} [[MARKED:${hitLetters[0].toUpperCase()}]]`;
-      }
-      // Nếu đánh dấu nguyên dòng phương án
-      const mLine = l.text.match(/^([A-D])[\.\)]\s+/);
-      if (mLine && l.isMarked) {
-        return `${l.text} [[MARKED:${isTfCtx ? 'Đ' : mLine[1]}]]`;
-      }
-      return l.text;
-    });
-
+    // Chèn marker đánh dấu tô đỏ/gạch chân theo ngữ cảnh Phần I (MCQ) hoặc Phần II (Đúng/Sai dùng a-d, A-D hoặc I-IV)
+    const ctx = { curPart: 0, inTfQuestion: false };
+    const plainLines = lines.map(l => annotateMarkedLineWithContext(l, ctx));
     return plainLines.join('\n');
+  }
+
+  function annotateMarkedLineWithContext(l, ctx) {
+    const text = l.text;
+    const secPart = detectDocumentSectionPart(text);
+    if (secPart > 0) {
+      ctx.curPart = secPart;
+      ctx.inTfQuestion = false;
+    } else if (/^\s*(?:Câu|Bài)\s+\d+/i.test(text)) {
+      ctx.inTfQuestion = /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*(?:nhận\s*định|mệnh\s*đề|phát\s*biểu)|các\s*nhận\s*định\s*sau)/i.test(text);
+    } else if (/(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*(?:nhận\s*định|mệnh\s*đề|phát\s*biểu)|các\s*nhận\s*định\s*sau)/i.test(text)) {
+      ctx.inTfQuestion = true;
+    }
+
+    if (!l.markedSegments || !l.markedSegments.length) return text;
+    const isTfCtx = ctx.curPart === 2 || ctx.inTfQuestion;
+    if (/^([a-d])[\.\)]\s+/.test(text) && l.isMarked) {
+      return `${text} [[MARKED:Đ]]`;
+    }
+    if (isTfCtx && /^(?:[A-D]|I{1,3}|IV)[\.\)]\s+/.test(text) && l.isMarked) {
+      return `${text} [[MARKED:Đ]]`;
+    }
+    const hitLetters = [];
+    l.markedSegments.forEach(seg => {
+      const m = seg.match(/^([A-Da-d])(?:[\.\)]|$)/);
+      if (m) hitLetters.push(m[1]);
+    });
+    if (hitLetters.length === 1) {
+      if (isTfCtx || /^[a-d]$/.test(hitLetters[0])) return `${text} [[MARKED:Đ]]`;
+      return `${text} [[MARKED:${hitLetters[0].toUpperCase()}]]`;
+    }
+    const mLine = text.match(/^([A-D])[\.\)]\s+/);
+    if (mLine && l.isMarked) {
+      return `${text} [[MARKED:${isTfCtx ? 'Đ' : mLine[1]}]]`;
+    }
+    return text;
   }
 
   function extractRichHtmlToMarkedText(htmlStr) {
@@ -998,8 +1073,7 @@ window.HK1_PARSER = (function () {
     const outLines = [];
     let curLine = '';
     let curMarked = [];
-    let htmlCurPart = 0;
-    let htmlInTf = false;
+    const htmlCtx = { curPart: 0, inTfQuestion: false };
 
     function walk(node, inheritedMark) {
       if (node.nodeType === 3) {
@@ -1030,38 +1104,11 @@ window.HK1_PARSER = (function () {
     function flushLine() {
       const clean = curLine.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
       if (clean) {
-        const pm = clean.match(/^\s*(?:PHẦN|Phần)\s+(I|II|III|IV|1|2|3)\b/i);
-        if (pm) {
-          const tok = pm[1].toUpperCase();
-          htmlCurPart = (tok === 'II' || tok === '2') ? 2 : ((tok === 'III' || tok === '3') ? 3 : 1);
-          htmlInTf = false;
-        } else if (/^\s*(?:Câu|Bài)\s+\d+/i.test(clean)) {
-          htmlInTf = /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(clean);
-        } else if (/(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(clean)) {
-          htmlInTf = true;
-        }
-
-        const isTfCtx = htmlCurPart === 2 || htmlInTf;
-        let suffix = '';
-        const mTf = clean.match(/^([a-d])[\.\)]\s+/);
-        if (mTf && curMarked.length > 0) {
-          suffix = ' [[MARKED:Đ]]';
-        } else if (isTfCtx && /^([A-D])[\.\)]\s+/.test(clean) && curMarked.length > 0) {
-          suffix = ' [[MARKED:Đ]]';
-        } else {
-          const hits = [];
-          curMarked.forEach(seg => {
-            const m = seg.match(/^([A-Da-d])(?:[\.\)]|$)/);
-            if (m) hits.push(m[1]);
-          });
-          if (hits.length === 1) {
-            suffix = (isTfCtx || /^[a-d]$/.test(hits[0])) ? ' [[MARKED:Đ]]' : ` [[MARKED:${hits[0].toUpperCase()}]]`;
-          } else {
-            const mMcq = clean.match(/^([A-D])[\.\)]\s+/);
-            if (mMcq && curMarked.length > 0) suffix = ` [[MARKED:${isTfCtx ? 'Đ' : mMcq[1]}]]`;
-          }
-        }
-        outLines.push(clean + suffix);
+        outLines.push(annotateMarkedLineWithContext({
+          text: clean,
+          markedSegments: curMarked,
+          isMarked: curMarked.length > 0
+        }, htmlCtx));
       }
       curLine = '';
       curMarked = [];
@@ -1174,24 +1221,52 @@ window.HK1_PARSER = (function () {
     const g = Number(grade) || 12;
     const cleaned = String(rawInput || '')
       .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n')
-      .replace(/^\s*(?:PHẦN|Phần)\s+(?:I|II|III|IV|\d+)[^\n]*$/gm, '');
+      .replace(/\r/g, '\n');
     const { map: trailingKeyMap, bodyText } = parseTrailingAnswerKey(cleaned);
 
-    // Tách theo "Câu X." hoặc "Câu X:" hoặc "Bài X:"
-    const chunks = bodyText.split(/(?=(?:^|\n)\s*(?:Câu|Bài)\s+\d{1,3}\s*[\.\:\-])/gi).map(c => c.trim()).filter(Boolean);
+    // Quét theo dòng để giữ chính xác ngữ cảnh PHẦN (I=1, II=2, III=3, IV/TỰ LUẬN=4) và không làm tiêu đề phần dính vào câu trước
+    const rawLines = bodyText.split('\n');
+    const itemBlocks = [];
+    let activePart = 0;
+    let currentItem = null;
+
+    rawLines.forEach(rawLine => {
+      const trimmedLine = rawLine.trim();
+      const secPart = detectDocumentSectionPart(trimmedLine);
+      if (secPart > 0) {
+        activePart = secPart;
+        return;
+      }
+      const qStart = trimmedLine.match(/^(Câu|Bài)\s+(\d{1,3})\s*[\.\:\-]\s*([\s\S]*)$/i);
+      if (qStart) {
+        currentItem = {
+          sectionPart: activePart,
+          headerKw: qStart[1],
+          qNum: Number(qStart[2]),
+          lines: [qStart[3] || '']
+        };
+        itemBlocks.push(currentItem);
+      } else if (currentItem) {
+        currentItem.lines.push(rawLine);
+      }
+    });
+
+    const romanToLower = tok => ({ I: 'a', II: 'b', III: 'c', IV: 'd' }[String(tok || '').toUpperCase()] || String(tok || '').toLowerCase());
     const questions = [];
 
-    chunks.forEach((chunk, idx) => {
-      const headerMatch = chunk.match(/^(?:Câu|Bài)\s+(\d{1,3})\s*[\.\:\-]\s*([\s\S]*)$/i);
-      if (!headerMatch) return;
-      const qNum = Number(headerMatch[1]);
-      let rest = headerMatch[2].trim();
+    itemBlocks.forEach((blk, idx) => {
+      const qNum = blk.qNum;
+      let rest = blk.lines.join('\n').trim();
+      if (isShortTopicHeadingLine(blk.headerKw, rest)) return;
 
       // Trích marker tô đỏ/gạch chân [[MARKED:A]] (giữ lại set cho trường hợp Đúng/Sai dùng A/B/C/D)
       let markedLetter = null;
       const markedUpperSet = new Set();
-      const isTfStemHint = /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(rest) || /\[\[MARKED:Đ\]\]/.test(rest);
+      const hasRomanTfLines = /(?:^|\n)\s*I\.\s+[\s\S]*\n\s*II\.\s+[\s\S]*\n\s*III\.\s+/m.test(rest);
+      const isTfStemHint = blk.sectionPart === 2 ||
+        hasRomanTfLines ||
+        /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*(?:nhận\s*định|mệnh\s*đề|phát\s*biểu)|các\s*nhận\s*định\s*sau)/i.test(rest) ||
+        /\[\[MARKED:Đ\]\]/.test(rest);
       rest = rest.replace(/\[\[MARKED:([A-D])\]\]/g, (_, lt) => {
         const up = lt.toUpperCase();
         if (!markedLetter) markedLetter = up;
@@ -1202,19 +1277,21 @@ window.HK1_PARSER = (function () {
       // Trích "Lời giải:" / "Giải thích:" / "Đáp án:" nội tuyến nếu có
       let inlineExplain = '';
       let inlineAnswerRaw = '';
-      const expMatch = rest.match(/\n\s*(?:Lời giải|Giải thích|HD|Hướng dẫn)\s*[:\.]\s*([\s\S]*)$/i);
+      const expMatch = rest.match(/\n\s*(?:Lời giải|Giải thích|HD|Hướng dẫn(?:\s+chấm)?)\s*[:\.]\s*([\s\S]*)$/i);
       if (expMatch) {
         inlineExplain = expMatch[1].trim();
         rest = rest.slice(0, expMatch.index).trim();
       }
-      const ansMatch = rest.match(/\n\s*(?:Đáp án|ĐA|Key)\s*[:\.]\s*([^\n]+)$/i);
+      const ansMatch = rest.match(/\n\s*(?:Đáp án(?:\s+là)?|ĐA|Key)\s*[:\.]\s*([^\n]+)$/i);
       if (ansMatch) {
         inlineAnswerRaw = ansMatch[1].trim();
         rest = rest.slice(0, ansMatch.index).trim();
       }
 
       // Kiểm tra dạng 1: MCQ (có A. ... B. ... C. ... D. ... và không phải câu Đúng/Sai)
-      const mcqSplit = !isTfStemHint ? rest.split(/(?:^|\s|\n)([A-D])[\.\)]\s+/) : [];
+      const mcqSplit = (blk.sectionPart !== 2 && !/(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*(?:nhận\s*định|mệnh\s*đề|phát\s*biểu))/i.test(rest) && !hasRomanTfLines)
+        ? rest.split(/(?:^|\s|\n)([A-D])[\.\)]\s+/)
+        : [];
       if (mcqSplit.length >= 9) {
         const stem = mcqSplit[0].trim();
         const opts = [];
@@ -1234,6 +1311,7 @@ window.HK1_PARSER = (function () {
           questions.push({
             id: `doc_q_${qNum}_${idx}`,
             qNum,
+            _docPart: blk.sectionPart || 1,
             type: 'mcq',
             chapter: guessChapterFromText(stem + ' ' + opts.join(' '), g),
             question: stem,
@@ -1247,9 +1325,9 @@ window.HK1_PARSER = (function () {
         }
       }
 
-      // Kiểm tra dạng 2: Trắc nghiệm Đúng/Sai (a) ... b) ... c) ... d) ... hoặc A. B. C. D. khi hỏi Đúng/Sai)
-      const tfSplit = rest.split(isTfStemHint ? /(?:^|\n)\s*([a-dA-D])[\)\.]\s+/ : /(?:^|\n)\s*([a-d])[\)\.]\s+/);
-      if (tfSplit.length >= 9) {
+      // Kiểm tra dạng 2: Trắc nghiệm Đúng/Sai (a..d, A..D hoặc I..IV khi ở Phần II / câu Đúng-Sai)
+      const tfSplit = rest.split(isTfStemHint ? /(?:^|\n)\s*(I{1,3}|IV|[a-dA-D])[\)\.]\s+/ : /(?:^|\n)\s*([a-d])[\)\.]\s+/);
+      if (tfSplit.length >= 7) {
         const stem = tfSplit[0].trim();
         const stmts = [];
         // Hỗ trợ nhận dạng Đ/S inline dạng "(Đ)" hoặc "(S)" hoặc từ inlineAnswerRaw "Đ-S-Đ-Đ"
@@ -1263,7 +1341,7 @@ window.HK1_PARSER = (function () {
           : [];
 
         for (let i = 1; i < tfSplit.length - 1; i += 2) {
-          const letter = tfSplit[i].toLowerCase();
+          const letter = romanToLower(tfSplit[i]);
           let text = (tfSplit[i + 1] || '').trim();
           let stAns = null;
           const tagM = text.match(/(?:\((Đ|S|Đúng|Sai)\)|\[\[MARKED:(Đ|S|Đúng|Sai|TRUE|FALSE)\]\])\s*$/i);
@@ -1286,6 +1364,7 @@ window.HK1_PARSER = (function () {
           questions.push({
             id: `doc_q_${qNum}_${idx}`,
             qNum,
+            _docPart: blk.sectionPart || 2,
             type: 'tf',
             chapter: guessChapterFromText(stem + ' ' + stmts.map(s => s.text).join(' '), g),
             question: stem,
@@ -1298,18 +1377,39 @@ window.HK1_PARSER = (function () {
         }
       }
 
+      // Kiểm tra dạng 4: Câu Tự luận (nằm trong PHẦN TỰ LUẬN / PHẦN IV và không có đáp án số riêng)
+      const boxInfo = detectTrailingAnswerBox(rest);
+      const numInline = inlineAnswerRaw.match(/^(-?\d+(?:[\.,]\d+)?)(?:\s*\(([^)]+)\))?/);
+      const hasNumericKey = Boolean(numInline || (boxInfo && boxInfo.boxNumber !== null));
+      if (blk.sectionPart === 4 && !hasNumericKey) {
+        const essayAns = inlineExplain || inlineAnswerRaw || '';
+        questions.push({
+          id: `doc_q_${qNum}_${idx}`,
+          qNum,
+          _docPart: 4,
+          type: 'essay',
+          chapter: guessChapterFromText(rest, g),
+          question: rest,
+          explanation: essayAns,
+          needsAiSolve: false,
+          needsAiExplain: !essayAns
+        });
+        return;
+      }
+
       // Kiểm tra dạng 3: Trả lời ngắn (đáp án là con số)
       let numAns = null;
-      const boxInfo = detectTrailingAnswerBox(rest);
-      const numInline = inlineAnswerRaw.match(/-?\d+(?:[\.,]\d+)?/);
-      if (numInline) numAns = Number(numInline[0].replace(',', '.'));
-      else if (boxInfo && boxInfo.boxNumber !== null) {
+      if (numInline) {
+        numAns = Number(numInline[1].replace(',', '.'));
+        if (!inlineExplain && numInline[2]) inlineExplain = numInline[2].trim();
+      } else if (boxInfo && boxInfo.boxNumber !== null) {
         numAns = boxInfo.boxNumber;
       } else if (trailingKeyMap[qNum] && trailingKeyMap[qNum].type === 'short') numAns = trailingKeyMap[qNum].answer;
 
       const shortObj = {
         id: `doc_q_${qNum}_${idx}`,
         qNum,
+        _docPart: blk.sectionPart || 3,
         type: 'short',
         chapter: guessChapterFromText(rest, g),
         question: rest,
@@ -1634,6 +1734,13 @@ Hãy phân tích nội dung tài liệu ôn tập Cuối kỳ I lớp ${g} và t
       "answer": 0.48, // Số thực hoặc số nguyên (chỉ ghi số)
       "tolerance": 0.01,
       "explanation": "Công thức & cách tính từng bước"
+    },
+    // Dạng 4: Câu hỏi Tự luận (thuộc mục PHẦN TỰ LUẬN / PHẦN IV)
+    {
+      "type": "essay",
+      "chapter": 1,
+      "question": "Nội dung câu hỏi tự luận (không bao gồm các dòng tiêu đề mục ngắn)...",
+      "explanation": "Hướng dẫn chấm / Đáp án gợi ý ngắn gọn theo từng ý chính"
     }
     // Tùy chọn CHỈ thêm khi phát hiện lỗi gõ nhầm câu chữ trong đề gốc hoặc mâu thuẫn với đáp án tô đỏ:
     // "reviewSuggestion": {
@@ -1645,7 +1752,7 @@ Hãy phân tích nội dung tài liệu ôn tập Cuối kỳ I lớp ${g} và t
   ]
 }
 Lưu ý BẮT BUỘC:
-- GIỮ NGUYÊN 100% NGUYÊN VĂN câu hỏi, phương án (A/B/C/D) và các ý (a, b, c, d) trong tài liệu nguồn. TUYỆT ĐỐI KHÔNG tự ý sửa đổi câu chữ gốc, kể cả khi nghi ngờ đề gốc gõ nhầm (ví dụ: câu có chủ ý viết sai để bẫy học sinh như "1 cặp thừa 2 NST").
+- GIỮ NGUYÊN 100% NGUYÊN VĂN câu hỏi, phương án (A/B/C/D) và các ý (a, b, c, d) trong tài liệu nguồn. TUYỆT ĐỐI KHÔNG tự ý sửa đổi câu chữ gốc, kể cả khi nghi ngờ đề gốc gõ nhầm (ví dụ: câu có chủ ý viết sai để bẫy học sinh như "1 cặp thừa 2 NST"). BỎ QUA các dòng tiêu đề mục lục/bài học ngắn (VD: "Bài 1: Hô hấp ở động vật", "II. PHẦN TỰ LUẬN"). TUYỆT ĐỐI KHÔNG biến tiêu đề bài học thành câu hỏi!
 - QUY ƯỚC TÔ ĐỎ / GẠCH CHÂN TRONG ĐỀ:
   + Với dạng 1 (mcq): phương án có [[MARKED:A]] (hoặc B, C, D) là đáp án đúng giáo viên đã đánh dấu sẵn.
   + Với dạng 2 (tf — kể cả dùng a/b/c/d hoặc A/B/C/D): ý có [[MARKED:Đ]] là ĐÚNG (true); nếu trong câu đã có ít nhất 1 ý [[MARKED:Đ]], các ý còn lại không có đánh dấu là SAI (false).
@@ -1684,14 +1791,13 @@ Lưu ý BẮT BUỘC:
     const flushChunk = () => {
       if (!curBlocks.length) return;
       let joined = curBlocks.join('\n').trim();
-      if (activePartBanner && !/^\s*(?:PHẦN|Phần)\s+(I|II|III|IV|1|2|3)\b/i.test(joined)) {
+      if (activePartBanner && detectDocumentSectionPart(joined.split('\n')[0] || '') === 0) {
         joined = `${activePartBanner}\n${joined}`;
       }
       chunks.push(joined);
-      const partMatches = joined.match(/(?:^|\n)\s*(?:PHẦN|Phần)\s+(?:I|II|III|IV|1|2|3)[^\n]*/gi);
-      if (partMatches && partMatches.length) {
-        activePartBanner = partMatches[partMatches.length - 1].trim();
-      }
+      joined.split('\n').forEach(ln => {
+        if (detectDocumentSectionPart(ln) > 0) activePartBanner = ln.trim();
+      });
       curBlocks = [];
       curLen = 0;
     };
@@ -1764,10 +1870,10 @@ Với MỖI câu trong danh sách, hãy trả về JSON đúng cấu trúc:
   "level": "NB" | "TH" | "VD",
   "answer": 0..3 (cho mcq) hoặc số thực (cho short),
   "statements": [ { "answer": true|false, "explain": "Giải thích ngắn gọn ý này" } ] (cho tf),
-  "explanation": "Giải thích ngắn gọn 1-2 câu vì sao đúng (cho mcq/short)",
+  "explanation": "Giải thích ngắn gọn 1-2 câu (cho mcq/short) hoặc Hướng dẫn chấm/Đáp án gợi ý chi tiết (cho essay)",
   "reviewSuggestion": { "reason": "...", "proposedAnswer": ... } (CHỈ thêm nếu hasPresetAnswer=true mà đáp án sẵn sai kiến thức/ảnh)
 } ] }
-Lưu ý BẮT BUỘC: Không viết LaTeX thô (dùng AB/ab, ×, X^H); luôn điền đủ "explanation" (hoặc "explain" từng ý cho tf) và "level" ("NB"|"TH"|"VD").
+Lưu ý BẮT BUỘC: Không viết LaTeX thô (dùng AB/ab, ×, X^H); luôn điền đủ "explanation" (hoặc "explain" từng ý cho tf) và "level" ("NB"|"TH"|"VD"). Riêng câu "type": "essay" không cần trường "answer", chỉ cần điền đầy đủ "explanation" (hướng dẫn chấm/gợi ý trả lời).
 Danh sách câu hỏi:\n${JSON.stringify(payloadItems)}`;
 
       const parts = [{ text: batchPrompt }];
@@ -2072,7 +2178,7 @@ Danh sách câu hỏi:\n${JSON.stringify(payloadItems)}`;
     const allowedChapters = g === 11 ? [1, 2] : [1, 2, 3];
     const stripMarkerTag = s => String(s || '').replace(/\s*\[\[MARKED:[^\]]+\]\]/g, '').trim();
     return (list || []).map((q, idx) => {
-      const type = q.type === 'tf' ? 'tf' : (q.type === 'short' ? 'short' : 'mcq');
+      const type = q.type === 'tf' ? 'tf' : (q.type === 'short' ? 'short' : (q.type === 'essay' ? 'essay' : 'mcq'));
       const chapter = allowedChapters.includes(Number(q.chapter)) ? Number(q.chapter) : guessChapterFromText(q.question, g);
       const rawLv = String(q.level || '').toUpperCase().trim();
       const level = ['NB', 'TH', 'VD'].includes(rawLv) ? rawLv : undefined;
@@ -2126,6 +2232,20 @@ Danh sách câu hỏi:\n${JSON.stringify(payloadItems)}`;
           explanation: String(q.explanation || ''),
           needsAiSolve: stmts.length === 0,
           needsAiExplain: false
+        };
+        if (reviewSuggestion) out.reviewSuggestion = reviewSuggestion;
+        return out;
+      }
+      if (type === 'essay') {
+        const out = {
+          id: q.id || `ai_essay_${idx + 1}`,
+          type: 'essay',
+          chapter,
+          ...(level ? { level } : {}),
+          question: stripMarkerTag(q.question),
+          explanation: String(q.explanation || ''),
+          needsAiSolve: false,
+          needsAiExplain: !q.explanation
         };
         if (reviewSuggestion) out.reviewSuggestion = reviewSuggestion;
         return out;

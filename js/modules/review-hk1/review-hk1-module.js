@@ -168,6 +168,7 @@
         shortPts: clampNum(saved.shortPts, 0.05, 5, base.shortPts),
         durationMin: clampInt(saved.durationMin, 5, 180, base.durationMin),
         essayNotePts: clampNum(saved.essayNotePts, 0, 10, base.essayNotePts || 0),
+        essayCount: clampInt(saved.essayCount, 0, 15, base.essayCount || 0),
         cogWeights: saved.cogWeights && typeof saved.cogWeights === 'object'
           ? { nb: clampInt(saved.cogWeights.nb, 0, 100, 40), th: clampInt(saved.cogWeights.th, 0, 100, 30), vd: clampInt(saved.cogWeights.vd, 0, 100, 30) }
           : { nb: 40, th: 30, vd: 30 },
@@ -193,6 +194,7 @@
       shortPts: base.shortPts,
       durationMin: base.durationMin,
       essayNotePts: base.essayNotePts || 0,
+      essayCount: base.essayCount || 0,
       cogWeights: { nb: 40, th: 30, vd: 30 },
       outsideCogMode: 'same',
       outsideCogWeights: { nb: 0, th: 50, vd: 50 },
@@ -530,6 +532,9 @@
   function getExamQuestionChipInfo(q, idx, ans, isFinished, detail) {
     const num = idx + 1;
     if (isFinished && detail) {
+      if (q.type === 'essay') {
+        return { cls: 'answered', label: `${num}·TL`, title: `Câu ${num}: Tự luận (Tự đối chiếu)` };
+      }
       if (q.type === 'tf') {
         const right = detail.rightCount || 0;
         const total = detail.totalStmts || (q.statements || []).length || 4;
@@ -558,6 +563,11 @@
       if (done < total) return { cls: 'partial', label: `${num} (${done}/${total})`, title: `Câu ${num} (Đ/S): Mới chọn ${done}/${total} ý` };
       return { cls: 'answered', label: `${num}·ĐS`, title: `Câu ${num} (Đ/S): Đã làm đủ ${total}/${total} ý` };
     }
+    if (q.type === 'essay') {
+      const raw = String(ans ?? '').trim();
+      if (raw) return { cls: 'answered', label: `${num}·TL`, title: `Câu ${num} (Tự luận): Đã nhập ghi chú` };
+      return { cls: '', label: `${num}·TL`, title: `Câu ${num} (Tự luận): Tham khảo / tự gõ` };
+    }
     const raw = String(ans ?? '').trim();
     if (raw) return { cls: 'answered', label: `${num}·✓`, title: `Câu ${num} (Số): Đã nhập "${raw}"` };
     return { cls: '', label: String(num), title: `Câu ${num} (Số): Chưa nhập đáp án` };
@@ -570,6 +580,7 @@
       const total = (q.statements || []).length || 4;
       return Object.keys(stObj).filter(k => typeof stObj[k] === 'boolean').length >= total;
     }
+    if (q.type === 'essay') return true;
     return Boolean(String(ans ?? '').trim());
   }
 
@@ -632,6 +643,11 @@
         label: `${num} (${right}/${total})`,
         title: `Câu ${num}: Đúng ${right}/${total} ý`
       };
+    }
+    if (q.type === 'essay') {
+      return st && st.checked
+        ? { cls: 'correct', label: `${num} 📝`, title: `Câu ${num}: Tự luận (Đã xem gợi ý)` }
+        : { cls: '', label: `${num}·TL`, title: `Câu ${num}: Tự luận` };
     }
     if (st.checked) {
       return {
@@ -728,10 +744,11 @@
             <label class="export-field">
               <span>Dạng câu hỏi:</span>
               <select id="hk1-prac-type" class="compact-select">
-                <option value="all" ${state.filterType === 'all' ? 'selected' : ''}>Tất cả 3 dạng (P.I, II, III)</option>
+                <option value="all" ${state.filterType === 'all' ? 'selected' : ''}>Tất cả các dạng (P.I–IV)</option>
                 <option value="mcq" ${state.filterType === 'mcq' ? 'selected' : ''}>Phần I: Trắc nghiệm 4 lựa chọn</option>
                 <option value="tf" ${state.filterType === 'tf' ? 'selected' : ''}>Phần II: Trắc nghiệm Đúng / Sai</option>
                 <option value="short" ${state.filterType === 'short' ? 'selected' : ''}>Phần III: Trả lời ngắn (Con số)</option>
+                <option value="essay" ${state.filterType === 'essay' ? 'selected' : ''}>Phần IV: Tự luận</option>
               </select>
             </label>
           </div>
@@ -834,7 +851,11 @@
     const chMeta = (bank.CHAPTERS || []).find(c => c.id === Number(q.chapter)) || (bank.CHAPTERS && bank.CHAPTERS[0]) || { short: `Ch.${q.chapter || 1}` };
     const typeBadge = q.type === 'mcq'
       ? '<span class="badge blue">Phần I • Nhiều lựa chọn</span>'
-      : (q.type === 'tf' ? '<span class="badge purple">Phần II • Đúng / Sai (4 ý)</span>' : '<span class="badge amber">Phần III • Trả lời ngắn (Số)</span>');
+      : (q.type === 'tf'
+        ? '<span class="badge purple">Phần II • Đúng / Sai (4 ý)</span>'
+        : (q.type === 'essay'
+          ? '<span class="badge green">Phần IV • Tự luận</span>'
+          : '<span class="badge amber">Phần III • Trả lời ngắn (Số)</span>'));
     const st = state.practiceAnswers[q.id];
     const showKey = shellCtx && shellCtx.isTeacherMode();
 
@@ -894,6 +915,28 @@
               `;
             }).join('')}
           </div>
+        </article>
+      `;
+    }
+
+    if (q.type === 'essay') {
+      const hintOpen = Boolean((st && st.checked) || showKey);
+      return `
+        <article id="hk1-prac-q-${idx}" class="quiz-item hk1-q-card" data-qid="${escapeHtml(q.id)}">
+          <div class="section-title-row" style="margin-bottom:8px">
+            <div class="title-row">
+              <strong>Câu ${idx + 1}</strong>
+              ${typeBadge}
+              <span class="pill">${escapeHtml(chMeta.short)}</span>
+            </div>
+            ${st && st.checked ? '<span class="pill sync-pill">📝 Đã đối chiếu</span>' : ''}
+          </div>
+          <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
+          <textarea class="practice-input" data-hk1-essay-inp="${escapeHtml(q.id)}" rows="3" placeholder="Tự tóm tắt ý trả lời tự luận của em tại đây để đối chiếu...">${escapeHtml((st && st.rawInput) || '')}</textarea>
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="small-btn primary-outline" data-hk1-essay-chk="${escapeHtml(q.id)}">${hintOpen ? '🔽 Ẩn hướng dẫn chấm' : '💡 Xem hướng dẫn chấm / Đáp án gợi ý'}</button>
+          </div>
+          ${hintOpen ? `<div class="feedback-box info" style="margin-top:8px;text-align:left"><strong>💡 Hướng dẫn chấm / Gợi ý:</strong> ${q.explanation ? formatBioRichHtml(q.explanation) : '<em>Câu tự luận chưa có gợi ý chấm cụ thể.</em>'}</div>` : ''}
         </article>
       `;
     }
@@ -1025,6 +1068,28 @@
           submitShort(inp.dataset.hk1ShortInp);
         }
       });
+    });
+
+    box.querySelectorAll('[data-hk1-essay-inp]').forEach(ta => {
+      ta.addEventListener('input', () => {
+        const qid = ta.dataset.hk1EssayInp;
+        state.practiceAnswers[qid] = { ...(state.practiceAnswers[qid] || {}), rawInput: ta.value };
+      });
+    });
+    box.querySelectorAll('[data-hk1-essay-chk]').forEach(btn => {
+      btn.onclick = () => {
+        const qid = btn.dataset.hk1EssayChk;
+        const cur = state.practiceAnswers[qid] || {};
+        const nextChecked = !Boolean(cur.checked);
+        const ta = box.querySelector(`[data-hk1-essay-inp="${qid}"]`);
+        state.practiceAnswers[qid] = {
+          rawInput: ta ? ta.value : (cur.rawInput || ''),
+          checked: nextChecked,
+          isCorrect: nextChecked
+        };
+        if (nextChecked && PRAC) PRAC.markAttempt('review-hk1', scopeKey, qid, true);
+        renderPracticeTab();
+      };
     });
   }
 
@@ -1235,6 +1300,15 @@
       }
       result.push(...combined);
     });
+    const essayNeed = clampInt(cfg.essayCount, 0, 15, 0);
+    if (essayNeed > 0) {
+      const oEssay = outlineList.filter(q => q && q.type === 'essay');
+      const eEssay = extraList.filter(q => q && q.type === 'essay');
+      const pickedEO = pickStratifiedFromPool(oEssay, globalChRem, globalCogRem, essayNeed, usedStems, useRng, 'outline');
+      const remEssay = essayNeed - pickedEO.length;
+      const pickedEE = remEssay > 0 ? pickStratifiedFromPool(eEssay, globalChRem, globalCogRem, remEssay, usedStems, useRng, 'bank') : [];
+      result.push(...pickedEO, ...pickedEE);
+    }
     return result;
   }
 
@@ -1264,9 +1338,11 @@
       if (isOutline) outlineCount += 1;
       else bankCogCounts[cogTier] += 1;
 
-      const auditRes = (CURATOR && typeof CURATOR.classifyQuestionCognitive === 'function')
-        ? CURATOR.classifyQuestionCognitive(q)
-        : { qualityScore: 80, hasAnswer: true, qualityReasons: [] };
+      const auditRes = q.type === 'essay'
+        ? { qualityScore: q.explanation ? 90 : 78, hasAnswer: true, qualityReasons: [] }
+        : ((CURATOR && typeof CURATOR.classifyQuestionCognitive === 'function')
+          ? CURATOR.classifyQuestionCognitive(q)
+          : { qualityScore: 80, hasAnswer: true, qualityReasons: [] });
       const warnings = [...(auditRes.qualityReasons || [])];
       const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
       if (visRe.test(q.question || '') && !hasVis) warnings.push('Thiếu ảnh/bảng minh họa');
@@ -1417,9 +1493,14 @@
     let p1Pts = 0, p1Correct = 0, p1Total = 0;
     let p2Pts = 0, p2Full = 0, p2Total = 0;
     let p3Pts = 0, p3Correct = 0, p3Total = 0;
+    let p4Total = 0;
 
     const details = questions.map((q, idx) => {
       const ans = answers[idx];
+      if (q.type === 'essay') {
+        p4Total += 1;
+        return { q, ok: true, isEssay: true, pts: 0, maxPts: 0, userVal: ans ? String(ans).trim() : '' };
+      }
       if (q.type === 'mcq') {
         p1Total += 1;
         const ok = typeof ans === 'number' && ans === q.answer;
@@ -1458,6 +1539,7 @@
       p1Correct, p1Total, p1Pts: Math.round(p1Pts * 100) / 100,
       p2Full, p2Total, p2Pts: Math.round(p2Pts * 100) / 100,
       p3Correct, p3Total, p3Pts: Math.round(p3Pts * 100) / 100,
+      p4Total,
       essayNotePts: Number(cfg.essayNotePts) || 0,
       details
     };
@@ -1480,6 +1562,7 @@
       return;
     }
     ex.answers = {};
+    ex.essayHintsOpen = {};
     ex.scoreReport = null;
     ex.onlyUnansweredFilter = false;
     const cfgMin = overrideDurationMin > 0
@@ -1572,7 +1655,8 @@
     const avail = {
       mcq: extraPool.filter(q => q.type === 'mcq').length + outlineList.filter(q => q.type === 'mcq').length,
       tf: extraPool.filter(q => q.type === 'tf').length + outlineList.filter(q => q.type === 'tf').length,
-      short: extraPool.filter(q => q.type === 'short').length + outlineList.filter(q => q.type === 'short').length
+      short: extraPool.filter(q => q.type === 'short').length + outlineList.filter(q => q.type === 'short').length,
+      essay: extraPool.filter(q => q.type === 'essay').length + outlineList.filter(q => q.type === 'essay').length
     };
     const summary = getExamConfigSummary(cfg, null);
 
@@ -1736,9 +1820,10 @@
                   </div>
                 </div>
                 <div class="hk1-cfg-card">
-                  <div class="hk1-cfg-card-head"><span>⏱️ Thời gian &amp; Tự luận</span></div>
+                  <div class="hk1-cfg-card-head"><span>⏱️ Thời gian &amp; Tự luận</span>${avail.essay ? `<span class="hk1-cfg-avail">có ${avail.essay} TL</span>` : ''}</div>
                   <div class="hk1-cfg-pair">
                     <label class="hk1-cfg-mini"><span>Phút</span><input type="number" id="cfg-dur-min" min="5" max="180" value="${cfg.durationMin}" /></label>
+                    <label class="hk1-cfg-mini"><span>Số câu TL</span><input type="number" id="cfg-essay-cnt" min="0" max="15" value="${cfg.essayCount || 0}" /></label>
                     <label class="hk1-cfg-mini"><span>Tự luận (đ)</span><input type="number" id="cfg-essay-pts" step="0.5" min="0" max="10" value="${cfg.essayNotePts || 0}" /></label>
                   </div>
                 </div>
@@ -1960,7 +2045,7 @@
                 }
                 return indexed.map(({ q, idx, qa }) => {
                   const lvMeta = cogBadge[qa.cogTier] || cogBadge.nb;
-                  const pTag = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
+                  const pTag = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II (Đ/S)' : (q.type === 'essay' ? 'Phần IV (Tự luận)' : 'Phần III (Số)'));
                   let swapCandidates = [];
                   if (ex.swapTargetIdx === idx) {
                     swapCandidates = findSwapCandidates(q, ex.draftExamQuestions, spec, g, swapFilter);
@@ -1989,7 +2074,9 @@
                         <div style="font-size:0.83rem;display:grid;gap:2px;color:#334155">
                           ${(q.statements || []).map(st => `<div>${formatBioRichHtml(st.text)} → <strong>${st.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
                         </div>
-                      ` : `<div style="font-size:0.83rem;color:#15803d;font-weight:700">Đáp án số: ${escapeHtml(q.answer)}</div>`)) : ''}
+                      ` : (q.type === 'essay' ? `
+                        <div style="font-size:0.83rem;color:#0369a1">📝 Câu Tự luận — Gợi ý: ${q.explanation ? formatBioRichHtml(q.explanation) : '<em>Chưa có hướng dẫn chấm</em>'}</div>
+                      ` : `<div style="font-size:0.83rem;color:#15803d;font-weight:700">Đáp án số: ${escapeHtml(q.answer)}</div>`))) : ''}
                       ${ex.swapTargetIdx === idx ? `
                         <div class="hk1-swap-drawer">
                           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
@@ -2048,6 +2135,7 @@
         shortCount: clampInt($('cfg-short-cnt') ? $('cfg-short-cnt').value : cfg.shortCount, 0, 40, cfg.shortCount),
         shortPts: clampNum($('cfg-short-pts') ? $('cfg-short-pts').value : cfg.shortPts, 0.05, 5, cfg.shortPts),
         durationMin: clampInt($('cfg-dur-min') ? $('cfg-dur-min').value : cfg.durationMin, 5, 180, cfg.durationMin),
+        essayCount: clampInt($('cfg-essay-cnt') ? $('cfg-essay-cnt').value : (cfg.essayCount || 0), 0, 15, cfg.essayCount || 0),
         essayNotePts: clampNum($('cfg-essay-pts') ? $('cfg-essay-pts').value : (cfg.essayNotePts || 0), 0, 10, cfg.essayNotePts || 0),
         cogWeights: { ...(ex.cogWeights || { nb: 40, th: 30, vd: 30 }) },
         outsideCogMode: ex.outsideCogMode === 'custom' ? 'custom' : 'same',
@@ -2822,6 +2910,25 @@
           updateExamPaletteUI();
         });
       });
+
+      box.querySelectorAll('[data-ex-essay]').forEach(ta => {
+        ta.addEventListener('input', () => {
+          const qi = Number(ta.dataset.exEssay);
+          ex.answers[qi] = ta.value;
+          updateExamPaletteUI();
+        });
+      });
+
+      box.querySelectorAll('[data-ex-essay-hint]').forEach(btn => {
+        btn.onclick = () => {
+          const qi = Number(btn.dataset.exEssayHint);
+          ex.essayHintsOpen = ex.essayHintsOpen || {};
+          ex.essayHintsOpen[qi] = !Boolean(ex.essayHintsOpen[qi]);
+          const panel = document.getElementById(`hk1-ex-essay-hint-box-${qi}`);
+          if (panel) panel.classList.toggle('hidden', !ex.essayHintsOpen[qi]);
+          btn.textContent = ex.essayHintsOpen[qi] ? '🔽 Ẩn hướng dẫn chấm' : '👁️ Xem hướng dẫn chấm';
+        };
+      });
       return;
     }
 
@@ -2835,7 +2942,7 @@
             <div style="font-size:1.35rem;font-weight:800">🏆 Điểm phần Trắc nghiệm: ${formatPts(rep.rawScore)} / ${formatPts(rep.maxScore)}đ (Quy đổi hệ 10: ${rep.scale10}/10)</div>
             <div style="font-size:0.86rem;color:#bae6fd;margin-top:4px">
               ${escapeHtml(gm.label)} • Thời gian: ${formatClock(secsUsed)} • P.I: ${rep.p1Correct}/${rep.p1Total} (${formatPts(rep.p1Pts)}đ) • P.II: ${formatPts(rep.p2Pts)}đ • P.III: ${rep.p3Correct}/${rep.p3Total} (${formatPts(rep.p3Pts)}đ)
-              ${rep.essayNotePts > 0 ? ` • Tự luận giấy: ${formatPts(rep.essayNotePts)}đ` : ''}
+              ${rep.p4Total > 0 ? ` • P.IV Tự luận: ${rep.p4Total} câu (tự đối chiếu)` : ''}${rep.essayNotePts > 0 ? ` • Tự luận giấy: ${formatPts(rep.essayNotePts)}đ` : ''}
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -2849,13 +2956,16 @@
         <div class="hk1-exam-main">
           <h3 style="margin:0 0 10px">🔑 Đáp án & Giải thích chi tiết từng câu</h3>
           ${rep.details.map((d, idx) => `
-            <div id="hk1-ex-rev-${idx}" class="ch-review-item ${d.ok ? 'ok' : 'bad'}">
+            <div id="hk1-ex-rev-${idx}" class="ch-review-item ${d.isEssay ? '' : (d.ok ? 'ok' : 'bad')}" style="${d.isEssay ? 'border-color:#93c5fd;background:#f8fafc' : ''}">
               <div class="section-title-row" style="margin-bottom:6px">
-                <strong>Câu ${idx + 1} (${d.q.type === 'mcq' ? 'Phần I' : (d.q.type === 'tf' ? 'Phần II Đ/S' : 'Phần III Số')})</strong>
-                <span class="badge ${d.ok ? 'green' : 'amber'}">${formatPts(d.pts)}/${formatPts(d.maxPts)} điểm</span>
+                <strong>Câu ${idx + 1} (${d.q.type === 'mcq' ? 'Phần I' : (d.q.type === 'tf' ? 'Phần II Đ/S' : (d.isEssay ? 'Phần IV Tự luận' : 'Phần III Số'))})</strong>
+                <span class="badge ${d.isEssay ? 'blue' : (d.ok ? 'green' : 'amber')}">${d.isEssay ? 'Tự luận (Tự đối chiếu)' : `${formatPts(d.pts)}/${formatPts(d.maxPts)} điểm`}</span>
               </div>
               <div style="font-size:0.9rem;margin-bottom:6px">${renderQuestionVisualBody(d.q)}</div>
-              ${d.q.type === 'tf' ? `
+              ${d.isEssay ? `
+                <div style="font-size:0.86rem;margin-bottom:4px">• Bài làm / ghi chú của bạn: <strong>${d.userVal ? formatBioRichHtml(d.userVal) : '<em>Chưa ghi</em>'}</strong></div>
+                <div class="feedback-box info" style="text-align:left;margin-top:4px"><strong>💡 Hướng dẫn chấm / Đáp án gợi ý:</strong> ${d.q.explanation ? formatBioRichHtml(d.q.explanation) : '<em>Chưa có hướng dẫn chấm chi tiết.</em>'}</div>
+              ` : (d.q.type === 'tf' ? `
                 <div style="display:grid;gap:4px;font-size:0.85rem">
                   ${(d.q.statements || []).map((st, si) => {
                     const u = d.userStmts ? d.userStmts[si] : undefined;
@@ -2871,7 +2981,7 @@
                   • Bạn chọn/nhập: <strong>${formatBioRichHtml(d.userVal)}</strong> &nbsp;|&nbsp; Đáp án đúng: <strong style="color:#15803d">${d.q.type === 'mcq' ? `${String.fromCharCode(65 + d.q.answer)}. ${formatBioRichHtml((d.q.options || [])[d.q.answer])}` : d.q.answer}</strong>
                 </div>
                 <div style="font-size:0.85rem;color:#334155"><strong>💡 Giải thích:</strong> ${formatBioRichHtml(d.q.explanation || '')}</div>
-              `}
+              `)}
             </div>
           `).join('')}
         </div>
@@ -2960,6 +3070,25 @@
               </div>
             </div>
           `).join('')}
+        </article>
+      `;
+    }
+    if (q.type === 'essay') {
+      const hintOpen = Boolean(state.exam.essayHintsOpen && state.exam.essayHintsOpen[idx]);
+      return `
+        <article id="hk1-ex-q-${idx}" class="quiz-item hk1-q-card">
+          <div class="section-title-row" style="margin-bottom:6px">
+            <strong>Câu ${idx + 1}</strong>
+            <span class="badge green">Phần IV • Tự luận (Tham khảo — không tính điểm tự động)</span>
+          </div>
+          <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
+          <textarea class="practice-input" data-ex-essay="${idx}" rows="3" placeholder="Tự gõ dàn ý hoặc câu trả lời tự luận của em để đối chiếu...">${escapeHtml(ans || '')}</textarea>
+          <div style="margin-top:8px">
+            <button type="button" class="small-btn primary-outline" data-ex-essay-hint="${idx}">${hintOpen ? '🔽 Ẩn hướng dẫn chấm' : '👁️ Xem hướng dẫn chấm'}</button>
+          </div>
+          <div id="hk1-ex-essay-hint-box-${idx}" class="feedback-box info ${hintOpen ? '' : 'hidden'}" style="margin-top:8px;text-align:left">
+            <strong>💡 Hướng dẫn chấm / Gợi ý:</strong> ${q.explanation ? formatBioRichHtml(q.explanation) : '<em>Chưa có hướng dẫn chấm chi tiết.</em>'}
+          </div>
         </article>
       `;
     }
@@ -3558,12 +3687,75 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         if (q && q.imageDataUrl) usedImgUrls.add(q.imageDataUrl);
         if (q && Array.isArray(q.imageDataUrls)) q.imageDataUrls.forEach(u => u && usedImgUrls.add(u));
       });
-      if (st.docxMedia && st.docxMedia.byPartNum) {
-        const counts = { 1: 0, 2: 0, 3: 0 };
+      const normSlot = s => String(s || '')
+        .toLowerCase()
+        .replace(/\[\[MARKED:[^\]]+\]\]/g, '')
+        .replace(/^(?:câu|bài)\s+\d{1,3}\s*[\.\:\-\)]?\s*/i, '')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const slotStop = new Set(['của', 'các', 'một', 'trong', 'khi', 'được', 'những', 'này', 'sau', 'đây', 'cho', 'với', 'theo', 'nào', 'hãy', 'biết', 'trên', 'dưới', 'nhận', 'định', 'đúng', 'sai', 'mỗi', 'phát', 'biểu', 'dựa', 'vào', 'hình', 'bảng', 'câu']);
+      const tokSlot = s => normSlot(s).split(/\s+/).filter(w => w.length >= 2 && !slotStop.has(w));
+      const typeToPartNum = q => Number(q && q._docPart) || (q && q.type === 'mcq' ? 1 : (q && q.type === 'tf' ? 2 : (q && q.type === 'essay' ? 4 : 3)));
+
+      if (st.docxMedia && Array.isArray(st.docxMedia.blocks) && st.docxMedia.blocks.length) {
+        const blocks = st.docxMedia.blocks;
+        const usedBlk = new Set();
         list.forEach(q => {
-          const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
-          counts[p] += 1;
-          const key = `${p}_${counts[p]}`;
+          const qPart = typeToPartNum(q);
+          const qNorm = normSlot(q.question || '');
+          const qToks = tokSlot(q.question || '');
+          const qTokSet = new Set(qToks);
+          let bestBlk = null;
+          let bestScore = 0;
+
+          blocks.forEach(blk => {
+            if (usedBlk.has(blk.idx)) return;
+            const bNorm = blk.stemNorm || '';
+            let baseScore = 0;
+            if (bNorm.length >= 12 && qNorm.length >= 12 && (qNorm.includes(bNorm.slice(0, 28)) || bNorm.includes(qNorm.slice(0, 28)))) {
+              baseScore = 1.0;
+            } else {
+              const bToks = tokSlot(bNorm);
+              if (bToks.length && qToks.length) {
+                const hits = bToks.filter(w => qTokSet.has(w)).length;
+                const minLen = Math.min(bToks.length, qToks.length);
+                const ratio = hits / Math.max(minLen, 1);
+                if (hits >= 2 && ratio >= 0.55) baseScore = ratio;
+              }
+            }
+            if (baseScore < 0.55) return;
+            // Không cho ảnh Phần khác gán nhầm trừ khi câu văn trùng khít >= 0.88
+            if (blk.part !== qPart && baseScore < 0.88) return;
+            let score = baseScore;
+            if (blk.part === qPart) score += 0.12;
+            if (q.qNum && blk.qNum === q.qNum) score += 0.08;
+            if (score > bestScore) {
+              bestScore = score;
+              bestBlk = blk;
+            }
+          });
+
+          if (bestBlk) {
+            usedBlk.add(bestBlk.idx);
+            const imgs = (bestBlk.images || []).filter(u => u && !usedImgUrls.has(u));
+            if (imgs.length && !q.imageDataUrl) {
+              q.imageDataUrls = imgs;
+              q.imageDataUrl = imgs[0];
+              imgs.forEach(u => usedImgUrls.add(u));
+            }
+            if (Array.isArray(bestBlk.tables) && bestBlk.tables.length && !q.tableHtml) {
+              q.tableHtml = bestBlk.tables[0];
+            }
+          }
+        });
+      } else if (st.docxMedia && st.docxMedia.byPartNum) {
+        const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        list.forEach(q => {
+          const p = typeToPartNum(q);
+          counts[p] = (counts[p] || 0) + 1;
+          const qn = q.qNum || counts[p];
+          const key = `${p}_${qn}`;
           const rawImgs = st.docxMedia.byPartNum[key];
           const imgs = (Array.isArray(rawImgs) ? rawImgs : (typeof rawImgs === 'string' && rawImgs ? [rawImgs] : []))
             .filter(u => u && !usedImgUrls.has(u));
@@ -4034,7 +4226,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             };
           });
           q.needsAiSolve = q.statements.some(s => s.answer === null || s.answer === undefined);
-        } else {
+        } else if (q.type === 'short') {
           const sInp = card.querySelector(`[data-edit-short="${idx}"]`);
           if (sInp) {
             const val = parseNumericInput(sInp.value);
@@ -4043,6 +4235,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               q.needsAiSolve = false;
             }
           }
+        } else if (q.type === 'essay') {
+          q.needsAiSolve = false;
         }
 
         if (expEl && q.type !== 'tf') {
@@ -4145,8 +4339,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const needs = q.needsAiSolve || q.needsAiExplain;
     const dup = q.dupInfo;
     const isDup = dup && (dup.status === 'exact' || dup.status === 'near');
-    const typeLabel = q.type === 'mcq' ? 'Phần I (MCQ)' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
-    const partName = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II' : 'Phần III');
+    const typeLabel = q.type === 'mcq' ? 'Phần I (MCQ)' : (q.type === 'tf' ? 'Phần II (Đ/S)' : (q.type === 'essay' ? 'Phần IV (Tự luận)' : 'Phần III (Số)'));
+    const partName = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II' : (q.type === 'essay' ? 'Phần IV' : 'Phần III'));
     const draftList = (state.studio && state.studio.draftQuestions) || [];
     let partNum = 0;
     for (let i = 0; i <= idx; i++) {
@@ -4235,16 +4429,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
                   </div>
                 `).join('')}
               </div>
-            ` : `
+            ` : (q.type === 'short' ? `
               <label style="display:grid;gap:4px;max-width:220px">
                 <span style="font-size:0.82rem;font-weight:700">Đáp án số:</span>
                 <input type="text" data-edit-short="${idx}" class="hk1-edit-input" value="${q.answer !== null && q.answer !== undefined ? escapeHtml(q.answer) : ''}" />
               </label>
-            `)}
+            ` : ''))}
             ${q.type !== 'tf' ? `
               <label style="display:grid;gap:4px">
-                <span style="font-size:0.82rem;font-weight:700">💡 Lời giải thích đáp án:</span>
-                <textarea data-edit-exp="${idx}" class="hk1-edit-textarea" rows="2" placeholder="Nhập lời giải thích ngắn gọn...">${escapeHtml(q.explanation || '')}</textarea>
+                <span style="font-size:0.82rem;font-weight:700">${q.type === 'essay' ? '💡 Hướng dẫn chấm / Đáp án gợi ý:' : '💡 Lời giải thích đáp án:'}</span>
+                <textarea data-edit-exp="${idx}" class="hk1-edit-textarea" rows="${q.type === 'essay' ? 3 : 2}" placeholder="${q.type === 'essay' ? 'Nhập gợi ý trả lời / đáp án tự luận...' : 'Nhập lời giải thích ngắn gọn...'}">${escapeHtml(q.explanation || '')}</textarea>
               </label>
             ` : ''}
             <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -4293,13 +4487,15 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               </div>
             `).join('')}
           </div>
+        ` : (q.type === 'essay' ? `
+          <div style="font-size:0.82rem;color:#0369a1;font-weight:600">📝 Câu hỏi Tự luận (HS tự tóm tắt và đối chiếu hướng dẫn chấm)</div>
         ` : `
           <div style="font-size:0.84rem;display:flex;align-items:center;gap:8px">
             <span>Đáp án số:</span>
             <input type="text" data-draft-short-ans="${idx}" value="${q.answer !== null && q.answer !== undefined ? escapeHtml(q.answer) : ''}" class="practice-input" style="max-width:140px" placeholder="Nhập số..." />
           </div>
-        `)}
-        ${q.explanation ? `<div style="font-size:0.8rem;color:#475569;margin-top:6px">💡 ${formatBioRichHtml(q.explanation)}</div>` : ''}
+        `))}
+        ${q.explanation ? `<div style="font-size:0.8rem;color:#475569;margin-top:6px">💡 ${q.type === 'essay' ? '<strong>Hướng dẫn chấm / Gợi ý:</strong> ' : ''}${formatBioRichHtml(q.explanation)}</div>` : ''}
       </div>
     `;
   }
@@ -4309,6 +4505,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       const item = { ...q };
       delete item.dupInfo;
       delete item.reviewSuggestion;
+      delete item._docPart;
       if (item.type === 'mcq') {
         item.answer = typeof item.answer === 'number' && Number.isFinite(item.answer) ? item.answer : 0;
       } else if (item.type === 'short') {

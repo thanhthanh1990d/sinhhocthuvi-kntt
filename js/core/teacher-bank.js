@@ -350,8 +350,9 @@ window.APP_TEACHER_BANK = (function () {
     };
     const mcqs = shuffleArr(all.filter(q => q && (q.type === 'mcq' || q.inputType === 'choices'))).map(cloneQ);
     const tfs = shuffleArr(all.filter(q => q && q.type === 'tf')).map(q => ({ ...q }));
-    const shorts = shuffleArr(all.filter(q => q && q.type !== 'mcq' && q.inputType !== 'choices' && q.type !== 'tf')).map(q => ({ ...q }));
-    return [...mcqs, ...tfs, ...shorts];
+    const shorts = shuffleArr(all.filter(q => q && q.type !== 'mcq' && q.inputType !== 'choices' && q.type !== 'tf' && q.type !== 'essay')).map(q => ({ ...q }));
+    const essays = shuffleArr(all.filter(q => q && q.type === 'essay')).map(q => ({ ...q }));
+    return [...mcqs, ...tfs, ...shorts, ...essays];
   }
 
   function buildExamMatrixHtml(questions, { grade = 12, chapters = null, scoreConfig = null, title = '' } = {}) {
@@ -371,7 +372,9 @@ window.APP_TEACHER_BANK = (function () {
     });
 
     const totals = { mcq: { nb: 0, th: 0, vd: 0 }, tf: { nb: 0, th: 0, vd: 0 }, short: { nb: 0, th: 0, vd: 0 }, pts: 0, total: 0 };
+    let essayCount = 0;
     all.forEach(q => {
+      if (q && q.type === 'essay') { essayCount += 1; return; }
       const chId = counts[Number(q.chapter)] ? Number(q.chapter) : chList[0].id;
       const tier = normalizeCognitiveTier(q);
       const tKey = (q.type === 'tf') ? 'tf' : ((q.type === 'mcq' || q.inputType === 'choices') ? 'mcq' : 'short');
@@ -433,7 +436,7 @@ window.APP_TEACHER_BANK = (function () {
             </tr>
           </tbody>
         </table>
-        <div class="ws-part-note" style="margin-top:4px">Tỉ lệ mức độ nhận thức thực tế: <strong>Nhận biết: ${nbAll} câu (${pct(nbAll)}%)</strong> • <strong>Thông hiểu: ${thAll} câu (${pct(thAll)}%)</strong> • <strong>Vận dụng: ${vdAll} câu (${pct(vdAll)}%)</strong>.</div>
+        <div class="ws-part-note" style="margin-top:4px">Tỉ lệ mức độ nhận thức thực tế: <strong>Nhận biết: ${nbAll} câu (${pct(nbAll)}%)</strong> • <strong>Thông hiểu: ${thAll} câu (${pct(thAll)}%)</strong> • <strong>Vận dụng: ${vdAll} câu (${pct(vdAll)}%)</strong>.${essayCount ? ` <strong>Phần IV (Tự luận): ${essayCount} câu</strong>.` : ''}</div>
       </div>
     `;
   }
@@ -515,7 +518,9 @@ window.APP_TEACHER_BANK = (function () {
 
     const seqCounters = { mcq: 0, tf: 0, short: 0 };
     const prefixMap = { mcq: 'I', tf: 'II', short: 'III' };
+    let essaySpecCount = 0;
     all.forEach(q => {
+      if (q && q.type === 'essay') { essaySpecCount += 1; return; }
       const chId = buckets[Number(q.chapter)] ? Number(q.chapter) : chList[0].id;
       const tier = normalizeCognitiveTier(q);
       const tKey = (q.type === 'tf') ? 'tf' : ((q.type === 'mcq' || q.inputType === 'choices') ? 'mcq' : 'short');
@@ -589,7 +594,7 @@ window.APP_TEACHER_BANK = (function () {
             </tr>
           </tbody>
         </table>
-        <div class="ws-part-note" style="margin-top:4px">Kí hiệu trong ngoặc là vị trí câu trong đề (VD: <strong>I.C1</strong> = Phần I Câu 1; <strong>II.C2</strong> = Phần II Câu 2; <strong>III.C1</strong> = Phần III Câu 1).${hasSrcTags ? ` Tổng nguồn đề: <strong>${totalOutline} câu Trong Đề cương</strong> • <strong>${totalBank} câu Ngoài Đề cương</strong>.` : ''}</div>
+        <div class="ws-part-note" style="margin-top:4px">Kí hiệu trong ngoặc là vị trí câu trong đề (VD: <strong>I.C1</strong> = Phần I Câu 1; <strong>II.C2</strong> = Phần II Câu 2; <strong>III.C1</strong> = Phần III Câu 1).${hasSrcTags ? ` Tổng nguồn đề: <strong>${totalOutline} câu Trong Đề cương</strong> • <strong>${totalBank} câu Ngoài Đề cương</strong>.` : ''}${essaySpecCount ? ` Phần IV (Tự luận): <strong>${essaySpecCount} câu</strong>.` : ''}</div>
       </div>
     `;
   }
@@ -598,7 +603,8 @@ window.APP_TEACHER_BANK = (function () {
     const all = Array.isArray(questions) ? questions : [];
     const mcqs = all.filter(q => q && (q.type === 'mcq' || q.inputType === 'choices'));
     const tfs = all.filter(q => q && q.type === 'tf');
-    const shorts = all.filter(q => q && q.type !== 'mcq' && q.inputType !== 'choices' && q.type !== 'tf');
+    const essaysInAll = all.filter(q => q && q.type === 'essay');
+    const shorts = all.filter(q => q && q.type !== 'mcq' && q.inputType !== 'choices' && q.type !== 'tf' && q.type !== 'essay');
 
     const cfg = scoreConfig && typeof scoreConfig === 'object' ? scoreConfig : null;
     const p1TotalPts = cfg ? mcqs.length * (Number(cfg.mcqPts) || 0.25) : 0;
@@ -704,17 +710,23 @@ window.APP_TEACHER_BANK = (function () {
       });
     }
 
-    if (essayPts > 0 || (Array.isArray(essayQuestions) && essayQuestions.length)) {
-      const eList = Array.isArray(essayQuestions) && essayQuestions.length ? essayQuestions : [
-        { prompt: 'Câu tự luận tổng hợp kiến thức trọng tâm (Giáo viên tự chọn hoặc điền nội dung tại đây khi chỉnh sửa bản Word).', pts: essayPts }
-      ];
-      html += `<div class="ws-part-title">PHẦN IV. Tự luận (${formatPointVn(essayPts)} điểm)</div>`;
+    if (essayPts > 0 || (Array.isArray(essayQuestions) && essayQuestions.length) || essaysInAll.length) {
+      const eList = Array.isArray(essayQuestions) && essayQuestions.length
+        ? essayQuestions
+        : (essaysInAll.length ? essaysInAll : [
+            { prompt: 'Câu tự luận tổng hợp kiến thức trọng tâm (Giáo viên tự chọn hoặc điền nội dung tại đây khi chỉnh sửa bản Word).', pts: essayPts }
+          ]);
+      html += `<div class="ws-part-title">PHẦN IV. Tự luận${essayPts > 0 ? ` (${formatPointVn(essayPts)} điểm)` : ''}</div>`;
       html += `<div class="ws-part-note">Thí sinh trình bày câu trả lời tự luận cho ${eList.length} câu hỏi sau.</div>`;
       eList.forEach((eq, ei) => {
+        const explainText = eq.explanation || eq.explain || '';
         html += `
           <div class="ws-quiz-block">
             <p style="margin:0 0 4px"><strong>Câu ${ei + 1}${eq.pts ? ` (${formatPointVn(eq.pts)} điểm)` : ''}:</strong> ${escapeHtml(eq.prompt || eq.question || '')}</p>
-            ${!isTeacherKey ? '<p style="margin:0 0 4px">................................................................................................................................................</p>' : ''}
+            ${eq.tableHtml || ''}
+            ${isTeacherKey && explainText
+              ? `<div class="ws-ans-box"><strong>Hướng dẫn chấm / Gợi ý:</strong> ${escapeHtml(explainText)}</div>`
+              : (!isTeacherKey ? '<p style="margin:0 0 4px">................................................................................................................................................</p>' : '')}
           </div>
         `;
       });
