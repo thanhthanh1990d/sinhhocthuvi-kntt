@@ -438,7 +438,163 @@ window.APP_TEACHER_BANK = (function () {
     `;
   }
 
-  function buildQuestionsWorksheetHtml(questions, { isTeacherKey = false, showHeaderMeta = false, subtitle = '', scoreConfig = null, essayQuestions = null, includeMatrix = false, matrixHtml = '', grade = 12, chapters = null } = {}) {
+  const SPEC_OUTCOMES = {
+    10: {
+      1: {
+        unit: 'Thành phần hóa học của tế bào',
+        nb: 'Nêu được các nguyên tố hóa học chủ yếu, vai trò của nước và cấu tạo đại phân tử sinh học (carbohydrate, lipid, protein, nucleic acid).',
+        th: 'Giải thích được liên kết cộng hóa trị của Carbon, liên kết hydrogen của nước và mối liên hệ giữa cấu trúc với chức năng đại phân tử.',
+        vd: 'Vận dụng kiến thức về thành phần hóa học để giải thích các hiện tượng dinh dưỡng, bảo quản thực phẩm và chăm sóc sức khỏe.'
+      },
+      2: {
+        unit: 'Cấu trúc tế bào & Trao đổi chất qua màng',
+        nb: 'Mô tả được cấu tạo, chức năng các thành phần của tế bào nhân sơ và tế bào nhân thực (màng sinh chất, ti thể, lục lạp, ribosome...).',
+        th: 'Phân biệt được vận chuyển thụ động, chủ động, xuất/nhập bào và vai trò của protein kênh, bơm ion qua màng.',
+        vd: 'Giải thích được hiện tượng co nguyên sinh, thẩm thấu trong đời sống (muối dưa, bón phân, truyền dịch y tế).'
+      },
+      3: {
+        unit: 'Chuyển hóa năng lượng, Enzyme, Hô hấp & Quang hợp',
+        nb: 'Trình bày được cấu trúc ATP, bản chất enzyme và phương trình khái quát của hô hấp tế bào, quang hợp.',
+        th: 'Phân tích được các yếu tố ảnh hưởng đến hoạt động enzyme, chu trình hô hấp và pha sáng/tối của quang hợp.',
+        vd: 'Tính toán năng lượng ATP hoặc giải thích các biện pháp nâng cao năng suất cây trồng, bảo quản nông sản dựa trên chuyển hóa vật chất.'
+      }
+    },
+    11: {
+      1: {
+        unit: 'Trao đổi chất và chuyển hóa năng lượng ở sinh vật',
+        nb: 'Nêu được cơ quan, con đường hấp thụ nước – khoáng ở rễ, thoát hơi nước, quang hợp/hô hấp ở thực vật và tiêu hóa, tuần hoàn, hô hấp ở động vật.',
+        th: 'Giải thích được vai trò đai Caspary, cơ chế đóng mở khí khổng, cân bằng nội môi, miễn dịch và sự phối hợp các hệ cơ quan.',
+        vd: 'Vận dụng kiến thức dinh dưỡng, tuần hoàn, hô hấp, cân bằng pH/huyết áp để giải thích số liệu thí nghiệm và phòng tránh bệnh lí.'
+      },
+      2: {
+        unit: 'Cảm ứng ở sinh vật',
+        nb: 'Phân biệt được hướng động, ứng động ở thực vật và các hình thức cảm ứng, tập tính ở động vật.',
+        th: 'Mô tả được cung phản xạ, cơ chế truyền tin qua synapse hóa học và phân biệt phản xạ có/không điều kiện.',
+        vd: 'Vận dụng cơ chế cảm ứng, hormone thực vật hoặc tập tính động vật vào thực tiễn trồng trọt, chăn nuôi và bảo vệ hệ thần kinh.'
+      }
+    },
+    12: {
+      1: {
+        unit: 'Di truyền phân tử (DNA, Gene, Tái bản, Phiên mã, Dịch mã, Đột biến gene)',
+        nb: 'Trình bày được cấu trúc DNA/RNA, mã di truyền, cơ chế tái bản DNA, phiên mã, dịch mã, điều hòa operon lac và các dạng đột biến gene.',
+        th: 'Phân tích được nguyên tắc bổ sung, bán bảo toàn, chiều tổng hợp 5\'→3\' và hậu quả của đột biến điểm lên chuỗi polypeptide.',
+        vd: 'Tính số nucleotide, liên kết hydrogen, amino acid, ứng dụng công nghệ gene/DNA tái tổ hợp và giải thích cơ chế bệnh di truyền phân tử.'
+      },
+      2: {
+        unit: 'Nhiễm sắc thể & Các quy luật di truyền (Mendel, Liên kết, Hoán vị, Giới tính, Đột biến NST)',
+        nb: 'Nêu được cấu trúc siêu hiển vi của NST, quy luật phân li, phân li độc lập, tương tác gene, liên kết hoàn toàn, di truyền ngoài nhân và đột biến NST.',
+        th: 'Phân biệt được kiểu gene dị hợp đều/chéo, nhận biết thể lệch bội/đa bội qua bộ NST và giải thích cơ chế hoán vị gene, thường biến.',
+        vd: 'Giải bài toán lai phân tích, tính tần số hoán vị gene, tỉ lệ kiểu hình/kiểu gene và dự đoán kết quả bất thường số lượng NST.'
+      },
+      3: {
+        unit: 'Di truyền học quần thể & Di truyền học người (Phả hệ)',
+        nb: 'Phát biểu được khái niệm vốn gene, tần số allele/kiểu gene, định luật Hardy–Weinberg và mục đích nghiên cứu phả hệ.',
+        th: 'Phân biệt được quần thể tự thụ phấn với quần thể ngẫu phối và suy luận quy luật di truyền (trội/lặn, NST thường/X) từ sơ đồ phả hệ.',
+        vd: 'Tính tần số allele, xác suất sinh con mang bệnh ở người qua phả hệ và đề xuất biện pháp tư vấn di truyền.'
+      }
+    }
+  };
+
+  function buildExamSpecTableHtml(questions, { grade = 12, chapters = null, scoreConfig = null, title = '' } = {}) {
+    const all = Array.isArray(questions) ? questions : [];
+    const g = [10, 11, 12].includes(Number(grade)) ? Number(grade) : 12;
+    const chList = Array.isArray(chapters) && chapters.length
+      ? chapters.map((c, idx) => ({ id: Number(c.id) || (idx + 1), label: c.name || c.short || `Chương ${idx + 1}` }))
+      : [...new Set(all.map(q => Number(q.chapter) || 1))].sort((a, b) => a - b).map(id => ({ id, label: `Chương ${id}` }));
+
+    const buckets = {};
+    chList.forEach(c => {
+      buckets[c.id] = {
+        mcq: { nb: [], th: [], vd: [] },
+        tf: { nb: [], th: [], vd: [] },
+        short: { nb: [], th: [], vd: [] },
+        outlineCnt: 0,
+        bankCnt: 0
+      };
+    });
+
+    const seqCounters = { mcq: 0, tf: 0, short: 0 };
+    const prefixMap = { mcq: 'I', tf: 'II', short: 'III' };
+    all.forEach(q => {
+      const chId = buckets[Number(q.chapter)] ? Number(q.chapter) : chList[0].id;
+      const tier = normalizeCognitiveTier(q);
+      const tKey = (q.type === 'tf') ? 'tf' : ((q.type === 'mcq' || q.inputType === 'choices') ? 'mcq' : 'short');
+      seqCounters[tKey] += 1;
+      const refLabel = `${prefixMap[tKey]}.C${seqCounters[tKey]}`;
+      buckets[chId][tKey][tier].push(refLabel);
+      if (q._srcTag === 'outline') buckets[chId].outlineCnt += 1;
+      else buckets[chId].bankCnt += 1;
+    });
+
+    const fmtCell = arr => (arr && arr.length ? `<strong>${arr.length}</strong><br><span style="font-size:11px;color:#334155">(${arr.join(', ')})</span>` : '–');
+    const gradeOutcomes = SPEC_OUTCOMES[g] || SPEC_OUTCOMES[12];
+
+    const sumCell = (tKey, tier) => chList.reduce((s, c) => s + buckets[c.id][tKey][tier].length, 0);
+    const hasSrcTags = all.some(q => q._srcTag === 'outline' || q._srcTag === 'bank');
+    const totalOutline = chList.reduce((s, c) => s + buckets[c.id].outlineCnt, 0);
+    const totalBank = chList.reduce((s, c) => s + buckets[c.id].bankCnt, 0);
+
+    return `
+      <div class="ws-section" style="margin-top:12px;margin-bottom:12px">
+        <div class="ws-part-title" style="text-align:center;margin-bottom:6px">BẢNG ĐẶC TẢ ĐỀ KIỂM TRA SINH HỌC ${g} (CHUẨN CV 7991)${title ? ` — ${escapeHtml(title)}` : ''}</div>
+        <table class="ws-geno-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="text-align:center;width:36px">TT</th>
+              <th rowspan="2" style="text-align:left">Chương / Đơn vị kiến thức</th>
+              <th rowspan="2" style="text-align:left">Yêu cầu cần đạt (GDPT 2018 — KNTT)</th>
+              <th colspan="3" style="text-align:center">Phần I (MCQ)</th>
+              <th colspan="3" style="text-align:center">Phần II (Đ/S)</th>
+              <th colspan="3" style="text-align:center">Phần III (Số)</th>
+            </tr>
+            <tr>
+              <th style="text-align:center">NB</th><th style="text-align:center">TH</th><th style="text-align:center">VD</th>
+              <th style="text-align:center">NB</th><th style="text-align:center">TH</th><th style="text-align:center">VD</th>
+              <th style="text-align:center">NB</th><th style="text-align:center">TH</th><th style="text-align:center">VD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${chList.map((c, idx) => {
+              const b = buckets[c.id];
+              const oc = gradeOutcomes[c.id] || {
+                unit: c.label,
+                nb: 'Nhận biết các khái niệm, đặc điểm và quy luật cơ bản của chuyên đề.',
+                th: 'Phân tích, so sánh và giải thích cơ chế, hiện tượng sinh học liên quan.',
+                vd: 'Vận dụng kiến thức để giải quyết bài toán định lượng và tình huống thực tiễn.'
+              };
+              const nbCnt = b.mcq.nb.length + b.tf.nb.length + b.short.nb.length;
+              const thCnt = b.mcq.th.length + b.tf.th.length + b.short.th.length;
+              const vdCnt = b.mcq.vd.length + b.tf.vd.length + b.short.vd.length;
+              return `
+                <tr>
+                  <td style="text-align:center">${idx + 1}</td>
+                  <td><strong>${escapeHtml(c.label)}</strong>${hasSrcTags ? `<div style="font-size:11px;color:#475569;margin-top:3px">ĐC: ${b.outlineCnt} • Ngoài ĐC: ${b.bankCnt}</div>` : ''}</td>
+                  <td style="font-size:12px;line-height:1.38">
+                    ${nbCnt ? `<div><strong>• Nhận biết:</strong> ${escapeHtml(oc.nb)}</div>` : ''}
+                    ${thCnt ? `<div><strong>• Thông hiểu:</strong> ${escapeHtml(oc.th)}</div>` : ''}
+                    ${vdCnt ? `<div><strong>• Vận dụng:</strong> ${escapeHtml(oc.vd)}</div>` : ''}
+                    ${(!nbCnt && !thCnt && !vdCnt) ? `<em>Không phân bổ câu trong đề này.</em>` : ''}
+                  </td>
+                  <td style="text-align:center">${fmtCell(b.mcq.nb)}</td><td style="text-align:center">${fmtCell(b.mcq.th)}</td><td style="text-align:center">${fmtCell(b.mcq.vd)}</td>
+                  <td style="text-align:center">${fmtCell(b.tf.nb)}</td><td style="text-align:center">${fmtCell(b.tf.th)}</td><td style="text-align:center">${fmtCell(b.tf.vd)}</td>
+                  <td style="text-align:center">${fmtCell(b.short.nb)}</td><td style="text-align:center">${fmtCell(b.short.th)}</td><td style="text-align:center">${fmtCell(b.short.vd)}</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr>
+              <td colspan="3"><strong>Tổng số câu theo Phần &amp; Mức độ</strong></td>
+              <td style="text-align:center"><strong>${sumCell('mcq', 'nb')}</strong></td><td style="text-align:center"><strong>${sumCell('mcq', 'th')}</strong></td><td style="text-align:center"><strong>${sumCell('mcq', 'vd')}</strong></td>
+              <td style="text-align:center"><strong>${sumCell('tf', 'nb')}</strong></td><td style="text-align:center"><strong>${sumCell('tf', 'th')}</strong></td><td style="text-align:center"><strong>${sumCell('tf', 'vd')}</strong></td>
+              <td style="text-align:center"><strong>${sumCell('short', 'nb')}</strong></td><td style="text-align:center"><strong>${sumCell('short', 'th')}</strong></td><td style="text-align:center"><strong>${sumCell('short', 'vd')}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="ws-part-note" style="margin-top:4px">Kí hiệu trong ngoặc là vị trí câu trong đề (VD: <strong>I.C1</strong> = Phần I Câu 1; <strong>II.C2</strong> = Phần II Câu 2; <strong>III.C1</strong> = Phần III Câu 1).${hasSrcTags ? ` Tổng nguồn đề: <strong>${totalOutline} câu Trong Đề cương</strong> • <strong>${totalBank} câu Ngoài Đề cương</strong>.` : ''}</div>
+      </div>
+    `;
+  }
+
+  function buildQuestionsWorksheetHtml(questions, { isTeacherKey = false, showHeaderMeta = false, subtitle = '', scoreConfig = null, essayQuestions = null, includeMatrix = false, includeSpec = false, matrixHtml = '', grade = 12, chapters = null } = {}) {
     const all = Array.isArray(questions) ? questions : [];
     const mcqs = all.filter(q => q && (q.type === 'mcq' || q.inputType === 'choices'));
     const tfs = all.filter(q => q && q.type === 'tf');
@@ -453,6 +609,9 @@ window.APP_TEACHER_BANK = (function () {
     let html = '';
     if (includeMatrix) {
       html += matrixHtml || buildExamMatrixHtml(all, { grade, chapters, scoreConfig: cfg });
+    }
+    if (includeSpec) {
+      html += buildExamSpecTableHtml(all, { grade, chapters, scoreConfig: cfg });
     }
     if (showHeaderMeta && subtitle) {
       html += `<p style="margin:0 0 8px;color:#475569;font-size:13px;font-style:italic">${escapeHtml(subtitle)}</p>`;
@@ -2004,6 +2163,7 @@ window.APP_TEACHER_BANK = (function () {
     normalizeCognitiveTier,
     shuffleQuestionsForVariant,
     buildExamMatrixHtml,
+    buildExamSpecTableHtml,
     buildQuestionsWorksheetHtml,
     renderTopicControlBarHtml,
     bindTopicControlBar,

@@ -268,9 +268,54 @@ window.APP_DOCX = (function () {
     const isBorderless = tableEl.classList && tableEl.classList.contains('ws-borderless-table');
     const rows = Array.from(tableEl.querySelectorAll('tr'));
     if (!rows.length) return '';
+    const borderVal = isBorderless
+      ? `<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>`
+      : `<w:top w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>
+         <w:left w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>
+         <w:bottom w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>
+         <w:right w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>`;
+
+    const activeRowSpans = [];
+    const emitMergedCont = colIdx => {
+      const info = activeRowSpans[colIdx];
+      if (!info || info.rem <= 0) return { xml: '', step: 0 };
+      const span = Math.max(1, info.colSpan || 1);
+      for (let k = 0; k < span; k++) {
+        if (activeRowSpans[colIdx + k]) activeRowSpans[colIdx + k].rem -= 1;
+      }
+      const gridSpanXml = span > 1 ? `<w:gridSpan w:val="${span}"/>` : '';
+      const xml = `
+        <w:tc>
+          <w:tcPr>
+            ${info.tcW || ''}
+            ${gridSpanXml}
+            <w:vMerge/>
+            <w:tcBorders>${borderVal}</w:tcBorders>
+            ${info.shd || ''}
+            <w:tcMar><w:top w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
+          </w:tcPr>
+          ${makeParagraphXml(makeRunXml('', { size: 22 }), { spaceBefore: 10, spaceAfter: 10 })}
+        </w:tc>
+      `;
+      return { xml, step: span };
+    };
+
     const rowsXml = rows.map(tr => {
       const cells = Array.from(tr.children).filter(el => ['TD', 'TH'].includes(el.tagName));
-      const cellsXml = cells.map(cell => {
+      let colIdx = 0;
+      let rowCellsXml = '';
+
+      const flushCont = () => {
+        while (activeRowSpans[colIdx] && activeRowSpans[colIdx].rem > 0) {
+          const cont = emitMergedCont(colIdx);
+          if (!cont.step) break;
+          rowCellsXml += cont.xml;
+          colIdx += cont.step;
+        }
+      };
+
+      cells.forEach(cell => {
+        flushCont();
         const isTh = cell.tagName === 'TH';
         const styleAttr = cell.getAttribute('style') || '';
         const clsAttr = cell.className && typeof cell.className === 'string' ? cell.className : '';
@@ -280,13 +325,6 @@ window.APP_DOCX = (function () {
         const shd = isCodeBox
           ? '<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>'
           : (isTh ? '<w:shd w:val="clear" w:color="auto" w:fill="F1F5F9"/>' : '');
-
-        const borderVal = isBorderless
-          ? `<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>`
-          : `<w:top w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>
-             <w:left w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>
-             <w:bottom w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>
-             <w:right w:val="single" w:sz="4" w:space="0" w:color="0F172A"/>`;
 
         const alignVal = isCenter ? 'center' : (isRight ? 'right' : undefined);
         const divKids = Array.from(cell.children).filter(el => ['DIV', 'P'].includes(el.tagName));
@@ -303,13 +341,21 @@ window.APP_DOCX = (function () {
 
         const widthAttr = cell.getAttribute('data-w-pct');
         const tcW = widthAttr ? `<w:tcW w:w="${Number(widthAttr)}" w:type="pct"/>` : '';
-        const colSpanVal = Number(cell.getAttribute('colspan')) || 1;
+        const colSpanVal = Math.max(1, Number(cell.getAttribute('colspan')) || 1);
+        const rowSpanVal = Math.max(1, Number(cell.getAttribute('rowspan')) || 1);
         const gridSpanXml = colSpanVal > 1 ? `<w:gridSpan w:val="${colSpanVal}"/>` : '';
-        return `
+        const vMergeXml = rowSpanVal > 1 ? '<w:vMerge w:val="restart"/>' : '';
+        if (rowSpanVal > 1) {
+          for (let k = 0; k < colSpanVal; k++) {
+            activeRowSpans[colIdx + k] = { rem: rowSpanVal - 1, colSpan: k === 0 ? colSpanVal : 0, tcW, shd };
+          }
+        }
+        rowCellsXml += `
           <w:tc>
             <w:tcPr>
               ${tcW}
               ${gridSpanXml}
+              ${vMergeXml}
               <w:tcBorders>${borderVal}</w:tcBorders>
               ${shd}
               <w:tcMar><w:top w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
@@ -317,8 +363,10 @@ window.APP_DOCX = (function () {
             ${parasXml}
           </w:tc>
         `;
-      }).join('');
-      return `<w:tr>${cellsXml}</w:tr>`;
+        colIdx += colSpanVal;
+      });
+      flushCont();
+      return `<w:tr>${rowCellsXml}</w:tr>`;
     }).join('');
 
     const tblBordersXml = isBorderless

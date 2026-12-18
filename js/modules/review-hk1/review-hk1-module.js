@@ -153,9 +153,13 @@
     const presetKey = (GRADE_META[g] && GRADE_META[g].defaultPreset) || 'std28';
     const base = EXAM_PRESETS[presetKey] || EXAM_PRESETS.std28;
     const saved = savedGradeConfigs[String(g)];
+    const defLabel = `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — SINH HỌC ${g}`;
     if (saved && typeof saved === 'object') {
       return {
         preset: saved.preset || presetKey,
+        schoolName: String(saved.schoolName || ''),
+        examLabel: String(saved.examLabel || defLabel),
+        outlinePct: clampInt(saved.outlinePct, 0, 100, 0),
         mcqCount: clampInt(saved.mcqCount, 0, 100, base.mcqCount),
         mcqPts: clampNum(saved.mcqPts, 0.05, 5, base.mcqPts),
         tfCount: clampInt(saved.tfCount, 0, 30, base.tfCount),
@@ -167,6 +171,10 @@
         cogWeights: saved.cogWeights && typeof saved.cogWeights === 'object'
           ? { nb: clampInt(saved.cogWeights.nb, 0, 100, 40), th: clampInt(saved.cogWeights.th, 0, 100, 30), vd: clampInt(saved.cogWeights.vd, 0, 100, 30) }
           : { nb: 40, th: 30, vd: 30 },
+        outsideCogMode: saved.outsideCogMode === 'custom' ? 'custom' : 'same',
+        outsideCogWeights: saved.outsideCogWeights && typeof saved.outsideCogWeights === 'object'
+          ? { nb: clampInt(saved.outsideCogWeights.nb, 0, 100, 0), th: clampInt(saved.outsideCogWeights.th, 0, 100, 50), vd: clampInt(saved.outsideCogWeights.vd, 0, 100, 50) }
+          : { nb: 0, th: 50, vd: 50 },
         chapterWeights: saved.chapterWeights && typeof saved.chapterWeights === 'object'
           ? { ...getDefaultChapterWeights(g), ...saved.chapterWeights }
           : getDefaultChapterWeights(g)
@@ -174,6 +182,9 @@
     }
     return {
       preset: presetKey,
+      schoolName: '',
+      examLabel: defLabel,
+      outlinePct: 0,
       mcqCount: base.mcqCount,
       mcqPts: base.mcqPts,
       tfCount: base.tfCount,
@@ -183,6 +194,8 @@
       durationMin: base.durationMin,
       essayNotePts: base.essayNotePts || 0,
       cogWeights: { nb: 40, th: 30, vd: 30 },
+      outsideCogMode: 'same',
+      outsideCogWeights: { nb: 0, th: 50, vd: 50 },
       chapterWeights: getDefaultChapterWeights(g)
     };
   }
@@ -225,13 +238,20 @@
       scoreReport: null,
       onlyUnansweredFilter: false,
       designerStep: 1,
+      schoolName: initialGradeCfg.schoolName || '',
+      examLabel: initialGradeCfg.examLabel || '',
       outlineSetId: '',
-      outlinePct: 0,
+      outlinePct: initialGradeCfg.outlinePct || 0,
       extraPoolId: 'builtin',
       cogWeights: { ...initialGradeCfg.cogWeights },
+      outsideCogMode: initialGradeCfg.outsideCogMode || 'same',
+      outsideCogWeights: { ...(initialGradeCfg.outsideCogWeights || { nb: 0, th: 50, vd: 50 }) },
       chapterWeights: { ...initialGradeCfg.chapterWeights },
       draftExamQuestions: [],
+      draftFilter: 'all',
+      draftCompactView: false,
       swapTargetIdx: null,
+      swapSourceFilter: 'all',
       exportIncludeMatrix: true,
       exportVariantsCount: 1,
       assignMode: 'fixed',
@@ -453,11 +473,17 @@
       state.exam.phase = 'setup';
       state.exam.preset = gCfg.preset;
       state.exam.config = { ...gCfg };
+      state.exam.schoolName = gCfg.schoolName || '';
+      state.exam.examLabel = gCfg.examLabel || '';
+      state.exam.outlinePct = gCfg.outlinePct || 0;
       state.exam.cogWeights = { ...(gCfg.cogWeights || { nb: 40, th: 30, vd: 30 }) };
+      state.exam.outsideCogMode = gCfg.outsideCogMode || 'same';
+      state.exam.outsideCogWeights = { ...(gCfg.outsideCogWeights || { nb: 0, th: 50, vd: 50 }) };
       state.exam.chapterWeights = { ...(gCfg.chapterWeights || getDefaultChapterWeights(g)) };
       state.exam.sourceSetId = state.activeSetId;
       state.exam.durationSec = gCfg.durationMin * 60;
       state.exam.draftExamQuestions = [];
+      state.exam.draftFilter = 'all';
       state.exam.swapTargetIdx = null;
       state.exam.pendingMatrixSpec = null;
     }
@@ -1152,27 +1178,57 @@
     };
     const totalAll = targetsByType.mcq + targetsByType.tf + targetsByType.short;
     const globalChRem = allocateByWeights(totalAll, chKeys, chWeights);
-    const globalCogRem = allocateByWeights(totalAll, ['nb', 'th', 'vd'], cogWeights);
-    const usedStems = new Set();
+    const useCustomOutCog = Boolean(spec && spec.outsideCogMode === 'custom');
+    const outCogWeights = (spec && spec.outsideCogWeights) || { nb: 0, th: 50, vd: 50 };
 
-    const result = [];
-    ['mcq', 'tf', 'short'].forEach(tKey => {
+    // Tính trước tổng số câu Đề cương vs Ngoài Đề cương theo từng dạng
+    let totalOutlineNeed = 0;
+    let totalExtraNeed = 0;
+    const perTypePlan = ['mcq', 'tf', 'short'].map(tKey => {
       const target = targetsByType[tKey];
-      if (target <= 0) return;
       const oPool = outlineList.filter(q => q && q.type === tKey);
       const ePool = extraList.filter(q => q && q.type === tKey);
-      const oCount = oPool.length ? Math.min(oPool.length, Math.round((target * outlinePct) / 100)) : 0;
+      const oCount = (target > 0 && oPool.length) ? Math.min(oPool.length, Math.round((target * outlinePct) / 100)) : 0;
+      const eCount = Math.max(0, target - oCount);
+      totalOutlineNeed += oCount;
+      totalExtraNeed += eCount;
+      return { tKey, target, oPool, ePool, oCount, eCount };
+    });
+
+    const globalCogRem = allocateByWeights(totalAll, ['nb', 'th', 'vd'], cogWeights);
+    let outlineCogRem = { ...globalCogRem };
+    let extraCogRem = { ...globalCogRem };
+
+    if (useCustomOutCog && totalExtraNeed > 0) {
+      extraCogRem = allocateByWeights(totalExtraNeed, ['nb', 'th', 'vd'], outCogWeights);
+      if (totalOutlineNeed > 0) {
+        const remWeights = {
+          nb: Math.max(0, (globalCogRem.nb || 0) - (extraCogRem.nb || 0)),
+          th: Math.max(0, (globalCogRem.th || 0) - (extraCogRem.th || 0)),
+          vd: Math.max(0, (globalCogRem.vd || 0) - (extraCogRem.vd || 0))
+        };
+        const remSum = remWeights.nb + remWeights.th + remWeights.vd;
+        outlineCogRem = remSum > 0
+          ? allocateByWeights(totalOutlineNeed, ['nb', 'th', 'vd'], remWeights)
+          : allocateByWeights(totalOutlineNeed, ['nb', 'th', 'vd'], cogWeights);
+      }
+    }
+
+    const usedStems = new Set();
+    const result = [];
+    perTypePlan.forEach(({ target, oPool, ePool, oCount, eCount }) => {
+      if (target <= 0) return;
       const pickedO = oCount > 0
-        ? pickStratifiedFromPool(oPool, globalChRem, globalCogRem, oCount, usedStems, useRng, 'outline')
+        ? pickStratifiedFromPool(oPool, globalChRem, useCustomOutCog ? outlineCogRem : globalCogRem, oCount, usedStems, useRng, 'outline')
         : [];
-      const eCount = target - pickedO.length;
-      const pickedE = eCount > 0
-        ? pickStratifiedFromPool(ePool, globalChRem, globalCogRem, eCount, usedStems, useRng, 'bank')
+      const needE = target - pickedO.length;
+      const pickedE = needE > 0
+        ? pickStratifiedFromPool(ePool, globalChRem, useCustomOutCog ? extraCogRem : globalCogRem, needE, usedStems, useRng, 'bank')
         : [];
       const combined = [...pickedO, ...pickedE];
       // Nếu nguồn bổ sung vẫn thiếu, bù tiếp từ đề cương nếu còn dư
       if (combined.length < target && oPool.length > pickedO.length) {
-        combined.push(...pickStratifiedFromPool(oPool, globalChRem, globalCogRem, target - combined.length, usedStems, useRng, 'outline'));
+        combined.push(...pickStratifiedFromPool(oPool, globalChRem, useCustomOutCog ? outlineCogRem : globalCogRem, target - combined.length, usedStems, useRng, 'outline'));
       }
       result.push(...combined);
     });
@@ -1190,6 +1246,7 @@
     });
 
     const cogCounts = { nb: 0, th: 0, vd: 0 };
+    const bankCogCounts = { nb: 0, th: 0, vd: 0 };
     const chCounts = {};
     let qScoreSum = 0;
     let warnCount = 0;
@@ -1200,7 +1257,9 @@
       cogCounts[cogTier] += 1;
       const chId = Number(q.chapter) || 1;
       chCounts[chId] = (chCounts[chId] || 0) + 1;
-      if (q._srcTag === 'outline') outlineCount += 1;
+      const isOutline = q._srcTag === 'outline';
+      if (isOutline) outlineCount += 1;
+      else bankCogCounts[cogTier] += 1;
 
       const auditRes = (CURATOR && typeof CURATOR.classifyQuestionCognitive === 'function')
         ? CURATOR.classifyQuestionCognitive(q)
@@ -1217,20 +1276,26 @@
         cogTier,
         qualityScore: Number(auditRes.qualityScore) || 75,
         warnings,
-        isOutline: q._srcTag === 'outline'
+        isOutline
       };
     });
 
     const total = all.length;
-    const pct = n => (total > 0 ? Math.round((n / total) * 100) : 0);
+    const bankCount = total - outlineCount;
+    const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
     return {
       total,
       outlineCount,
-      outlinePctActual: pct(outlineCount),
+      bankCount,
+      outlinePctActual: pct(outlineCount, total),
       cogCounts,
-      nbPct: pct(cogCounts.nb),
-      thPct: pct(cogCounts.th),
-      vdPct: pct(cogCounts.vd),
+      bankCogCounts,
+      nbPct: pct(cogCounts.nb, total),
+      thPct: pct(cogCounts.th, total),
+      vdPct: pct(cogCounts.vd, total),
+      bankNbPct: pct(bankCogCounts.nb, bankCount),
+      bankThPct: pct(bankCogCounts.th, bankCount),
+      bankVdPct: pct(bankCogCounts.vd, bankCount),
       chCounts,
       avgQuality: total > 0 ? Math.round(qScoreSum / total) : 0,
       warnCount,
@@ -1238,18 +1303,20 @@
     };
   }
 
-  function findSwapCandidates(targetQ, currentList, spec, grade) {
+  function findSwapCandidates(targetQ, currentList, spec, grade, srcFilter = 'all') {
     if (!targetQ) return [];
     const g = Number(grade) || state.activeGrade || 12;
     const used = new Set((currentList || []).map(normExamStemKey).filter(Boolean));
     const targetCh = Number(targetQ.chapter) || 1;
     const targetCog = getQuestionCogTier(targetQ);
     const pool = [];
-    if (spec && spec.outlineSetId) {
+    if (srcFilter !== 'bank' && spec && spec.outlineSetId) {
       const os = findSetById(spec.outlineSetId);
       if (os && Array.isArray(os.questions)) os.questions.forEach(q => pool.push({ ...q, _srcTag: 'outline' }));
     }
-    getExamSourcePoolByKey((spec && spec.extraPoolId) || 'builtin', g).forEach(q => pool.push({ ...q, _srcTag: 'bank' }));
+    if (srcFilter !== 'outline') {
+      getExamSourcePoolByKey((spec && spec.extraPoolId) || 'builtin', g).forEach(q => pool.push({ ...q, _srcTag: 'bank' }));
+    }
 
     const seen = new Set();
     const candidates = [];
@@ -1267,7 +1334,7 @@
       candidates.push({ q, qCog, qCh, score });
     });
     candidates.sort((a, b) => b.score - a.score);
-    return candidates.slice(0, 8);
+    return candidates.slice(0, 10);
   }
 
   function encodeMatrixSpec(spec) {
@@ -1279,7 +1346,9 @@
         oid: spec.outlineSetId || '',
         eid: spec.extraPoolId || 'builtin',
         cw: spec.chapterWeights || {},
-        mw: spec.cogWeights || { nb: 40, th: 30, vd: 30 }
+        mw: spec.cogWeights || { nb: 40, th: 30, vd: 30 },
+        om: spec.outsideCogMode === 'custom' ? 1 : 0,
+        ow: spec.outsideCogWeights || { nb: 0, th: 50, vd: 50 }
       };
       const json = JSON.stringify(compact);
       const bytes = new TextEncoder().encode(json);
@@ -1307,7 +1376,9 @@
         outlineSetId: raw.oid || '',
         extraPoolId: raw.eid || 'builtin',
         chapterWeights: raw.cw || null,
-        cogWeights: raw.mw || { nb: 40, th: 30, vd: 30 }
+        cogWeights: raw.mw || { nb: 40, th: 30, vd: 30 },
+        outsideCogMode: raw.om ? 'custom' : 'same',
+        outsideCogWeights: raw.ow || { nb: 0, th: 50, vd: 50 }
       };
     } catch {
       return null;
@@ -1473,7 +1544,9 @@
       outlinePct: ex.outlineSetId ? clampInt(ex.outlinePct, 0, 100, 50) : 0,
       extraPoolId: ex.extraPoolId || 'builtin',
       chapterWeights: ex.chapterWeights || getDefaultChapterWeights(g),
-      cogWeights: ex.cogWeights || { nb: 40, th: 30, vd: 30 }
+      cogWeights: ex.cogWeights || { nb: 40, th: 30, vd: 30 },
+      outsideCogMode: ex.outsideCogMode === 'custom' ? 'custom' : 'same',
+      outsideCogWeights: ex.outsideCogWeights || { nb: 0, th: 50, vd: 50 }
     };
   }
 
@@ -1500,24 +1573,65 @@
     };
     const summary = getExamConfigSummary(cfg, null);
 
+    // Đếm sẵn có theo Mức độ & Chương để hiển thị ngay tại Bước 2
+    const combinedAvailPool = [...outlineList, ...extraPool];
+    const poolCogAvail = { nb: 0, th: 0, vd: 0 };
+    const extraCogAvail = { nb: 0, th: 0, vd: 0 };
+    const poolChAvail = {};
+    chapters.forEach(c => { poolChAvail[c.id] = 0; });
+    combinedAvailPool.forEach(q => {
+      const t = getQuestionCogTier(q);
+      poolCogAvail[t] += 1;
+      const cid = Number(q && q.chapter) || 1;
+      if (poolChAvail[cid] !== undefined) poolChAvail[cid] += 1;
+    });
+    extraPool.forEach(q => {
+      extraCogAvail[getQuestionCogTier(q)] += 1;
+    });
+
     if (ex.designerStep === 3 && (!Array.isArray(ex.draftExamQuestions) || !ex.draftExamQuestions.length)) {
       ex.draftExamQuestions = buildExamByMatrixSpec(spec, Math.random);
     }
 
     const audit = ex.draftExamQuestions.length
       ? auditExamQuestions(ex.draftExamQuestions, spec, g)
-      : { total: 0, outlineCount: 0, outlinePctActual: 0, nbPct: 0, thPct: 0, vdPct: 0, avgQuality: 0, warnCount: 0, perQuestion: [] };
+      : { total: 0, outlineCount: 0, bankCount: 0, outlinePctActual: 0, nbPct: 0, thPct: 0, vdPct: 0, bankCogCounts: { nb: 0, th: 0, vd: 0 }, avgQuality: 0, warnCount: 0, perQuestion: [] };
 
     const tState = (CLOUD && CLOUD.getCachedTeacherState) ? CLOUD.getCachedTeacherState() : {};
     const canVip = Boolean((CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin()) || tState.isVipActive);
     const hasBasicPool = (state.library.cloudPoolSets || []).some(s => Number(s.grade || 12) === g && s.poolTier !== 'vip');
     const cog = ex.cogWeights || { nb: 40, th: 30, vd: 30 };
+    const outCog = ex.outsideCogWeights || { nb: 0, th: 50, vd: 50 };
+    const outMode = ex.outsideCogMode === 'custom' ? 'custom' : 'same';
     const chW = ex.chapterWeights || getDefaultChapterWeights(g);
     const cogSum = (Number(cog.nb) || 0) + (Number(cog.th) || 0) + (Number(cog.vd) || 0);
+    const outCogSum = (Number(outCog.nb) || 0) + (Number(outCog.th) || 0) + (Number(outCog.vd) || 0);
     const chSum = chapters.reduce((s, c) => s + (Number(chW[c.id]) || 0), 0);
+
+    // Ước lượng số câu quy đổi theo từng tỉ trọng
+    const estOutlineQ = ex.outlineSetId ? Math.round((summary.totalQ * spec.outlinePct) / 100) : 0;
+    const estOutsideQ = Math.max(0, summary.totalQ - estOutlineQ);
+    const estGlobalCog = allocateByWeights(summary.totalQ, ['nb', 'th', 'vd'], cog);
+    const estOutsideCog = allocateByWeights(estOutsideQ, ['nb', 'th', 'vd'], outCog);
+    const estChAlloc = allocateByWeights(summary.totalQ, chapters.map(c => c.id), chW);
+
     const curStep = ex.designerStep || 1;
     const cogBadge = { nb: ['NB • Biết', 'blue'], th: ['TH • Hiểu', 'green'], vd: ['VD • Vận dụng', 'purple'] };
     const swapListCache = {};
+    const draftFilter = ex.draftFilter || 'all';
+    const swapFilter = ex.swapSourceFilter || 'all';
+    const examLabelVal = ex.examLabel || `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — ${gm.label.toUpperCase()}`;
+
+    const cogRowsMeta = [
+      { key: 'nb', id: 'hk1-td-cog-nb', label: 'Nhận biết (NB)', val: cog.nb || 0 },
+      { key: 'th', id: 'hk1-td-cog-th', label: 'Thông hiểu (TH)', val: cog.th || 0 },
+      { key: 'vd', id: 'hk1-td-cog-vd', label: 'Vận dụng / VDC (VD)', val: cog.vd || 0 }
+    ];
+    const outCogRowsMeta = [
+      { key: 'nb', id: 'hk1-td-out-nb', label: 'Nhận biết (NB)', val: outCog.nb || 0 },
+      { key: 'th', id: 'hk1-td-out-th', label: 'Thông hiểu (TH)', val: outCog.th || 0 },
+      { key: 'vd', id: 'hk1-td-out-vd', label: 'Vận dụng / VDC (VD)', val: outCog.vd || 0 }
+    ];
 
     box.innerHTML = `
       <div class="section-box" style="margin-bottom:10px">
@@ -1530,7 +1644,7 @@
         </div>
         <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill">
           <span>📊 <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • ${summary.durationMin} phút • ${formatPts(summary.objMax)}đ${summary.essayNotePts > 0 ? ` + ${formatPts(summary.essayNotePts)}đ TL` : ''}</span>
-          <span>📚 Đề cương: <strong>${spec.outlinePct}%</strong> • Ma trận: <strong>${cog.nb || 0}-${cog.th || 0}-${cog.vd || 0}%</strong></span>
+          <span>📚 Đề cương: <strong>${spec.outlinePct}%</strong> • Ngoài ĐC: <strong>${100 - spec.outlinePct}%${outMode === 'custom' ? ` (${outCog.nb}-${outCog.th}-${outCog.vd}%)` : ''}</strong> • Chung: <strong>${cog.nb || 0}-${cog.th || 0}-${cog.vd || 0}%</strong></span>
         </div>
       </div>
 
@@ -1540,11 +1654,22 @@
           <button type="button" class="hk1-acc-head" data-td-step="1">
             <span class="hk1-acc-head-left">
               <span class="hk1-acc-num">1</span>
-              <strong>Khung cấu trúc đề &amp; Tỉ lệ câu hỏi từ Đề cương</strong>
+              <strong>Khung cấu trúc đề, Quy định trường &amp; Tỉ lệ Đề cương</strong>
             </span>
             <span class="badge blue">${summary.totalQ} câu • ${spec.outlinePct}% Đề cương ${curStep === 1 ? '▴' : '▾'}</span>
           </button>
           <div class="hk1-acc-body ${curStep === 1 ? '' : 'hidden'}">
+            <div class="hk1-school-bar">
+              <label class="export-field">
+                <span>🏫 Tên Trường / Đơn vị (tự điền khi in Đề &amp; Ma trận):</span>
+                <input type="text" id="hk1-td-school-name" value="${escapeHtml(ex.schoolName || '')}" placeholder="VD: TRƯỜNG THPT NGUYỄN DU (để trống nếu dùng mặc định)" />
+              </label>
+              <label class="export-field">
+                <span>📝 Tiêu đề kỳ kiểm tra (theo quy định trường):</span>
+                <input type="text" id="hk1-td-exam-label" value="${escapeHtml(examLabelVal)}" placeholder="VD: ĐỀ KIỂM TRA CUỐI HỌC KÌ I — SINH HỌC 12" />
+              </label>
+            </div>
+
             <div class="hk1-filters-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
               <label class="export-field">
                 <span>Mẫu cấu trúc Bộ GD&amp;ĐT (${escapeHtml(gm.short)}):</span>
@@ -1571,8 +1696,8 @@
 
             <div style="margin:10px 0;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
               <div class="section-title-row" style="margin-bottom:6px">
-                <strong style="font-size:0.86rem">🎚️ Tỉ lệ câu hỏi lấy từ Đề cương: <span id="hk1-td-pct-label" style="color:#0284c7">${spec.outlinePct}%</span></strong>
-                <span class="helper-text" style="font-size:0.78rem">${ex.outlineSetId ? `(${Math.round((summary.totalQ * spec.outlinePct) / 100)} câu Đề cương + ${summary.totalQ - Math.round((summary.totalQ * spec.outlinePct) / 100)} câu Nguồn bổ sung)` : 'Chọn một Đề cương ở trên để bật thanh kéo tỉ lệ'}</span>
+                <strong style="font-size:0.9rem">🎚️ Tỉ lệ câu hỏi lấy từ Đề cương: <span id="hk1-td-pct-label" style="color:#0284c7">${spec.outlinePct}%</span></strong>
+                <span class="helper-text" style="font-size:0.84rem">${ex.outlineSetId ? `(<strong>${estOutlineQ} câu</strong> Đề cương + <strong>${estOutsideQ} câu</strong> Ngoài Đề cương)` : 'Chọn một Đề cương ở trên để bật thanh kéo tỉ lệ'}</span>
               </div>
               <input type="range" id="hk1-td-outline-slider" min="0" max="100" step="5" value="${spec.outlinePct}" ${ex.outlineSetId ? '' : 'disabled'} style="width:100%" />
               <div class="hk1-pill-row" style="margin-top:6px">
@@ -1582,8 +1707,8 @@
 
             <div class="hk1-custom-cfg-box" style="margin-top:8px">
               <div class="section-title-row" style="margin-bottom:4px">
-                <strong style="font-size:0.85rem">Chi tiết số câu, thang điểm &amp; thời gian (sẵn có ~${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</strong>
-                <button type="button" id="btn-hk1-save-grade-cfg" class="small-btn primary-outline">💾 Lưu mặc định ${escapeHtml(gm.short)}</button>
+                <strong style="font-size:0.88rem">Chi tiết số câu, thang điểm &amp; thời gian (sẵn có ~${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</strong>
+                <button type="button" id="btn-hk1-save-grade-cfg" class="small-btn primary-outline">💾 Lưu Mẫu quy định trường (${escapeHtml(gm.short)})</button>
               </div>
               <div class="hk1-custom-cfg-grid">
                 <div class="hk1-cfg-card">
@@ -1629,15 +1754,16 @@
           <button type="button" class="hk1-acc-head" data-td-step="2">
             <span class="hk1-acc-head-left">
               <span class="hk1-acc-num">2</span>
-              <strong>Ma trận Chương &amp; Mức độ Nhận thức (Biết – Hiểu – Vận dụng)</strong>
+              <strong>Ma trận Chương, Mức độ Nhận thức &amp; Phân bổ Ngoài Đề cương</strong>
             </span>
-            <span class="badge purple">NB ${cog.nb || 0}% • TH ${cog.th || 0}% • VD ${cog.vd || 0}% ${curStep === 2 ? '▴' : '▾'}</span>
+            <span class="badge purple">Chung ${cog.nb || 0}-${cog.th || 0}-${cog.vd || 0}%${outMode === 'custom' ? ` • Ngoài ĐC ${outCog.nb}-${outCog.th}-${outCog.vd}%` : ''} ${curStep === 2 ? '▴' : '▾'}</span>
           </button>
           <div class="hk1-acc-body ${curStep === 2 ? '' : 'hidden'}">
-            <div style="margin-bottom:10px">
-              <div class="section-title-row" style="margin-bottom:6px">
-                <strong style="font-size:0.86rem">🧠 Tỉ lệ Mức độ Nhận thức (chuẩn CV 7991)</strong>
-                <span class="badge ${cogSum === 100 ? 'green' : 'amber'}">Tổng: ${cogSum}% ${cogSum !== 100 ? '(tự chuẩn hóa về 100%)' : ''}</span>
+            <!-- 2A: Mức độ nhận thức chung -->
+            <div class="hk1-step2-section">
+              <div class="hk1-step2-head">
+                <span class="hk1-step2-title">🧠 1. Tỉ lệ Mức độ Nhận thức toàn đề (${summary.totalQ} câu)</span>
+                <span class="badge ${cogSum === 100 ? 'green' : 'amber'}">Tổng: ${cogSum}% ${cogSum !== 100 ? '(tự chuẩn hóa 100%)' : ''}</span>
               </div>
               <div class="hk1-pill-row" style="margin-bottom:8px">
                 <button type="button" class="hk1-pill-btn ${cog.nb === 40 && cog.th === 30 && cog.vd === 30 ? 'active' : ''}" data-td-cog="40,30,30">🎯 Chuẩn Bộ 40–30–30</button>
@@ -1645,35 +1771,108 @@
                 <button type="button" class="hk1-pill-btn ${cog.nb === 30 && cog.th === 40 && cog.vd === 30 ? 'active' : ''}" data-td-cog="30,40,30">🔥 Phân hóa 30–40–30</button>
                 <button type="button" class="hk1-pill-btn ${cog.nb === 50 && cog.th === 50 && cog.vd === 0 ? 'active' : ''}" data-td-cog="50,50,0">⚡ Kiểm tra nhanh 50–50–0</button>
               </div>
-              <div class="hk1-matrix-grid">
-                <label class="hk1-cfg-card"><span style="font-size:0.8rem;font-weight:700">Nhận biết (%)</span><input type="number" id="hk1-td-cog-nb" class="practice-input" min="0" max="100" value="${cog.nb || 0}" /></label>
-                <label class="hk1-cfg-card"><span style="font-size:0.8rem;font-weight:700">Thông hiểu (%)</span><input type="number" id="hk1-td-cog-th" class="practice-input" min="0" max="100" value="${cog.th || 0}" /></label>
-                <label class="hk1-cfg-card"><span style="font-size:0.8rem;font-weight:700">Vận dụng / VDC (%)</span><input type="number" id="hk1-td-cog-vd" class="practice-input" min="0" max="100" value="${cog.vd || 0}" /></label>
+              <div class="hk1-step2-list">
+                ${cogRowsMeta.map(r => {
+                  const needN = estGlobalCog[r.key] || 0;
+                  const stockN = poolCogAvail[r.key] || 0;
+                  const barW = cogSum > 0 ? Math.min(100, Math.round((r.val / cogSum) * 100)) : 0;
+                  return `
+                    <div class="hk1-step2-row">
+                      <div class="hk1-step2-label-col">
+                        <span class="hk1-step2-label">${r.label}</span>
+                        <span class="hk1-step2-meta ${needN > stockN ? 'is-warn' : ''}">Dự kiến rút: <strong>${needN} câu</strong> • Trong nguồn sẵn: <strong>${stockN} câu</strong>${needN > stockN ? ' (thiếu nhẹ, sẽ tự bù)' : ''}</span>
+                      </div>
+                      <div class="hk1-pct-bar"><div class="hk1-pct-fill" style="width:${barW}%"></div></div>
+                      <div class="hk1-pct-ctrl">
+                        <input type="number" id="${r.id}" class="hk1-pct-input" min="0" max="100" value="${r.val}" />
+                        <span class="hk1-pct-unit">%</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
               </div>
             </div>
 
-            <div>
-              <div class="section-title-row" style="margin-bottom:6px">
-                <strong style="font-size:0.86rem">📚 Phân bổ tỉ lệ theo Chương (${escapeHtml(gm.short)})</strong>
+            <!-- 2B: Phân bổ riêng cho câu Ngoài Đề cương -->
+            <div class="hk1-step2-section" style="border-color:#c4b5fd;background:#faf5ff">
+              <div class="hk1-step2-head">
+                <span class="hk1-step2-title">🌐 2. Mức độ riêng cho nhóm "Câu hỏi Ngoài Đề cương" (${estOutsideQ} câu)</span>
+                ${outMode === 'custom' ? `<span class="badge ${outCogSum === 100 ? 'purple' : 'amber'}">Tổng Ngoài ĐC: ${outCogSum}%</span>` : '<span class="badge blue">Đang lấy theo tỉ lệ chung</span>'}
+              </div>
+              <div class="hk1-pill-row" style="margin-bottom:8px">
+                <button type="button" class="hk1-pill-btn ${outMode === 'same' ? 'active' : ''}" data-td-out-mode="same">🔗 Theo ma trận chung toàn đề</button>
+                <button type="button" class="hk1-pill-btn ${outMode === 'custom' ? 'active' : ''}" data-td-out-mode="custom">🎯 Tùy chỉnh riêng NB / TH / VD cho Ngoài Đề cương</button>
+              </div>
+              ${outMode === 'custom' ? `
+                ${estOutsideQ === 0 ? '<div class="feedback-box info" style="margin:0 0 8px;text-align:left;font-size:0.86rem">ℹ️ Đề hiện tại đang lấy 100% từ Đề cương (0 câu ngoài ĐC). Hãy giảm thanh kéo <strong>% Đề cương</strong> ở Bước 1 xuống (VD 70%) để áp dụng tỉ lệ riêng này.</div>' : ''}
+                <div class="hk1-pill-row" style="margin-bottom:8px">
+                  <button type="button" class="hk1-pill-btn ${outCog.nb === 0 && outCog.th === 50 && outCog.vd === 50 ? 'active' : ''}" data-td-out-cog="0,50,50">🔥 Phân hóa 0–50–50</button>
+                  <button type="button" class="hk1-pill-btn ${outCog.nb === 20 && outCog.th === 50 && outCog.vd === 30 ? 'active' : ''}" data-td-out-cog="20,50,30">📘 Thông hiểu cao 20–50–30</button>
+                  <button type="button" class="hk1-pill-btn ${outCog.nb === 0 && outCog.th === 30 && outCog.vd === 70 ? 'active' : ''}" data-td-out-cog="0,30,70">🚀 Vận dụng cao 0–30–70</button>
+                </div>
+                <div class="hk1-step2-list">
+                  ${outCogRowsMeta.map(r => {
+                    const needN = estOutsideCog[r.key] || 0;
+                    const stockN = extraCogAvail[r.key] || 0;
+                    const barW = outCogSum > 0 ? Math.min(100, Math.round((r.val / outCogSum) * 100)) : 0;
+                    return `
+                      <div class="hk1-step2-row" style="background:#ffffff">
+                        <div class="hk1-step2-label-col">
+                          <span class="hk1-step2-label">${r.label} (Ngoài ĐC)</span>
+                          <span class="hk1-step2-meta ${needN > stockN ? 'is-warn' : ''}">Dự kiến rút: <strong>${needN}/${estOutsideQ} câu</strong> • Kho ngoài ĐC có: <strong>${stockN} câu</strong></span>
+                        </div>
+                        <div class="hk1-pct-bar"><div class="hk1-pct-fill is-outside" style="width:${barW}%"></div></div>
+                        <div class="hk1-pct-ctrl">
+                          <input type="number" id="${r.id}" class="hk1-pct-input" min="0" max="100" value="${r.val}" />
+                          <span class="hk1-pct-unit">%</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : '<div class="helper-text" style="margin:0;font-size:0.86rem">ℹ️ Bật <strong>"🎯 Tùy chỉnh riêng NB / TH / VD"</strong> nếu thầy muốn phần Đề cương kiểm tra kiến thức cơ bản, còn các câu <strong>Ngoài Đề cương</strong> tập trung đánh giá Thông hiểu &amp; Vận dụng.</div>'}
+            </div>
+
+            <!-- 2C: Phân bổ theo Chương -->
+            <div class="hk1-step2-section" style="margin-bottom:0">
+              <div class="hk1-step2-head">
+                <span class="hk1-step2-title">📚 3. Phân bổ tỉ lệ theo Chương (${escapeHtml(gm.short)})</span>
                 <div style="display:flex;gap:6px;align-items:center">
                   <span class="badge ${chSum === 100 ? 'green' : 'amber'}">Tổng: ${chSum}%</span>
                   <button type="button" id="btn-hk1-td-even-ch" class="small-btn">⚖️ Chia đều</button>
                 </div>
               </div>
-              <div class="hk1-matrix-grid">
-                ${chapters.map(ch => `
-                  <label class="hk1-cfg-card">
-                    <span style="font-size:0.8rem;font-weight:700">${escapeHtml(ch.short)} (%)</span>
-                    <input type="number" class="practice-input" data-td-ch-inp="${ch.id}" min="0" max="100" value="${chW[ch.id] !== undefined ? chW[ch.id] : Math.round(100 / chapters.length)}" />
-                  </label>
-                `).join('')}
+              <div class="hk1-step2-list">
+                ${chapters.map(ch => {
+                  const wVal = chW[ch.id] !== undefined ? Number(chW[ch.id]) : Math.round(100 / chapters.length);
+                  const needCh = estChAlloc[ch.id] || 0;
+                  const stockCh = poolChAvail[ch.id] || 0;
+                  const barW = chSum > 0 ? Math.min(100, Math.round((wVal / chSum) * 100)) : 0;
+                  return `
+                    <div class="hk1-step2-row">
+                      <div class="hk1-step2-label-col">
+                        <span class="hk1-step2-label">${escapeHtml(ch.name || ch.short)}</span>
+                        <span class="hk1-step2-meta ${needCh > stockCh ? 'is-warn' : ''}">Dự kiến rút: <strong>${needCh} câu</strong> • Kho sẵn: <strong>${stockCh} câu</strong></span>
+                      </div>
+                      <div class="hk1-pct-bar"><div class="hk1-pct-fill" style="width:${barW}%"></div></div>
+                      <div class="hk1-pct-ctrl">
+                        <input type="number" class="hk1-pct-input" data-td-ch-inp="${ch.id}" min="0" max="100" value="${wVal}" />
+                        <span class="hk1-pct-unit">%</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
               </div>
             </div>
 
             <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
               <button type="button" class="small-btn" data-td-step="1">← Quay lại Bước 1</button>
-              <button type="button" id="btn-hk1-td-generate" class="ctrl-btn export-primary">⚡ Rút đề theo Ma trận &amp; Kiểm định</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btn-hk1-td-save-rule2" class="small-btn primary-outline">💾 Lưu Mẫu quy định trường</button>
+                <button type="button" id="btn-hk1-td-generate" class="ctrl-btn export-primary">⚡ Rút đề theo Ma trận &amp; Kiểm định</button>
+              </div>
             </div>
+            <div id="hk1-td-step2-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
           </div>
         </div>
 
@@ -1682,35 +1881,36 @@
           <button type="button" class="hk1-acc-head" data-td-step="3">
             <span class="hk1-acc-head-left">
               <span class="hk1-acc-num">3</span>
-              <strong>Kiểm định Chất lượng, Đổi từng câu &amp; Giao / Xuất hồ sơ chuẩn Bộ</strong>
+              <strong>Kiểm định, Lọc nhanh Ngoài Đề cương &amp; Xuất Đề / Ma trận – Đặc tả</strong>
             </span>
-            <span class="badge ${audit.warnCount ? 'amber' : 'green'}">${audit.total} câu • CL ${audit.avgQuality}/100 ${curStep === 3 ? '▴' : '▾'}</span>
+            <span class="badge ${audit.warnCount ? 'amber' : 'green'}">${audit.total} câu • Ngoài ĐC: ${audit.bankCount} • CL ${audit.avgQuality}/100 ${curStep === 3 ? '▴' : '▾'}</span>
           </button>
           <div class="hk1-acc-body ${curStep === 3 ? '' : 'hidden'}">
             <div class="feedback-box ${audit.warnCount ? 'info' : 'success'}" style="margin-bottom:10px;text-align:left">
-              <div><strong>📊 Đối soát thực tế:</strong> Khớp <strong>${audit.total}/${summary.totalQ} câu</strong> • Mức độ: <strong>Biết ${audit.nbPct}% – Hiểu ${audit.thPct}% – Vận dụng ${audit.vdPct}%</strong> • Trong Đề cương: <strong>${audit.outlinePctActual}%</strong> • Chất lượng TB: <strong>${audit.avgQuality}/100đ</strong></div>
+              <div><strong>📊 Đối soát thực tế:</strong> Khớp <strong>${audit.total}/${summary.totalQ} câu</strong> • Mức độ toàn đề: <strong>Biết ${audit.nbPct}% – Hiểu ${audit.thPct}% – Vận dụng ${audit.vdPct}%</strong> • Chất lượng TB: <strong>${audit.avgQuality}/100đ</strong></div>
+              <div style="margin-top:3px">📄 Trong Đề cương: <strong>${audit.outlineCount} câu (${audit.outlinePctActual}%)</strong> • 🌐 Ngoài Đề cương: <strong>${audit.bankCount} câu (${100 - audit.outlinePctActual}%)</strong> ${audit.bankCount > 0 ? `(<em>NB ${audit.bankCogCounts.nb} • TH ${audit.bankCogCounts.th} • VD ${audit.bankCogCounts.vd}</em>)` : ''}</div>
               ${audit.warnCount ? `<div style="margin-top:3px;color:#b45309">⚠️ Có <strong>${audit.warnCount} câu</strong> cần lưu ý (thiếu giải thích/ảnh hoặc trùng ý) — bấm <strong>🔄 Đổi câu</strong> ngay trên câu đó để thay thế.</div>` : ''}
             </div>
 
             <div style="padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px">
               <div style="display:grid;gap:8px;margin-bottom:8px">
                 <div class="hk1-pill-row">
-                  <strong style="font-size:0.84rem">📤 Cách giao cho HS:</strong>
+                  <strong style="font-size:0.86rem">📤 Cách giao cho HS:</strong>
                   <button type="button" class="hk1-pill-btn ${ex.assignMode !== 'dynamic' ? 'active' : ''}" data-td-assign-mode="fixed">📌 Giao Đề cố định đã chốt</button>
                   <button type="button" class="hk1-pill-btn ${ex.assignMode === 'dynamic' ? 'active' : ''}" data-td-assign-mode="dynamic">🎲 Giao Đề động theo Ma trận (mỗi HS 1 đề)</button>
                 </div>
                 ${ex.assignMode !== 'dynamic' ? `
-                  <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px">
+                  <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:6px">
                     <input type="checkbox" id="hk1-td-assign-shuffle" ${ex.assignShuffle !== false ? 'checked' : ''} />
                     <span>🔀 Tự xáo thứ tự câu &amp; đáp án A/B/C/D cho từng học sinh khi thi online (chống quay cóp)</span>
                   </label>
-                ` : '<div class="helper-text" style="margin:0;font-size:0.79rem">ℹ️ Link giao bài sẽ mang theo cấu hình Ma trận (% Đề cương, % Chương, % NB/TH/VD) để mỗi HS nhận một đề tương đương nhau.</div>'}
+                ` : '<div class="helper-text" style="margin:0;font-size:0.82rem">ℹ️ Link giao bài mang theo trọn cấu hình Ma trận (% Đề cương, % Ngoài Đề cương riêng, % Chương) để mỗi HS nhận một đề tương đương.</div>'}
                 <div class="hk1-pill-row" style="border-top:1px dashed #cbd5e1;padding-top:8px">
-                  <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px">
+                  <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:6px">
                     <input type="checkbox" id="hk1-td-inc-matrix" ${ex.exportIncludeMatrix !== false ? 'checked' : ''} />
-                    <span>📋 Kèm Bảng Ma trận 2 chiều chuẩn Bộ khi xuất Word/PDF</span>
+                    <span>📋 Đính kèm Ma trận &amp; Bảng đặc tả ở đầu khi xuất Đề thi</span>
                   </label>
-                  <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;margin-left:8px">
+                  <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:6px;margin-left:8px">
                     <span>Số mã đề trộn:</span>
                     <select id="hk1-td-variants-cnt" class="compact-select">
                       ${[1, 2, 3, 4].map(n => `<option value="${n}" ${(Number(ex.exportVariantsCount) || 1) === n ? 'selected' : ''}>${n} mã đề (101${n > 1 ? `..${100 + n}` : ''})</option>`).join('')}
@@ -1720,67 +1920,101 @@
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" id="btn-hk1-ex-assign" class="ctrl-btn export-primary">📤 Giao bài cho lớp</button>
-                <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất Word / PDF chuẩn Bộ</button>
+                <button type="button" id="btn-hk1-td-export-matrix" class="small-btn primary-outline">📋 In Ma trận &amp; Bảng đặc tả</button>
+                <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất Đề thi (Word / PDF)</button>
                 <button type="button" id="btn-hk1-td-save-set" class="small-btn accent-outline">💾 Lưu thành Bộ đề riêng</button>
                 <button type="button" id="btn-hk1-td-redraw" class="small-btn">🔄 Rút đề mới</button>
               </div>
               <div id="hk1-td-action-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
             </div>
 
+            <!-- Thanh lọc nhanh câu hỏi Bước 3 -->
+            <div class="hk1-filter-bar">
+              <div class="hk1-pill-row">
+                <strong style="font-size:0.84rem">🔎 Xem nhanh:</strong>
+                <button type="button" class="hk1-pill-btn ${draftFilter === 'all' ? 'active' : ''}" data-td-draft-filter="all">Tất cả (${audit.total})</button>
+                <button type="button" class="hk1-pill-btn ${draftFilter === 'bank' ? 'active' : ''}" data-td-draft-filter="bank">🌐 Ngoài Đề cương (${audit.bankCount})</button>
+                <button type="button" class="hk1-pill-btn ${draftFilter === 'outline' ? 'active' : ''}" data-td-draft-filter="outline">📄 Trong Đề cương (${audit.outlineCount})</button>
+                ${audit.warnCount ? `<button type="button" class="hk1-pill-btn ${draftFilter === 'warn' ? 'active' : ''}" data-td-draft-filter="warn">⚠️ Cần lưu ý (${audit.warnCount})</button>` : ''}
+              </div>
+              <button type="button" id="btn-hk1-td-compact" class="small-btn">${ex.draftCompactView ? '👁️ Hiện đáp án chi tiết' : '⚡ Thu gọn đáp án'}</button>
+            </div>
+
             <div class="hk1-draft-list">
-              ${ex.draftExamQuestions.map((q, idx) => {
-                const qa = audit.perQuestion[idx] || { cogTier: 'nb', qualityScore: 80, warnings: [], isOutline: false };
-                const lvMeta = cogBadge[qa.cogTier] || cogBadge.nb;
-                const pTag = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
-                let swapCandidates = [];
-                if (ex.swapTargetIdx === idx) {
-                  swapCandidates = findSwapCandidates(q, ex.draftExamQuestions, spec, g);
-                  swapListCache[idx] = swapCandidates;
+              ${(() => {
+                const indexed = ex.draftExamQuestions.map((q, idx) => ({
+                  q,
+                  idx,
+                  qa: audit.perQuestion[idx] || { cogTier: 'nb', qualityScore: 80, warnings: [], isOutline: false }
+                })).filter(item => {
+                  if (draftFilter === 'bank') return !item.qa.isOutline;
+                  if (draftFilter === 'outline') return item.qa.isOutline;
+                  if (draftFilter === 'warn') return item.qa.warnings.length > 0;
+                  return true;
+                });
+                if (!indexed.length) {
+                  return '<div class="feedback-box info" style="text-align:left">ℹ️ Không có câu hỏi nào thuộc nhóm đang lọc. Bấm <strong>Tất cả</strong> để xem lại toàn bộ đề.</div>';
                 }
-                return `
-                  <div class="hk1-studio-q-card ${qa.warnings.length ? 'has-warn' : ''}">
-                    <div class="section-title-row" style="margin-bottom:6px">
-                      <div class="title-row">
-                        <strong>Câu ${idx + 1}</strong>
-                        <span class="badge blue">${pTag}</span>
-                        <span class="pill">Ch.${Number(q.chapter) || 1}</span>
-                        <span class="badge ${lvMeta[1]}">${lvMeta[0]}</span>
-                        <span class="badge ${qa.isOutline ? 'amber' : 'green'}">${qa.isOutline ? '📄 Đề cương' : '📚 Ngân hàng'}</span>
-                        <span class="pill">CL ${qa.qualityScore}đ</span>
-                        ${qa.warnings.length ? `<span class="badge amber" style="background:#fee2e2;color:#b91c1c">⚠️ ${escapeHtml(qa.warnings[0])}</span>` : ''}
+                return indexed.map(({ q, idx, qa }) => {
+                  const lvMeta = cogBadge[qa.cogTier] || cogBadge.nb;
+                  const pTag = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
+                  let swapCandidates = [];
+                  if (ex.swapTargetIdx === idx) {
+                    swapCandidates = findSwapCandidates(q, ex.draftExamQuestions, spec, g, swapFilter);
+                    swapListCache[idx] = swapCandidates;
+                  }
+                  return `
+                    <div class="hk1-studio-q-card ${qa.warnings.length ? 'has-warn' : ''}">
+                      <div class="section-title-row" style="margin-bottom:6px">
+                        <div class="title-row">
+                          <strong>Câu ${idx + 1}</strong>
+                          <span class="badge blue">${pTag}</span>
+                          <span class="pill">Ch.${Number(q.chapter) || 1}</span>
+                          <span class="badge ${lvMeta[1]}">${lvMeta[0]}</span>
+                          <span class="badge ${qa.isOutline ? 'amber' : 'purple'}">${qa.isOutline ? '📄 Đề cương' : '🌐 Ngoài Đề cương'}</span>
+                          <span class="pill">CL ${qa.qualityScore}đ</span>
+                          ${qa.warnings.length ? `<span class="badge amber" style="background:#fee2e2;color:#b91c1c">⚠️ ${escapeHtml(qa.warnings[0])}</span>` : ''}
+                        </div>
+                        <button type="button" class="small-btn primary-outline" data-td-swap="${idx}">🔄 ${ex.swapTargetIdx === idx ? 'Đóng' : 'Đổi câu'}</button>
                       </div>
-                      <button type="button" class="small-btn primary-outline" data-td-swap="${idx}">🔄 ${ex.swapTargetIdx === idx ? 'Đóng' : 'Đổi câu'}</button>
-                    </div>
-                    <div style="font-size:0.88rem;font-weight:600;margin-bottom:4px">${renderQuestionVisualBody(q)}</div>
-                    ${q.type === 'mcq' ? `
-                      <div style="font-size:0.81rem;display:grid;gap:2px;color:#334155">
-                        ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✓ ' : ''}${String.fromCharCode(65 + oi)}. ${formatBioRichHtml(o)}</div>`).join('')}
-                      </div>
-                    ` : (q.type === 'tf' ? `
-                      <div style="font-size:0.81rem;display:grid;gap:2px;color:#334155">
-                        ${(q.statements || []).map(st => `<div>${formatBioRichHtml(st.text)} → <strong>${st.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
-                      </div>
-                    ` : `<div style="font-size:0.81rem;color:#15803d;font-weight:700">Đáp án số: ${escapeHtml(q.answer)}</div>`)}
-                    ${ex.swapTargetIdx === idx ? `
-                      <div class="hk1-swap-drawer">
-                        <strong style="font-size:0.81rem;color:#0369a1">Chọn câu thay thế (ưu tiên cùng Dạng, cùng Chương &amp; Mức độ):</strong>
-                        ${swapCandidates.length ? swapCandidates.map((cand, ci) => {
-                          const cm = cogBadge[cand.qCog] || cogBadge.nb;
-                          return `
-                            <div class="hk1-swap-item">
-                              <div style="flex:1">
-                                <div><span class="pill">Ch.${cand.qCh}</span> <span class="badge ${cm[1]}">${cm[0]}</span> <span class="badge ${cand.q._srcTag === 'outline' ? 'amber' : 'green'}">${cand.q._srcTag === 'outline' ? 'Đề cương' : 'Ngân hàng'}</span></div>
-                                <div style="margin-top:3px">${formatBioRichHtml(String(cand.q.question || '').slice(0, 150))}${String(cand.q.question || '').length > 150 ? '…' : ''}</div>
-                              </div>
-                              <button type="button" class="small-btn primary-outline" data-td-pick-swap="${idx}" data-cand-idx="${ci}">✓ Chọn</button>
+                      <div style="font-size:0.9rem;font-weight:600;margin-bottom:${ex.draftCompactView ? '0' : '4px'}">${renderQuestionVisualBody(q)}</div>
+                      ${!ex.draftCompactView ? (q.type === 'mcq' ? `
+                        <div style="font-size:0.83rem;display:grid;gap:2px;color:#334155">
+                          ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✓ ' : ''}${String.fromCharCode(65 + oi)}. ${formatBioRichHtml(o)}</div>`).join('')}
+                        </div>
+                      ` : (q.type === 'tf' ? `
+                        <div style="font-size:0.83rem;display:grid;gap:2px;color:#334155">
+                          ${(q.statements || []).map(st => `<div>${formatBioRichHtml(st.text)} → <strong>${st.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
+                        </div>
+                      ` : `<div style="font-size:0.83rem;color:#15803d;font-weight:700">Đáp án số: ${escapeHtml(q.answer)}</div>`)) : ''}
+                      ${ex.swapTargetIdx === idx ? `
+                        <div class="hk1-swap-drawer">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+                            <strong style="font-size:0.82rem;color:#0369a1">Chọn câu thay thế (cùng Dạng, ưu tiên cùng Chương &amp; Mức độ):</strong>
+                            <div class="hk1-pill-row">
+                              <button type="button" class="hk1-pill-btn ${swapFilter === 'all' ? 'active' : ''}" data-td-swap-src="all">Tất cả</button>
+                              <button type="button" class="hk1-pill-btn ${swapFilter === 'bank' ? 'active' : ''}" data-td-swap-src="bank">🌐 Ngoài ĐC</button>
+                              <button type="button" class="hk1-pill-btn ${swapFilter === 'outline' ? 'active' : ''}" data-td-swap-src="outline">📄 Đề cương</button>
                             </div>
-                          `;
-                        }).join('') : '<div class="helper-text" style="margin:0">Không còn câu dự phòng nào khác cùng dạng chưa có trong đề.</div>'}
-                      </div>
-                    ` : ''}
-                  </div>
-                `;
-              }).join('')}
+                          </div>
+                          ${swapCandidates.length ? swapCandidates.map((cand, ci) => {
+                            const cm = cogBadge[cand.qCog] || cogBadge.nb;
+                            return `
+                              <div class="hk1-swap-item">
+                                <div style="flex:1">
+                                  <div><span class="pill">Ch.${cand.qCh}</span> <span class="badge ${cm[1]}">${cm[0]}</span> <span class="badge ${cand.q._srcTag === 'outline' ? 'amber' : 'purple'}">${cand.q._srcTag === 'outline' ? 'Đề cương' : 'Ngoài ĐC'}</span></div>
+                                  <div style="margin-top:3px">${formatBioRichHtml(String(cand.q.question || '').slice(0, 170))}${String(cand.q.question || '').length > 170 ? '…' : ''}</div>
+                                </div>
+                                <button type="button" class="small-btn primary-outline" data-td-pick-swap="${idx}" data-cand-idx="${ci}">✓ Chọn</button>
+                              </div>
+                            `;
+                          }).join('') : '<div class="helper-text" style="margin:0">Không còn câu dự phòng nào phù hợp bộ lọc trong kho.</div>'}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('');
+              })()}
             </div>
           </div>
         </div>
@@ -1797,8 +2031,13 @@
     });
 
     const syncStep1Inputs = () => {
+      if ($('hk1-td-school-name')) ex.schoolName = $('hk1-td-school-name').value.trim();
+      if ($('hk1-td-exam-label')) ex.examLabel = $('hk1-td-exam-label').value.trim();
       ex.config = {
         preset: ex.preset === 'custom_set' ? 'custom' : (ex.preset || 'custom'),
+        schoolName: ex.schoolName || '',
+        examLabel: ex.examLabel || '',
+        outlinePct: clampInt(ex.outlinePct, 0, 100, 0),
         mcqCount: clampInt($('cfg-mcq-cnt') ? $('cfg-mcq-cnt').value : cfg.mcqCount, 0, 100, cfg.mcqCount),
         mcqPts: clampNum($('cfg-mcq-pts') ? $('cfg-mcq-pts').value : cfg.mcqPts, 0.05, 5, cfg.mcqPts),
         tfCount: clampInt($('cfg-tf-cnt') ? $('cfg-tf-cnt').value : cfg.tfCount, 0, 30, cfg.tfCount),
@@ -1808,9 +2047,48 @@
         durationMin: clampInt($('cfg-dur-min') ? $('cfg-dur-min').value : cfg.durationMin, 5, 180, cfg.durationMin),
         essayNotePts: clampNum($('cfg-essay-pts') ? $('cfg-essay-pts').value : (cfg.essayNotePts || 0), 0, 10, cfg.essayNotePts || 0),
         cogWeights: { ...(ex.cogWeights || { nb: 40, th: 30, vd: 30 }) },
+        outsideCogMode: ex.outsideCogMode === 'custom' ? 'custom' : 'same',
+        outsideCogWeights: { ...(ex.outsideCogWeights || { nb: 0, th: 50, vd: 50 }) },
         chapterWeights: { ...(ex.chapterWeights || getDefaultChapterWeights(g)) }
       };
     };
+
+    const syncStep2Inputs = () => {
+      ex.cogWeights = {
+        nb: clampInt($('hk1-td-cog-nb') ? $('hk1-td-cog-nb').value : cog.nb, 0, 100, 40),
+        th: clampInt($('hk1-td-cog-th') ? $('hk1-td-cog-th').value : cog.th, 0, 100, 30),
+        vd: clampInt($('hk1-td-cog-vd') ? $('hk1-td-cog-vd').value : cog.vd, 0, 100, 30)
+      };
+      if (ex.outsideCogMode === 'custom') {
+        ex.outsideCogWeights = {
+          nb: clampInt($('hk1-td-out-nb') ? $('hk1-td-out-nb').value : outCog.nb, 0, 100, 0),
+          th: clampInt($('hk1-td-out-th') ? $('hk1-td-out-th').value : outCog.th, 0, 100, 50),
+          vd: clampInt($('hk1-td-out-vd') ? $('hk1-td-out-vd').value : outCog.vd, 0, 100, 50)
+        };
+      }
+      const newChW = {};
+      chapters.forEach(ch => {
+        const el = box.querySelector(`[data-td-ch-inp="${ch.id}"]`);
+        newChW[ch.id] = clampInt(el ? el.value : chW[ch.id], 0, 100, 33);
+      });
+      ex.chapterWeights = newChW;
+    };
+
+    const saveSchoolRulePreset = targetMsgId => {
+      syncStep1Inputs();
+      syncStep2Inputs();
+      syncStep1Inputs();
+      savedGradeConfigs[String(g)] = { ...ex.config };
+      saveGradeConfigs();
+      const msg = $(targetMsgId);
+      if (msg) {
+        msg.textContent = `✅ Đã lưu Mẫu quy định trường (${ex.schoolName || gm.short} • Ma trận ${ex.cogWeights.nb}-${ex.cogWeights.th}-${ex.cogWeights.vd}%${ex.outsideCogMode === 'custom' ? ` • Ngoài ĐC ${ex.outsideCogWeights.nb}-${ex.outsideCogWeights.th}-${ex.outsideCogWeights.vd}%` : ''})!`;
+        msg.classList.remove('hidden');
+      }
+    };
+
+    if ($('hk1-td-school-name')) $('hk1-td-school-name').oninput = e => { ex.schoolName = e.target.value; };
+    if ($('hk1-td-exam-label')) $('hk1-td-exam-label').oninput = e => { ex.examLabel = e.target.value; };
 
     if ($('hk1-ex-preset')) {
       $('hk1-ex-preset').onchange = e => {
@@ -1820,12 +2098,17 @@
           const p = EXAM_PRESETS[val];
           ex.config = {
             preset: val,
+            schoolName: ex.schoolName || '',
+            examLabel: ex.examLabel || '',
+            outlinePct: ex.outlinePct || 0,
             mcqCount: p.mcqCount, mcqPts: p.mcqPts,
             tfCount: p.tfCount, tfPts: p.tfPts,
             shortCount: p.shortCount, shortPts: p.shortPts,
             durationMin: p.durationMin,
             essayNotePts: p.essayNotePts || 0,
             cogWeights: { ...(ex.cogWeights || { nb: 40, th: 30, vd: 30 }) },
+            outsideCogMode: ex.outsideCogMode || 'same',
+            outsideCogWeights: { ...(ex.outsideCogWeights || { nb: 0, th: 50, vd: 50 }) },
             chapterWeights: { ...(ex.chapterWeights || getDefaultChapterWeights(g)) }
           };
         }
@@ -1875,16 +2158,10 @@
     });
 
     if ($('btn-hk1-save-grade-cfg')) {
-      $('btn-hk1-save-grade-cfg').onclick = () => {
-        syncStep1Inputs();
-        savedGradeConfigs[String(g)] = { ...ex.config };
-        saveGradeConfigs();
-        const msg = $('hk1-cfg-saved-msg');
-        if (msg) {
-          msg.textContent = `✅ Đã lưu cấu hình & Ma trận mặc định cho ${gm.short}!`;
-          msg.classList.remove('hidden');
-        }
-      };
+      $('btn-hk1-save-grade-cfg').onclick = () => saveSchoolRulePreset('hk1-cfg-saved-msg');
+    }
+    if ($('btn-hk1-td-save-rule2')) {
+      $('btn-hk1-td-save-rule2').onclick = () => saveSchoolRulePreset('hk1-td-step2-msg');
     }
 
     if ($('btn-hk1-td-next2')) {
@@ -1903,21 +2180,23 @@
       };
     });
 
-    const syncStep2Inputs = () => {
-      ex.cogWeights = {
-        nb: clampInt($('hk1-td-cog-nb') ? $('hk1-td-cog-nb').value : cog.nb, 0, 100, 40),
-        th: clampInt($('hk1-td-cog-th') ? $('hk1-td-cog-th').value : cog.th, 0, 100, 30),
-        vd: clampInt($('hk1-td-cog-vd') ? $('hk1-td-cog-vd').value : cog.vd, 0, 100, 30)
+    box.querySelectorAll('[data-td-out-mode]').forEach(btn => {
+      btn.onclick = () => {
+        ex.outsideCogMode = btn.dataset.tdOutMode === 'custom' ? 'custom' : 'same';
+        renderExamTab();
       };
-      const newChW = {};
-      chapters.forEach(ch => {
-        const el = box.querySelector(`[data-td-ch-inp="${ch.id}"]`);
-        newChW[ch.id] = clampInt(el ? el.value : chW[ch.id], 0, 100, 33);
-      });
-      ex.chapterWeights = newChW;
-    };
+    });
 
-    ['hk1-td-cog-nb', 'hk1-td-cog-th', 'hk1-td-cog-vd'].forEach(id => {
+    box.querySelectorAll('[data-td-out-cog]').forEach(btn => {
+      btn.onclick = () => {
+        const parts = String(btn.dataset.tdOutCog || '0,50,50').split(',').map(Number);
+        ex.outsideCogMode = 'custom';
+        ex.outsideCogWeights = { nb: parts[0] || 0, th: parts[1] || 0, vd: parts[2] || 0 };
+        renderExamTab();
+      };
+    });
+
+    ['hk1-td-cog-nb', 'hk1-td-cog-th', 'hk1-td-cog-vd', 'hk1-td-out-nb', 'hk1-td-out-th', 'hk1-td-out-vd'].forEach(id => {
       if ($(id)) $(id).addEventListener('change', () => { syncStep2Inputs(); renderExamTab(); });
     });
     box.querySelectorAll('[data-td-ch-inp]').forEach(inp => {
@@ -1941,12 +2220,41 @@
       const sNow = getTeacherDesignerSpec(ex, g);
       ex.draftExamQuestions = buildExamByMatrixSpec(sNow, Math.random);
       ex.swapTargetIdx = null;
+      ex.draftFilter = 'all';
       ex.designerStep = 3;
       renderExamTab();
     };
 
     if ($('btn-hk1-td-generate')) $('btn-hk1-td-generate').onclick = redrawDraftExam;
     if ($('btn-hk1-td-redraw')) $('btn-hk1-td-redraw').onclick = redrawDraftExam;
+
+    box.querySelectorAll('[data-td-draft-filter]').forEach(btn => {
+      btn.onclick = () => {
+        const sy = window.scrollY;
+        ex.draftFilter = btn.dataset.tdDraftFilter || 'all';
+        ex.swapTargetIdx = null;
+        renderExamTab();
+        window.scrollTo(0, sy);
+      };
+    });
+
+    if ($('btn-hk1-td-compact')) {
+      $('btn-hk1-td-compact').onclick = () => {
+        const sy = window.scrollY;
+        ex.draftCompactView = !ex.draftCompactView;
+        renderExamTab();
+        window.scrollTo(0, sy);
+      };
+    }
+
+    box.querySelectorAll('[data-td-swap-src]').forEach(btn => {
+      btn.onclick = () => {
+        const sy = window.scrollY;
+        ex.swapSourceFilter = btn.dataset.tdSwapSrc || 'all';
+        renderExamTab();
+        window.scrollTo(0, sy);
+      };
+    });
 
     box.querySelectorAll('[data-td-assign-mode]').forEach(btn => {
       btn.onclick = () => {
@@ -2067,6 +2375,32 @@
       };
     }
 
+    if ($('btn-hk1-td-export-matrix')) {
+      $('btn-hk1-td-export-matrix').onclick = () => {
+        if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+        const baseQs = ex.draftExamQuestions.length ? ex.draftExamQuestions : buildExamByMatrixSpec(spec, Math.random);
+        if (!baseQs.length) return;
+        const sInfo = getExamConfigSummary(ex.config, null);
+        window.APP_EXPORT.openDirectSheet({
+          title: `MA TRẬN & BẢNG ĐẶC TẢ — ${(ex.examLabel || `KIỂM TRA CUỐI KÌ I SINH HỌC ${g}`).toUpperCase()}`,
+          subtitle: `Tổng số: ${sInfo.totalQ} câu (${sInfo.mcqActual} P.I • ${sInfo.tfActual} P.II • ${sInfo.shortActual} P.III) • Thời gian: ${sInfo.durationMin} phút • Đề cương: ${spec.outlinePct}%`,
+          fileBaseName: `ma-tran-dac-ta-sinh-${g}`,
+          topicId: 'review-hk1',
+          questions: baseQs,
+          subject: gm.label.toUpperCase(),
+          durationMin: sInfo.durationMin,
+          schoolOverride: ex.schoolName || '',
+          hideStudentMeta: true,
+          hideExamFooter: true,
+          renderBody: () => {
+            const mHtml = window.APP_TEACHER_BANK.buildExamMatrixHtml(baseQs, { grade: g, chapters, scoreConfig: ex.config });
+            const spHtml = window.APP_TEACHER_BANK.buildExamSpecTableHtml(baseQs, { grade: g, chapters, scoreConfig: ex.config });
+            return `${mHtml}<div class="ws-page-break" style="page-break-before:always;border-top:2px dashed #cbd5e1;margin:14px 0"></div>${spHtml}`;
+          }
+        });
+      };
+    }
+
     if ($('btn-hk1-ex-export')) {
       $('btn-hk1-ex-export').onclick = () => {
         if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
@@ -2075,13 +2409,14 @@
         const sInfo = getExamConfigSummary(ex.config, null);
         const varCnt = clampInt(ex.exportVariantsCount, 1, 4, 1);
         window.APP_EXPORT.openDirectSheet({
-          title: `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — ${gm.label.toUpperCase()}`,
+          title: (ex.examLabel || `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — ${gm.label}`).toUpperCase(),
           subtitle: `Cấu trúc ${sInfo.totalQ} câu (${sInfo.mcqActual} P.I • ${sInfo.tfActual} P.II • ${sInfo.shortActual} P.III) • ${sInfo.durationMin} phút`,
           fileBaseName: `de-thi-cuoi-ki-1-sinh-${g}`,
           topicId: 'review-hk1',
           questions: baseQs,
           subject: gm.label.toUpperCase(),
           durationMin: sInfo.durationMin,
+          schoolOverride: ex.schoolName || '',
           allowVariants: true,
           variantsCount: varCnt,
           renderBody: (isTeacherKey, vOpts) => {
@@ -2093,6 +2428,7 @@
               isTeacherKey,
               scoreConfig: ex.config,
               includeMatrix: Boolean(ex.exportIncludeMatrix) && vIdx === 0,
+              includeSpec: Boolean(ex.exportIncludeMatrix) && vIdx === 0,
               grade: g,
               chapters
             });

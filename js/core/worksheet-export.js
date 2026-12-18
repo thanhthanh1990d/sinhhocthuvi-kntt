@@ -144,7 +144,7 @@ window.APP_EXPORT = (function () {
     });
   }
 
-  function buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle, codeOverride }) {
+  function buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle, codeOverride, hideStudentMeta = false }) {
     const val = (id, fb) => {
       const el = $(id);
       const v = el && el.value ? el.value.trim() : '';
@@ -170,10 +170,11 @@ window.APP_EXPORT = (function () {
             <div><strong>${escapeHtml(title.toUpperCase())}</strong></div>
             <div><strong>NĂM HỌC ${escapeHtml(year)}</strong></div>
             <div><strong>MÔN: ${escapeHtml(subject.toUpperCase())}</strong></div>
-            <div><em>Thời gian làm bài: ${escapeHtml(duration)} phút (không kể thời gian phát đề)</em></div>
+            <div><em>Thời gian làm bài: ${escapeHtml(duration)} phút${hideStudentMeta ? '' : ' (không kể thời gian phát đề)'}</em></div>
           </td>
         </tr>
       </table>
+      ${hideStudentMeta ? (subtitle ? `<p style="margin:6px 0 10px;text-align:center;font-style:italic;color:#334155">${escapeHtml(subtitle)}</p>` : '') : `
       <table class="ws-borderless-table ws-student-row-table">
         <tr>
           <td data-w-pct="4100" style="width:82%">
@@ -186,6 +187,7 @@ window.APP_EXPORT = (function () {
           </td>
         </tr>
       </table>
+      `}
     `;
   }
 
@@ -219,9 +221,9 @@ window.APP_EXPORT = (function () {
         const bodyHtml = typeof spec.renderBody === 'function' ? spec.renderBody(isTeacherKey, { variantIdx: vi, code: curCode, totalVariants: varCount }) : '';
         if (vi > 0) combined += '<div class="ws-page-break" style="page-break-before:always;border-top:2px dashed #cbd5e1;margin:18px 0"></div>';
         combined += `
-          ${buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: spec.subtitle || title, codeOverride: curCode })}
+          ${buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: spec.subtitle || title, codeOverride: curCode, hideStudentMeta: Boolean(spec.hideStudentMeta) })}
           ${bodyHtml}
-          ${footerHtml}
+          ${spec.hideExamFooter ? '' : footerHtml}
         `;
       }
       return combined;
@@ -442,15 +444,16 @@ window.APP_EXPORT = (function () {
     }
   }
 
-  function openDirectSheet({ title, subtitle, fileBaseName, renderBody, topicId, questions, subject, durationMin, allowVariants = false, variantsCount = 1 }) {
+  function openDirectSheet({ title, subtitle, fileBaseName, renderBody, topicId, questions, subject, durationMin, schoolOverride = '', allowVariants = false, variantsCount = 1, hideStudentMeta = false, hideExamFooter = false }) {
     exportState.mode = 'direct';
-    exportState.directSpec = { title, subtitle, fileBaseName, renderBody, topicId, questions, allowVariants, variantsCount };
+    exportState.directSpec = { title, subtitle, fileBaseName, renderBody, topicId, questions, allowVariants, variantsCount, hideStudentMeta, hideExamFooter };
     if (allowVariants && $('exp-variants-count')) {
       $('exp-variants-count').value = String(Math.max(1, Math.min(4, Number(variantsCount) || 1)));
     }
     setMultiModeVisibility(false, Boolean(allowVariants));
     enforceRoleUiInExportModal();
     syncHeaderDefaults();
+    if (schoolOverride && $('exp-school')) $('exp-school').value = schoolOverride;
     if ($('exp-title')) $('exp-title').value = title || 'ĐỀ KIỂM TRA / PHIẾU LUYỆN TẬP SINH HỌC';
     if (subject && $('exp-subject')) $('exp-subject').value = subject;
     if (durationMin && $('exp-duration')) $('exp-duration').value = String(durationMin);
