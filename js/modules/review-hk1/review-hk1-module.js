@@ -2028,8 +2028,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           st.draftQuestions.forEach(q => {
             const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
             counts[p] += 1;
-            const img = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
-            if (img && !q.imageDataUrl) q.imageDataUrl = img;
+            const imgs = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
+            if (Array.isArray(imgs) && imgs.length && !q.imageDataUrl) {
+              q.imageDataUrls = imgs;
+              q.imageDataUrl = imgs[0];
+            } else if (typeof imgs === 'string' && imgs && !q.imageDataUrl) {
+              q.imageDataUrl = imgs;
+            }
           });
         }
         const dupInfo = runStudioDuplicateCheck();
@@ -2074,8 +2079,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           st.draftQuestions.forEach(q => {
             const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
             counts[p] += 1;
-            const img = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
-            if (img && !q.imageDataUrl) q.imageDataUrl = img;
+            const imgs = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
+            if (Array.isArray(imgs) && imgs.length && !q.imageDataUrl) {
+              q.imageDataUrls = imgs;
+              q.imageDataUrl = imgs[0];
+            } else if (typeof imgs === 'string' && imgs && !q.imageDataUrl) {
+              q.imageDataUrl = imgs;
+            }
           });
         }
         const dupInfo = runStudioDuplicateCheck();
@@ -2192,6 +2202,21 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           };
           reader.readAsDataURL(blob);
         };
+        const attachHtmlTable = htmlStr => {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = htmlStr;
+          const tbl = tmp.querySelector('table');
+          if (!tbl) return false;
+          const rows = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+            Array.from(tr.querySelectorAll('th,td')).map(td => escapeHtml(td.textContent.replace(/\s+/g, ' ').trim()))
+          ).filter(r => r.some(Boolean));
+          if (!rows.length) return false;
+          const sy = window.scrollY;
+          st.draftQuestions[idx].tableHtml = `<table class="ws-geno-table" style="margin:6px 0;width:auto"><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+          renderStudioTab();
+          window.scrollTo(0, sy);
+          return true;
+        };
         try {
           if (navigator.clipboard && navigator.clipboard.read) {
             const items = await navigator.clipboard.read();
@@ -2200,6 +2225,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               if (imgType) {
                 attachBlob(await item.getType(imgType));
                 return;
+              }
+              if (item.types.includes('text/html')) {
+                const htmlBlob = await item.getType('text/html');
+                const htmlStr = await htmlBlob.text();
+                if (htmlStr.includes('<table') && attachHtmlTable(htmlStr)) return;
               }
             }
           }
@@ -2212,7 +2242,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           pBox = document.createElement('input');
           pBox.type = 'text';
           pBox.className = 'practice-input hk1-paste-box';
-          pBox.placeholder = '📋 Bấm vào đây rồi nhấn Ctrl+V để dán ảnh vừa chụp...';
+          pBox.placeholder = '📋 Bấm vào đây rồi nhấn Ctrl+V để dán ảnh hoặc bảng Word...';
           pBox.style.cssText = 'margin:6px 0;width:100%;border-color:#0284c7;background:#f0f9ff';
           pBox.onpaste = e => {
             const items = (e.clipboardData && e.clipboardData.items) || [];
@@ -2223,6 +2253,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
                 if (f) attachBlob(f);
                 return;
               }
+            }
+            const htmlStr = e.clipboardData && e.clipboardData.getData('text/html');
+            if (htmlStr && htmlStr.includes('<table')) {
+              e.preventDefault();
+              attachHtmlTable(htmlStr);
             }
           };
           const head = card.querySelector('.section-title-row');
@@ -2307,7 +2342,31 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     for (let i = 0; i <= idx; i++) {
       if (draftList[i] && draftList[i].type === q.type) partNum++;
     }
-    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !q.imageDataUrl;
+    const imgsList = (q.imageDataUrls && q.imageDataUrls.length) ? q.imageDataUrls : (q.imageDataUrl ? [q.imageDataUrl] : []);
+    const hasVisual = imgsList.length > 0 || Boolean(q.tableHtml);
+    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVisual;
+    const renderQuestionStemWithTables = txt => {
+      const lines = String(txt || '').split('\n');
+      let out = '';
+      let tblRows = [];
+      const flushTbl = () => {
+        if (!tblRows.length) return;
+        out += `<table class="ws-geno-table" style="margin:6px 0;width:auto"><tbody>${tblRows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        tblRows = [];
+      };
+      lines.forEach(ln => {
+        const t = ln.trim();
+        if (t.startsWith('|') && t.endsWith('|')) {
+          const cells = t.slice(1, -1).split('|').map(c => c.trim());
+          if (!cells.every(c => /^[-:]+$/.test(c))) tblRows.push(cells);
+        } else {
+          flushTbl();
+          if (t) out += `<div>${escapeHtml(ln)}</div>`;
+        }
+      });
+      flushTbl();
+      return out || escapeHtml(txt || '');
+    };
     return `
       <div class="hk1-draft-card ${needs ? 'needs-ai' : ''} ${isDup ? 'hk1-dup-card' : ''}" style="${isDup ? 'border-color:#fca5a5;background:#fff7ed' : ''}">
         <div class="section-title-row" style="margin-bottom:6px">
@@ -2317,14 +2376,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <span class="badge blue">${typeLabel}</span>
             <span class="badge ${needs ? 'amber' : 'green'}">${q.needsAiSolve ? '⚠️ Chưa có đáp án' : '✓ Đủ đáp án'}</span>
             ${needsVisual ? '<span class="badge amber" style="background:#fef3c7;color:#b45309">⚠️ Cần đính kèm ảnh/bảng</span>' : ''}
-            ${q.imageDataUrl ? '<span class="badge green">🖼️ Đã có ảnh</span>' : ''}
+            ${hasVisual ? '<span class="badge green">🖼️ Đã có ảnh/bảng</span>' : ''}
             ${dup && dup.status === 'exact' ? '<span class="badge amber" style="background:#fee2e2;color:#b91c1c">🔁 Trùng 100%</span>' : ''}
             ${dup && dup.status === 'near' ? `<span class="badge amber">🔍 Gần giống ${Math.round((dup.similarity || 0.85) * 100)}%</span>` : ''}
           </div>
           <div style="display:flex;gap:6px;align-items:center">
-            ${(needsVisual || q.imageDataUrl) ? `
-              <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh vừa chụp/copy (Ctrl+V)">📋 Dán ảnh</button>
-              <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${q.imageDataUrl ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
+            ${(needsVisual || hasVisual) ? `
+              <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
+              <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
             ` : ''}
             <select data-draft-ch="${idx}" class="compact-select">
               ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${Number(q.chapter) === ch.id ? 'selected' : ''}>${escapeHtml(ch.short)}</option>`).join('')}
@@ -2333,8 +2392,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
         </div>
         ${isDup ? `<div style="font-size:0.78rem;color:#b91c1c;margin-bottom:4px">⚠️ Khớp với: <strong>${escapeHtml(dup.matchSource || 'Câu hỏi khác')}</strong></div>` : ''}
-        <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${escapeHtml(q.question)}</div>
-        ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;margin:6px 0;display:block" alt="Hình minh họa" />` : ''}
+        <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${renderQuestionStemWithTables(q.question)}</div>
+        ${q.tableHtml || ''}
+        ${imgsList.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">${imgsList.map(src => `<img src="${src}" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;display:block" alt="Hình minh họa" />`).join('')}</div>` : ''}
         ${q.type === 'mcq' ? `
           <div style="font-size:0.84rem;display:grid;gap:2px;margin-bottom:6px">
             ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✅ ' : ''}${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</div>`).join('')}

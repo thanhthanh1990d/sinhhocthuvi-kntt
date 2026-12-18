@@ -198,8 +198,10 @@ window.HK1_PARSER = (function () {
           const dataUrl = ridToDataUrl[rid];
           if (dataUrl) {
             ordered.push({ part: curPart, qNum: curQNum, dataUrl });
-            if (curQNum > 0 && !byPartNum[`${curPart}_${curQNum}`]) {
-              byPartNum[`${curPart}_${curQNum}`] = dataUrl;
+            if (curQNum > 0) {
+              const k = `${curPart}_${curQNum}`;
+              if (!byPartNum[k]) byPartNum[k] = [];
+              byPartNum[k].push(dataUrl);
             }
           }
         });
@@ -221,10 +223,11 @@ window.HK1_PARSER = (function () {
 
   function parseDocxXmlToMarkedText(xmlText) {
     const dom = new DOMParser().parseFromString(xmlText, 'application/xml');
-    const paragraphs = Array.from(dom.getElementsByTagNameNS('*', 'p'));
+    const bodyEl = dom.getElementsByTagNameNS('*', 'body')[0];
+    const topNodes = bodyEl ? Array.from(bodyEl.children) : Array.from(dom.getElementsByTagNameNS('*', 'p'));
     const lines = [];
 
-    paragraphs.forEach(p => {
+    const pushParagraph = p => {
       const runs = Array.from(p.getElementsByTagNameNS('*', 'r'));
       let lineText = '';
       let hasRed = false;
@@ -270,6 +273,25 @@ window.HK1_PARSER = (function () {
           markedSegments,
           isMarked: hasRed || hasUnderline
         });
+      }
+    };
+
+    topNodes.forEach(node => {
+      const ln = node.localName || node.nodeName.split(':').pop();
+      if (ln === 'tbl') {
+        const rows = Array.from(node.getElementsByTagNameNS('*', 'tr'));
+        rows.forEach(tr => {
+          const cells = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc =>
+            Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
+          );
+          if (cells.some(Boolean)) {
+            lines.push({ text: `| ${cells.join(' | ')} |`, markedSegments: [], isMarked: false });
+          }
+        });
+      } else if (ln === 'p') {
+        pushParagraph(node);
+      } else {
+        Array.from(node.getElementsByTagNameNS('*', 'p')).forEach(pushParagraph);
       }
     });
 
