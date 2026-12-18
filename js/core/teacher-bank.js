@@ -311,7 +311,134 @@ window.APP_TEACHER_BANK = (function () {
     return String(r).replace('.', ',');
   }
 
-  function buildQuestionsWorksheetHtml(questions, { isTeacherKey = false, showHeaderMeta = false, subtitle = '', scoreConfig = null, essayQuestions = null } = {}) {
+  function normalizeCognitiveTier(q) {
+    const raw = String((q && (q.level || q.cogLevel)) || '').trim().toUpperCase();
+    if (raw === 'NB' || raw === 'BIET') return 'nb';
+    if (raw === 'TH' || raw === 'HIEU') return 'th';
+    if (raw === 'VD' || raw === 'VDC') return 'vd';
+    if (window.APP_CURATOR && typeof window.APP_CURATOR.classifyQuestionCognitive === 'function') {
+      const lv = window.APP_CURATOR.classifyQuestionCognitive(q).level;
+      if (lv === 'hieu') return 'th';
+      if (lv === 'vd' || lv === 'vdc') return 'vd';
+    }
+    return 'nb';
+  }
+
+  function shuffleQuestionsForVariant(questions, seedVal = 101, { shuffleMcqOptions = true } = {}) {
+    let s = (Number(seedVal) || 101) >>> 0;
+    const rng = () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+    const shuffleArr = arr => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const all = Array.isArray(questions) ? questions : [];
+    const cloneQ = q => {
+      const copy = { ...q };
+      if (shuffleMcqOptions && copy.type === 'mcq' && Array.isArray(copy.options) && copy.options.length === 4 && typeof copy.answer === 'number') {
+        const order = shuffleArr([0, 1, 2, 3]);
+        copy.options = order.map(idx => copy.options[idx]);
+        copy.answer = order.indexOf(copy.answer);
+      }
+      return copy;
+    };
+    const mcqs = shuffleArr(all.filter(q => q && (q.type === 'mcq' || q.inputType === 'choices'))).map(cloneQ);
+    const tfs = shuffleArr(all.filter(q => q && q.type === 'tf')).map(q => ({ ...q }));
+    const shorts = shuffleArr(all.filter(q => q && q.type !== 'mcq' && q.inputType !== 'choices' && q.type !== 'tf')).map(q => ({ ...q }));
+    return [...mcqs, ...tfs, ...shorts];
+  }
+
+  function buildExamMatrixHtml(questions, { grade = 12, chapters = null, scoreConfig = null, title = '' } = {}) {
+    const all = Array.isArray(questions) ? questions : [];
+    const cfg = scoreConfig && typeof scoreConfig === 'object' ? scoreConfig : {};
+    const mcqPts = Number(cfg.mcqPts) > 0 ? Number(cfg.mcqPts) : 0.25;
+    const tfPts = Number(cfg.tfPts) > 0 ? Number(cfg.tfPts) : 1.0;
+    const shortPts = Number(cfg.shortPts) > 0 ? Number(cfg.shortPts) : 0.25;
+
+    const chList = Array.isArray(chapters) && chapters.length
+      ? chapters.map((c, idx) => ({ id: Number(c.id) || (idx + 1), label: c.short || c.title || `Chương ${idx + 1}` }))
+      : [...new Set(all.map(q => Number(q.chapter) || 1))].sort((a, b) => a - b).map(id => ({ id, label: `Chương ${id}` }));
+
+    const counts = {};
+    chList.forEach(c => {
+      counts[c.id] = { mcq: { nb: 0, th: 0, vd: 0 }, tf: { nb: 0, th: 0, vd: 0 }, short: { nb: 0, th: 0, vd: 0 }, pts: 0, total: 0 };
+    });
+
+    const totals = { mcq: { nb: 0, th: 0, vd: 0 }, tf: { nb: 0, th: 0, vd: 0 }, short: { nb: 0, th: 0, vd: 0 }, pts: 0, total: 0 };
+    all.forEach(q => {
+      const chId = counts[Number(q.chapter)] ? Number(q.chapter) : chList[0].id;
+      const tier = normalizeCognitiveTier(q);
+      const tKey = (q.type === 'tf') ? 'tf' : ((q.type === 'mcq' || q.inputType === 'choices') ? 'mcq' : 'short');
+      const qPts = tKey === 'mcq' ? mcqPts : (tKey === 'tf' ? tfPts : shortPts);
+      counts[chId][tKey][tier] += 1;
+      counts[chId].total += 1;
+      counts[chId].pts += qPts;
+      totals[tKey][tier] += 1;
+      totals.total += 1;
+      totals.pts += qPts;
+    });
+
+    const nbAll = totals.mcq.nb + totals.tf.nb + totals.short.nb;
+    const thAll = totals.mcq.th + totals.tf.th + totals.short.th;
+    const vdAll = totals.mcq.vd + totals.tf.vd + totals.short.vd;
+    const pct = n => (totals.total > 0 ? Math.round((n / totals.total) * 100) : 0);
+
+    return `
+      <div class="ws-section" style="margin-bottom:12px">
+        <div class="ws-part-title" style="text-align:center;margin-bottom:6px">BẢNG MA TRẬN ĐỀ KIỂM TRA SINH HỌC ${Number(grade) || 12} (CHUẨN BỘ GD&amp;ĐT)${title ? ` — ${escapeHtml(title)}` : ''}</div>
+        <table class="ws-geno-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="text-align:left">Chủ đề / Chương</th>
+              <th colspan="3" style="text-align:center">Phần I (MCQ)</th>
+              <th colspan="3" style="text-align:center">Phần II (Đ/S)</th>
+              <th colspan="3" style="text-align:center">Phần III (Số)</th>
+              <th rowspan="2" style="text-align:center">Tổng câu</th>
+              <th rowspan="2" style="text-align:center">Điểm (%)</th>
+            </tr>
+            <tr>
+              <th style="text-align:center">NB</th><th style="text-align:center">TH</th><th style="text-align:center">VD</th>
+              <th style="text-align:center">NB</th><th style="text-align:center">TH</th><th style="text-align:center">VD</th>
+              <th style="text-align:center">NB</th><th style="text-align:center">TH</th><th style="text-align:center">VD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${chList.map(c => {
+              const r = counts[c.id];
+              const rowPct = totals.pts > 0 ? Math.round((r.pts / totals.pts) * 100) : 0;
+              return `
+                <tr>
+                  <td>${escapeHtml(c.label)}</td>
+                  <td style="text-align:center">${r.mcq.nb || '–'}</td><td style="text-align:center">${r.mcq.th || '–'}</td><td style="text-align:center">${r.mcq.vd || '–'}</td>
+                  <td style="text-align:center">${r.tf.nb || '–'}</td><td style="text-align:center">${r.tf.th || '–'}</td><td style="text-align:center">${r.tf.vd || '–'}</td>
+                  <td style="text-align:center">${r.short.nb || '–'}</td><td style="text-align:center">${r.short.th || '–'}</td><td style="text-align:center">${r.short.vd || '–'}</td>
+                  <td style="text-align:center"><strong>${r.total}</strong></td>
+                  <td style="text-align:center">${formatPointVn(r.pts)}đ (${rowPct}%)</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr>
+              <td><strong>Tổng cộng</strong></td>
+              <td style="text-align:center"><strong>${totals.mcq.nb}</strong></td><td style="text-align:center"><strong>${totals.mcq.th}</strong></td><td style="text-align:center"><strong>${totals.mcq.vd}</strong></td>
+              <td style="text-align:center"><strong>${totals.tf.nb}</strong></td><td style="text-align:center"><strong>${totals.tf.th}</strong></td><td style="text-align:center"><strong>${totals.tf.vd}</strong></td>
+              <td style="text-align:center"><strong>${totals.short.nb}</strong></td><td style="text-align:center"><strong>${totals.short.th}</strong></td><td style="text-align:center"><strong>${totals.short.vd}</strong></td>
+              <td style="text-align:center"><strong>${totals.total}</strong></td>
+              <td style="text-align:center"><strong>${formatPointVn(totals.pts)}đ</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="ws-part-note" style="margin-top:4px">Tỉ lệ mức độ nhận thức thực tế: <strong>Nhận biết: ${nbAll} câu (${pct(nbAll)}%)</strong> • <strong>Thông hiểu: ${thAll} câu (${pct(thAll)}%)</strong> • <strong>Vận dụng: ${vdAll} câu (${pct(vdAll)}%)</strong>.</div>
+      </div>
+    `;
+  }
+
+  function buildQuestionsWorksheetHtml(questions, { isTeacherKey = false, showHeaderMeta = false, subtitle = '', scoreConfig = null, essayQuestions = null, includeMatrix = false, matrixHtml = '', grade = 12, chapters = null } = {}) {
     const all = Array.isArray(questions) ? questions : [];
     const mcqs = all.filter(q => q && (q.type === 'mcq' || q.inputType === 'choices'));
     const tfs = all.filter(q => q && q.type === 'tf');
@@ -324,6 +451,9 @@ window.APP_TEACHER_BANK = (function () {
     const essayPts = cfg ? (Number(cfg.essayNotePts) || 0) : 0;
 
     let html = '';
+    if (includeMatrix) {
+      html += matrixHtml || buildExamMatrixHtml(all, { grade, chapters, scoreConfig: cfg });
+    }
     if (showHeaderMeta && subtitle) {
       html += `<p style="margin:0 0 8px;color:#475569;font-size:13px;font-style:italic">${escapeHtml(subtitle)}</p>`;
     }
@@ -344,6 +474,7 @@ window.APP_TEACHER_BANK = (function () {
         html += `
           <div class="ws-quiz-block">
             <p style="margin:0 0 3px"><strong>Câu ${qi + 1}:</strong> ${hasLabelObjs ? (q.prompt || escapeHtml(q.question)) : escapeHtml(q.question || q.prompt)}</p>
+            ${q.tableHtml || ''}
             <div class="${gridCls}">
               ${opts.map((o, oi) => {
                 if (hasLabelObjs) {
@@ -368,6 +499,7 @@ window.APP_TEACHER_BANK = (function () {
         html += `
           <div class="ws-quiz-block">
             <p style="margin:0 0 4px"><strong>Câu ${qi + 1}:</strong> ${escapeHtml(q.question)}</p>
+            ${q.tableHtml || ''}
             <table class="ws-geno-table">
               <thead>
                 <tr>
@@ -404,6 +536,7 @@ window.APP_TEACHER_BANK = (function () {
         html += `
           <div class="ws-quiz-block">
             <p style="margin:0 0 3px"><strong>Câu ${qi + 1}:</strong> ${q.prompt ? q.prompt : escapeHtml(q.question)}</p>
+            ${q.tableHtml || ''}
             ${isTeacherKey
               ? `<div class="ws-ans-box"><strong>Đáp án: ${escapeHtml(String(ansVal))}.</strong> ${escapeHtml(explainText)}</div>`
               : '<p style="margin:0 0 4px"><strong>Đáp án:</strong> ...................................................</p>'}
@@ -1868,6 +2001,9 @@ window.APP_TEACHER_BANK = (function () {
     refreshCloudForTopic,
     resolvePendingSetForTopic,
     getMergedTopicQuestions,
+    normalizeCognitiveTier,
+    shuffleQuestionsForVariant,
+    buildExamMatrixHtml,
     buildQuestionsWorksheetHtml,
     renderTopicControlBarHtml,
     bindTopicControlBar,

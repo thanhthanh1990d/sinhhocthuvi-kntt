@@ -144,7 +144,7 @@ window.APP_EXPORT = (function () {
     });
   }
 
-  function buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle }) {
+  function buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle, codeOverride }) {
     const val = (id, fb) => {
       const el = $(id);
       const v = el && el.value ? el.value.trim() : '';
@@ -156,7 +156,7 @@ window.APP_EXPORT = (function () {
     const year = val('exp-year', '2026 – 2027');
     const subject = val('exp-subject', 'SINH HỌC 12 (KNTT)');
     const duration = val('exp-duration', '45');
-    const code = val('exp-code', '101');
+    const code = codeOverride || val('exp-code', '101');
 
     return `
       <table class="ws-borderless-table ws-exam-top-table">
@@ -209,12 +209,22 @@ window.APP_EXPORT = (function () {
       if (spec.topicId && Array.isArray(spec.questions)) {
         collectExportedQuestions(spec.topicId, spec.questions);
       }
-      const bodyHtml = typeof spec.renderBody === 'function' ? spec.renderBody(isTeacherKey) : '';
-      return `
-        ${buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: spec.subtitle || title })}
-        ${bodyHtml}
-        ${footerHtml}
-      `;
+      const varCount = spec.allowVariants
+        ? Math.max(1, Math.min(4, Number(($('exp-variants-count') && $('exp-variants-count').value) || spec.variantsCount || 1)))
+        : 1;
+      const baseCodeNum = parseInt(($('exp-code') && $('exp-code').value.trim()) || '101', 10);
+      let combined = '';
+      for (let vi = 0; vi < varCount; vi++) {
+        const curCode = Number.isFinite(baseCodeNum) ? String(baseCodeNum + vi) : `${($('exp-code') && $('exp-code').value.trim()) || '101'}${vi > 0 ? `-${vi + 1}` : ''}`;
+        const bodyHtml = typeof spec.renderBody === 'function' ? spec.renderBody(isTeacherKey, { variantIdx: vi, code: curCode, totalVariants: varCount }) : '';
+        if (vi > 0) combined += '<div class="ws-page-break" style="page-break-before:always;border-top:2px dashed #cbd5e1;margin:18px 0"></div>';
+        combined += `
+          ${buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: spec.subtitle || title, codeOverride: curCode })}
+          ${bodyHtml}
+          ${footerHtml}
+        `;
+      }
+      return combined;
     }
 
     const exercises = buildExercisesList();
@@ -265,13 +275,21 @@ window.APP_EXPORT = (function () {
     }
   }
 
-  function setMultiModeVisibility(isMulti) {
+  function setMultiModeVisibility(isMulti, allowDirectVariants = false) {
     const scopeBox = document.querySelector('#export-modal .export-scope-box');
     const topicFilterField = $('exp-topic-filter') ? $('exp-topic-filter').closest('.export-field') : null;
     const optGroups = document.querySelectorAll('#export-modal .export-options-grid .export-group');
     if (scopeBox) scopeBox.classList.toggle('hidden', !isMulti);
     if (topicFilterField) topicFilterField.classList.toggle('hidden', !isMulti);
-    if (optGroups[1]) optGroups[1].classList.toggle('hidden', !isMulti);
+    if (optGroups[1]) optGroups[1].classList.toggle('hidden', !isMulti && !allowDirectVariants);
+    if (optGroups[1] && !isMulti && allowDirectVariants) {
+      optGroups[1].querySelectorAll('.export-option-item, label').forEach(el => {
+        const hasVariants = el.querySelector && el.querySelector('#exp-variants-count');
+        el.classList.toggle('hidden', !hasVariants);
+      });
+    } else if (optGroups[1] && isMulti) {
+      optGroups[1].querySelectorAll('.export-option-item, label').forEach(el => el.classList.remove('hidden'));
+    }
   }
 
   function getPaperFooterText() {
@@ -424,10 +442,13 @@ window.APP_EXPORT = (function () {
     }
   }
 
-  function openDirectSheet({ title, subtitle, fileBaseName, renderBody, topicId, questions, subject, durationMin }) {
+  function openDirectSheet({ title, subtitle, fileBaseName, renderBody, topicId, questions, subject, durationMin, allowVariants = false, variantsCount = 1 }) {
     exportState.mode = 'direct';
-    exportState.directSpec = { title, subtitle, fileBaseName, renderBody, topicId, questions };
-    setMultiModeVisibility(false);
+    exportState.directSpec = { title, subtitle, fileBaseName, renderBody, topicId, questions, allowVariants, variantsCount };
+    if (allowVariants && $('exp-variants-count')) {
+      $('exp-variants-count').value = String(Math.max(1, Math.min(4, Number(variantsCount) || 1)));
+    }
+    setMultiModeVisibility(false, Boolean(allowVariants));
     enforceRoleUiInExportModal();
     syncHeaderDefaults();
     if ($('exp-title')) $('exp-title').value = title || 'ĐỀ KIỂM TRA / PHIẾU LUYỆN TẬP SINH HỌC';

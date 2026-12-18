@@ -2438,8 +2438,11 @@ window.APP_SHELL = (function () {
       const updateQuickAssignUrl = () => {
         const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
         const sep = classUrl.includes('?') ? '&' : '?';
+        const gradeParam = (prefill && prefill.grade) ? `&grade=${encodeURIComponent(prefill.grade)}` : '';
         const setParam = (prefill && prefill.setId) ? `&set=${encodeURIComponent(prefill.setId)}` : '';
-        const qUrl = `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${setParam}`;
+        const shuffleParam = (prefill && prefill.setId && prefill.shuffle) ? '&shuffle=1' : '';
+        const matrixParam = (prefill && prefill.matrixParam) ? `&matrix=${encodeURIComponent(prefill.matrixParam)}` : '';
+        const qUrl = `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${gradeParam}${setParam}${shuffleParam}${matrixParam}`;
         if ($('tp-assign-quick-url')) $('tp-assign-quick-url').value = qUrl;
         if ($('tp-assign-qr') && window.APP_QR) $('tp-assign-qr').innerHTML = window.APP_QR.toSvg(qUrl, 120);
       };

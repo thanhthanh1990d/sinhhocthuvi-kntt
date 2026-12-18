@@ -303,10 +303,13 @@ window.APP_DOCX = (function () {
 
         const widthAttr = cell.getAttribute('data-w-pct');
         const tcW = widthAttr ? `<w:tcW w:w="${Number(widthAttr)}" w:type="pct"/>` : '';
+        const colSpanVal = Number(cell.getAttribute('colspan')) || 1;
+        const gridSpanXml = colSpanVal > 1 ? `<w:gridSpan w:val="${colSpanVal}"/>` : '';
         return `
           <w:tc>
             <w:tcPr>
               ${tcW}
+              ${gridSpanXml}
               <w:tcBorders>${borderVal}</w:tcBorders>
               ${shd}
               <w:tcMar><w:top w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
@@ -403,6 +406,11 @@ window.APP_DOCX = (function () {
 
         if (tag === 'table') {
           blocksXml.push(buildTableXml(node));
+          return;
+        }
+
+        if (cls.includes('ws-page-break')) {
+          blocksXml.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
           return;
         }
 

@@ -142,6 +142,12 @@
     } catch (e) {}
   }
 
+  function getDefaultChapterWeights(grade) {
+    const g = Number(grade) || 12;
+    if (g === 11) return { 1: 50, 2: 50 };
+    return { 1: 35, 2: 35, 3: 30 };
+  }
+
   function getDefaultConfigForGrade(grade) {
     const g = Number(grade) || 12;
     const presetKey = (GRADE_META[g] && GRADE_META[g].defaultPreset) || 'std28';
@@ -157,7 +163,13 @@
         shortCount: clampInt(saved.shortCount, 0, 40, base.shortCount),
         shortPts: clampNum(saved.shortPts, 0.05, 5, base.shortPts),
         durationMin: clampInt(saved.durationMin, 5, 180, base.durationMin),
-        essayNotePts: clampNum(saved.essayNotePts, 0, 10, base.essayNotePts || 0)
+        essayNotePts: clampNum(saved.essayNotePts, 0, 10, base.essayNotePts || 0),
+        cogWeights: saved.cogWeights && typeof saved.cogWeights === 'object'
+          ? { nb: clampInt(saved.cogWeights.nb, 0, 100, 40), th: clampInt(saved.cogWeights.th, 0, 100, 30), vd: clampInt(saved.cogWeights.vd, 0, 100, 30) }
+          : { nb: 40, th: 30, vd: 30 },
+        chapterWeights: saved.chapterWeights && typeof saved.chapterWeights === 'object'
+          ? { ...getDefaultChapterWeights(g), ...saved.chapterWeights }
+          : getDefaultChapterWeights(g)
       };
     }
     return {
@@ -169,7 +181,9 @@
       shortCount: base.shortCount,
       shortPts: base.shortPts,
       durationMin: base.durationMin,
-      essayNotePts: base.essayNotePts || 0
+      essayNotePts: base.essayNotePts || 0,
+      cogWeights: { nb: 40, th: 30, vd: 30 },
+      chapterWeights: getDefaultChapterWeights(g)
     };
   }
 
@@ -196,7 +210,7 @@
     activeSetId: 'builtin',
     practiceAnswers: {},
 
-    // Tab 2 Exam Simulator
+    // Tab 2 Exam Simulator + Teacher 3-Step Exam Designer
     exam: {
       phase: 'setup',     // 'setup' | 'running' | 'finished'
       preset: initialGradeCfg.preset,
@@ -209,7 +223,21 @@
       startedAt: 0,
       finishedAt: 0,
       scoreReport: null,
-      onlyUnansweredFilter: false
+      onlyUnansweredFilter: false,
+      designerStep: 1,
+      outlineSetId: '',
+      outlinePct: 0,
+      extraPoolId: 'builtin',
+      cogWeights: { ...initialGradeCfg.cogWeights },
+      chapterWeights: { ...initialGradeCfg.chapterWeights },
+      draftExamQuestions: [],
+      swapTargetIdx: null,
+      exportIncludeMatrix: true,
+      exportVariantsCount: 1,
+      assignMode: 'fixed',
+      assignShuffle: true,
+      pendingMatrixSpec: null,
+      pendingShuffleFlag: false
     },
 
     // Tab 3 AI & Document Studio
@@ -425,8 +453,13 @@
       state.exam.phase = 'setup';
       state.exam.preset = gCfg.preset;
       state.exam.config = { ...gCfg };
+      state.exam.cogWeights = { ...(gCfg.cogWeights || { nb: 40, th: 30, vd: 30 }) };
+      state.exam.chapterWeights = { ...(gCfg.chapterWeights || getDefaultChapterWeights(g)) };
       state.exam.sourceSetId = state.activeSetId;
       state.exam.durationSec = gCfg.durationMin * 60;
+      state.exam.draftExamQuestions = [];
+      state.exam.swapTargetIdx = null;
+      state.exam.pendingMatrixSpec = null;
     }
     if (!state.studio.draftQuestions.length || opts.updateDraftTitle) {
       state.studio.draftTitle = `Bộ đề cương Ôn tập Cuối kỳ I — Sinh học ${g}`;
@@ -991,27 +1024,314 @@
     };
   }
 
+  function getQuestionCogTier(q) {
+    if (window.APP_TEACHER_BANK && typeof window.APP_TEACHER_BANK.normalizeCognitiveTier === 'function') {
+      return window.APP_TEACHER_BANK.normalizeCognitiveTier(q);
+    }
+    const raw = String((q && (q.level || q.cogLevel)) || '').trim().toUpperCase();
+    if (raw === 'TH' || raw === 'HIEU') return 'th';
+    if (raw === 'VD' || raw === 'VDC') return 'vd';
+    return 'nb';
+  }
+
+  function normExamStemKey(q) {
+    if (window.APP_TEACHER_BANK && typeof window.APP_TEACHER_BANK.normalizeQuestionStem === 'function') {
+      return window.APP_TEACHER_BANK.normalizeQuestionStem(q && (q.question || q.prompt) || '');
+    }
+    return String((q && (q.question || q.prompt)) || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 120);
+  }
+
+  function getExamSourcePoolByKey(poolId, grade) {
+    const g = Number(grade) || state.activeGrade || 12;
+    const key = String(poolId || 'builtin');
+    const dedupe = list => {
+      const seen = new Set();
+      return (list || []).filter(q => {
+        if (!q) return false;
+        const k = normExamStemKey(q);
+        if (k && seen.has(k)) return false;
+        if (k) seen.add(k);
+        return true;
+      });
+    };
+    if (key === 'pool_basic' || key === 'pool_vip') {
+      const poolSets = (state.library.cloudPoolSets || []).filter(s => {
+        if (Number(s.grade || 12) !== g) return false;
+        return key === 'pool_basic' ? s.poolTier !== 'vip' : true;
+      });
+      const merged = [];
+      poolSets.forEach(s => { if (Array.isArray(s.questions)) merged.push(...s.questions); });
+      merged.push(...getBuiltinUnifiedList(g));
+      return dedupe(merged);
+    }
+    if (key !== 'builtin') {
+      const cs = findSetById(key);
+      if (cs && Array.isArray(cs.questions) && cs.questions.length) return dedupe(cs.questions);
+    }
+    return dedupe(getBuiltinUnifiedList(g));
+  }
+
+  function allocateByWeights(total, keys, weightMap) {
+    const n = Math.max(0, Math.round(total));
+    const out = {};
+    keys.forEach(k => { out[k] = 0; });
+    if (n === 0 || !keys.length) return out;
+    const sumW = keys.reduce((s, k) => s + Math.max(0, Number(weightMap && weightMap[k]) || 0), 0);
+    const exacts = keys.map(k => {
+      const w = sumW > 0 ? (Math.max(0, Number(weightMap && weightMap[k]) || 0) / sumW) : (1 / keys.length);
+      const raw = n * w;
+      return { k, base: Math.floor(raw), rem: raw - Math.floor(raw) };
+    });
+    let used = 0;
+    exacts.forEach(e => { out[e.k] = e.base; used += e.base; });
+    exacts.sort((a, b) => b.rem - a.rem);
+    for (let i = 0; i < n - used; i++) {
+      out[exacts[i % exacts.length].k] += 1;
+    }
+    return out;
+  }
+
+  function pickStratifiedFromPool(candidates, chTargetMap, cogTargetMap, countNeeded, usedStems, rng, srcTag) {
+    if (countNeeded <= 0 || !candidates.length) return [];
+    const shuffled = pickSeeded(candidates.filter(q => {
+      const k = normExamStemKey(q);
+      return !k || !usedStems.has(k);
+    }), candidates.length, rng);
+    const picked = [];
+    const usedIds = new Set();
+
+    const chKeys = Object.keys(chTargetMap).map(Number);
+    const cogKeys = ['nb', 'th', 'vd'];
+
+    const takeMatch = pred => {
+      for (let i = 0; i < shuffled.length && picked.length < countNeeded; i++) {
+        const q = shuffled[i];
+        if (usedIds.has(i)) continue;
+        const ch = chTargetMap[Number(q.chapter)] !== undefined ? Number(q.chapter) : chKeys[0];
+        const cg = getQuestionCogTier(q);
+        if (!pred(ch, cg)) continue;
+        usedIds.add(i);
+        const k = normExamStemKey(q);
+        if (k) usedStems.add(k);
+        if (chTargetMap[ch] > 0) chTargetMap[ch] -= 1;
+        if (cogTargetMap[cg] > 0) cogTargetMap[cg] -= 1;
+        picked.push({ ...q, _srcTag: srcTag, _cogTier: cg });
+      }
+    };
+
+    // Pass 1: Khớp cả Chương cần & Mức độ cần
+    takeMatch((ch, cg) => (chTargetMap[ch] || 0) > 0 && (cogTargetMap[cg] || 0) > 0);
+    // Pass 2: Khớp Chương cần (chấp nhận mức độ còn thiếu gần nhất)
+    if (picked.length < countNeeded) takeMatch(ch => (chTargetMap[ch] || 0) > 0);
+    // Pass 3: Khớp Mức độ cần
+    if (picked.length < countNeeded) takeMatch((_, cg) => (cogTargetMap[cg] || 0) > 0);
+    // Pass 4: Bù câu còn lại cùng dạng
+    if (picked.length < countNeeded) takeMatch(() => true);
+
+    return picked;
+  }
+
+  function buildExamByMatrixSpec(spec, rng) {
+    const useRng = rng || Math.random;
+    const g = Number(spec && spec.grade) || state.activeGrade || 12;
+    const cfg = (spec && spec.config) || state.exam.config || getDefaultConfigForGrade(g);
+    const outlineSet = spec && spec.outlineSetId ? findSetById(spec.outlineSetId) : null;
+    const outlineList = outlineSet && Array.isArray(outlineSet.questions) ? outlineSet.questions : [];
+    const outlinePct = outlineList.length ? clampInt(spec.outlinePct, 0, 100, 0) : 0;
+    const extraList = getExamSourcePoolByKey((spec && spec.extraPoolId) || 'builtin', g);
+
+    const bankMeta = getBankForGrade(g);
+    const chKeys = (bankMeta.CHAPTERS || [{ id: 1 }, { id: 2 }, { id: 3 }]).map(c => Number(c.id));
+    const chWeights = (spec && spec.chapterWeights) || getDefaultChapterWeights(g);
+    const cogWeights = (spec && spec.cogWeights) || { nb: 40, th: 30, vd: 30 };
+
+    const targetsByType = {
+      mcq: clampInt(cfg.mcqCount, 0, 100, 18),
+      tf: clampInt(cfg.tfCount, 0, 30, 4),
+      short: clampInt(cfg.shortCount, 0, 40, 6)
+    };
+    const totalAll = targetsByType.mcq + targetsByType.tf + targetsByType.short;
+    const globalChRem = allocateByWeights(totalAll, chKeys, chWeights);
+    const globalCogRem = allocateByWeights(totalAll, ['nb', 'th', 'vd'], cogWeights);
+    const usedStems = new Set();
+
+    const result = [];
+    ['mcq', 'tf', 'short'].forEach(tKey => {
+      const target = targetsByType[tKey];
+      if (target <= 0) return;
+      const oPool = outlineList.filter(q => q && q.type === tKey);
+      const ePool = extraList.filter(q => q && q.type === tKey);
+      const oCount = oPool.length ? Math.min(oPool.length, Math.round((target * outlinePct) / 100)) : 0;
+      const pickedO = oCount > 0
+        ? pickStratifiedFromPool(oPool, globalChRem, globalCogRem, oCount, usedStems, useRng, 'outline')
+        : [];
+      const eCount = target - pickedO.length;
+      const pickedE = eCount > 0
+        ? pickStratifiedFromPool(ePool, globalChRem, globalCogRem, eCount, usedStems, useRng, 'bank')
+        : [];
+      const combined = [...pickedO, ...pickedE];
+      // Nếu nguồn bổ sung vẫn thiếu, bù tiếp từ đề cương nếu còn dư
+      if (combined.length < target && oPool.length > pickedO.length) {
+        combined.push(...pickStratifiedFromPool(oPool, globalChRem, globalCogRem, target - combined.length, usedStems, useRng, 'outline'));
+      }
+      result.push(...combined);
+    });
+    return result;
+  }
+
+  function auditExamQuestions(questions, spec, grade) {
+    const all = Array.isArray(questions) ? questions : [];
+    const CURATOR = window.APP_CURATOR;
+    const visRe = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+    const stemCounts = {};
+    all.forEach(q => {
+      const k = normExamStemKey(q);
+      if (k) stemCounts[k] = (stemCounts[k] || 0) + 1;
+    });
+
+    const cogCounts = { nb: 0, th: 0, vd: 0 };
+    const chCounts = {};
+    let qScoreSum = 0;
+    let warnCount = 0;
+    let outlineCount = 0;
+
+    const perQuestion = all.map(q => {
+      const cogTier = getQuestionCogTier(q);
+      cogCounts[cogTier] += 1;
+      const chId = Number(q.chapter) || 1;
+      chCounts[chId] = (chCounts[chId] || 0) + 1;
+      if (q._srcTag === 'outline') outlineCount += 1;
+
+      const auditRes = (CURATOR && typeof CURATOR.classifyQuestionCognitive === 'function')
+        ? CURATOR.classifyQuestionCognitive(q)
+        : { qualityScore: 80, hasAnswer: true, qualityReasons: [] };
+      const warnings = [...(auditRes.qualityReasons || [])];
+      const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
+      if (visRe.test(q.question || '') && !hasVis) warnings.push('Thiếu ảnh/bảng minh họa');
+      const sk = normExamStemKey(q);
+      if (sk && stemCounts[sk] > 1) warnings.push('Trùng nội dung trong đề');
+      if (warnings.length) warnCount += 1;
+      qScoreSum += Number(auditRes.qualityScore) || 75;
+
+      return {
+        cogTier,
+        qualityScore: Number(auditRes.qualityScore) || 75,
+        warnings,
+        isOutline: q._srcTag === 'outline'
+      };
+    });
+
+    const total = all.length;
+    const pct = n => (total > 0 ? Math.round((n / total) * 100) : 0);
+    return {
+      total,
+      outlineCount,
+      outlinePctActual: pct(outlineCount),
+      cogCounts,
+      nbPct: pct(cogCounts.nb),
+      thPct: pct(cogCounts.th),
+      vdPct: pct(cogCounts.vd),
+      chCounts,
+      avgQuality: total > 0 ? Math.round(qScoreSum / total) : 0,
+      warnCount,
+      perQuestion
+    };
+  }
+
+  function findSwapCandidates(targetQ, currentList, spec, grade) {
+    if (!targetQ) return [];
+    const g = Number(grade) || state.activeGrade || 12;
+    const used = new Set((currentList || []).map(normExamStemKey).filter(Boolean));
+    const targetCh = Number(targetQ.chapter) || 1;
+    const targetCog = getQuestionCogTier(targetQ);
+    const pool = [];
+    if (spec && spec.outlineSetId) {
+      const os = findSetById(spec.outlineSetId);
+      if (os && Array.isArray(os.questions)) os.questions.forEach(q => pool.push({ ...q, _srcTag: 'outline' }));
+    }
+    getExamSourcePoolByKey((spec && spec.extraPoolId) || 'builtin', g).forEach(q => pool.push({ ...q, _srcTag: 'bank' }));
+
+    const seen = new Set();
+    const candidates = [];
+    pool.forEach(q => {
+      if (!q || q.type !== targetQ.type) return;
+      const k = normExamStemKey(q);
+      if (!k || used.has(k) || seen.has(k)) return;
+      seen.add(k);
+      const qCog = getQuestionCogTier(q);
+      const qCh = Number(q.chapter) || 1;
+      let score = 0;
+      if (qCh === targetCh) score += 20;
+      if (qCog === targetCog) score += 10;
+      if (q._srcTag === targetQ._srcTag) score += 3;
+      candidates.push({ q, qCog, qCh, score });
+    });
+    candidates.sort((a, b) => b.score - a.score);
+    return candidates.slice(0, 8);
+  }
+
+  function encodeMatrixSpec(spec) {
+    try {
+      const compact = {
+        g: Number(spec.grade) || 12,
+        c: spec.config,
+        op: Number(spec.outlinePct) || 0,
+        oid: spec.outlineSetId || '',
+        eid: spec.extraPoolId || 'builtin',
+        cw: spec.chapterWeights || {},
+        mw: spec.cogWeights || { nb: 40, th: 30, vd: 30 }
+      };
+      const json = JSON.stringify(compact);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function decodeMatrixSpec(b64) {
+    try {
+      if (!b64) return null;
+      const norm = String(b64).replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(norm);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const raw = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+      if (!raw || typeof raw !== 'object') return null;
+      return {
+        grade: [10, 11, 12].includes(Number(raw.g)) ? Number(raw.g) : 12,
+        config: raw.c || null,
+        outlinePct: Number(raw.op) || 0,
+        outlineSetId: raw.oid || '',
+        extraPoolId: raw.eid || 'builtin',
+        chapterWeights: raw.cw || null,
+        cogWeights: raw.mw || { nb: 40, th: 30, vd: 30 }
+      };
+    } catch {
+      return null;
+    }
+  }
+
   function buildExamQuestions(preset, sourceSetId, rng, cfgOverride) {
     const useRng = rng || Math.random;
     const customSet = findSetById(sourceSetId);
-    const sourcePool = customSet && Array.isArray(customSet.questions) && customSet.questions.length
-      ? customSet.questions
-      : getBuiltinUnifiedList(state.activeGrade);
+    const g = state.activeGrade || 12;
+    const cfg = cfgOverride || state.exam.config || getDefaultConfigForGrade(g);
 
-    if (preset === 'custom_set' && customSet) {
-      return sourcePool.map((q, i) => ({ ...q, examIdx: i }));
+    if (preset === 'custom_set' && customSet && Array.isArray(customSet.questions)) {
+      return customSet.questions.map((q, i) => ({ ...q, examIdx: i }));
     }
-
-    const mcqs = sourcePool.filter(q => q.type === 'mcq');
-    const tfs = sourcePool.filter(q => q.type === 'tf');
-    const shorts = sourcePool.filter(q => q.type === 'short');
-
-    const cfg = cfgOverride || state.exam.config || getDefaultConfigForGrade(state.activeGrade);
-    return [
-      ...pickSeeded(mcqs, clampInt(cfg.mcqCount, 0, 100, 18), useRng),
-      ...pickSeeded(tfs, clampInt(cfg.tfCount, 0, 30, 4), useRng),
-      ...pickSeeded(shorts, clampInt(cfg.shortCount, 0, 40, 6), useRng)
-    ];
+    return buildExamByMatrixSpec({
+      grade: g,
+      config: cfg,
+      outlineSetId: customSet ? customSet.id : '',
+      outlinePct: customSet ? 100 : 0,
+      extraPoolId: 'builtin',
+      chapterWeights: getDefaultChapterWeights(g),
+      cogWeights: (cfg && cfg.cogWeights) || { nb: 40, th: 30, vd: 30 }
+    }, useRng);
   }
 
   function scoreExam(questions, answers, cfgOverride) {
@@ -1071,9 +1391,16 @@
 
   function startExamRun(overrideQuestions = null, overrideDurationMin = 0) {
     const ex = state.exam;
-    ex.questions = Array.isArray(overrideQuestions) && overrideQuestions.length
-      ? overrideQuestions
-      : buildExamQuestions(ex.preset, ex.sourceSetId, Math.random, ex.config);
+    if (Array.isArray(overrideQuestions) && overrideQuestions.length) {
+      ex.questions = overrideQuestions;
+    } else if (ex.pendingMatrixSpec) {
+      ex.questions = buildExamByMatrixSpec(ex.pendingMatrixSpec, Math.random);
+    } else {
+      ex.questions = buildExamQuestions(ex.preset, ex.sourceSetId, Math.random, ex.config);
+    }
+    if (ex.pendingShuffleFlag && !Array.isArray(overrideQuestions) && window.APP_TEACHER_BANK && typeof window.APP_TEACHER_BANK.shuffleQuestionsForVariant === 'function') {
+      ex.questions = window.APP_TEACHER_BANK.shuffleQuestionsForVariant(ex.questions, Math.floor(Math.random() * 1e6) + Date.now(), { shuffleMcqOptions: true });
+    }
     if (!ex.questions.length) {
       alert('Nguồn đề hiện tại chưa có câu hỏi phù hợp với cấu hình đã chọn. Vui lòng tăng số câu hoặc chọn bộ đề khác.');
       return;
@@ -1137,6 +1464,644 @@
     renderExamTab();
   }
 
+  function getTeacherDesignerSpec(ex, grade) {
+    const g = Number(grade) || state.activeGrade || 12;
+    return {
+      grade: g,
+      config: ex.config || getDefaultConfigForGrade(g),
+      outlineSetId: ex.outlineSetId || '',
+      outlinePct: ex.outlineSetId ? clampInt(ex.outlinePct, 0, 100, 50) : 0,
+      extraPoolId: ex.extraPoolId || 'builtin',
+      chapterWeights: ex.chapterWeights || getDefaultChapterWeights(g),
+      cogWeights: ex.cogWeights || { nb: 40, th: 30, vd: 30 }
+    };
+  }
+
+  function renderTeacherExamDesigner(box, { ex, gm, displaySets }) {
+    const g = state.activeGrade;
+    const bankMeta = getBankForGrade(g);
+    const chapters = bankMeta.CHAPTERS || [{ id: 1, short: 'Ch.1' }, { id: 2, short: 'Ch.2' }, { id: 3, short: 'Ch.3' }];
+    const gradeSets = displaySets.filter(s => (Number(s.grade) || 12) === g);
+    const setChoices = gradeSets.length ? gradeSets : displaySets;
+    if (ex.outlineSetId && !setChoices.some(s => s.id === ex.outlineSetId)) {
+      ex.outlineSetId = '';
+      ex.outlinePct = 0;
+    }
+
+    const cfg = ex.config || getDefaultConfigForGrade(g);
+    const spec = getTeacherDesignerSpec(ex, g);
+    const extraPool = getExamSourcePoolByKey(ex.extraPoolId || 'builtin', g);
+    const outlineSetObj = ex.outlineSetId ? findSetById(ex.outlineSetId) : null;
+    const outlineList = (outlineSetObj && Array.isArray(outlineSetObj.questions)) ? outlineSetObj.questions : [];
+    const avail = {
+      mcq: extraPool.filter(q => q.type === 'mcq').length + outlineList.filter(q => q.type === 'mcq').length,
+      tf: extraPool.filter(q => q.type === 'tf').length + outlineList.filter(q => q.type === 'tf').length,
+      short: extraPool.filter(q => q.type === 'short').length + outlineList.filter(q => q.type === 'short').length
+    };
+    const summary = getExamConfigSummary(cfg, null);
+
+    if (ex.designerStep === 3 && (!Array.isArray(ex.draftExamQuestions) || !ex.draftExamQuestions.length)) {
+      ex.draftExamQuestions = buildExamByMatrixSpec(spec, Math.random);
+    }
+
+    const audit = ex.draftExamQuestions.length
+      ? auditExamQuestions(ex.draftExamQuestions, spec, g)
+      : { total: 0, outlineCount: 0, outlinePctActual: 0, nbPct: 0, thPct: 0, vdPct: 0, avgQuality: 0, warnCount: 0, perQuestion: [] };
+
+    const tState = (CLOUD && CLOUD.getCachedTeacherState) ? CLOUD.getCachedTeacherState() : {};
+    const canVip = Boolean((CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin()) || tState.isVipActive);
+    const hasBasicPool = (state.library.cloudPoolSets || []).some(s => Number(s.grade || 12) === g && s.poolTier !== 'vip');
+    const cog = ex.cogWeights || { nb: 40, th: 30, vd: 30 };
+    const chW = ex.chapterWeights || getDefaultChapterWeights(g);
+    const cogSum = (Number(cog.nb) || 0) + (Number(cog.th) || 0) + (Number(cog.vd) || 0);
+    const chSum = chapters.reduce((s, c) => s + (Number(chW[c.id]) || 0), 0);
+    const curStep = ex.designerStep || 1;
+    const cogBadge = { nb: ['NB • Biết', 'blue'], th: ['TH • Hiểu', 'green'], vd: ['VD • Vận dụng', 'purple'] };
+    const swapListCache = {};
+
+    box.innerHTML = `
+      <div class="section-box" style="margin-bottom:10px">
+        <div class="section-title-row" style="margin-bottom:6px">
+          <div class="title-row">
+            <h3 style="margin:0">📝 Xưởng Biên soạn Đề chuẩn Bộ GD&amp;ĐT — ${escapeHtml(gm.label)}</h3>
+            <span class="badge green">CV 7991 • 2025</span>
+          </div>
+          <button type="button" id="btn-hk1-ex-preview" class="small-btn accent-outline">👁️ Xem thử như HS</button>
+        </div>
+        <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill">
+          <span>📊 <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • ${summary.durationMin} phút • ${formatPts(summary.objMax)}đ${summary.essayNotePts > 0 ? ` + ${formatPts(summary.essayNotePts)}đ TL` : ''}</span>
+          <span>📚 Đề cương: <strong>${spec.outlinePct}%</strong> • Ma trận: <strong>${cog.nb || 0}-${cog.th || 0}-${cog.vd || 0}%</strong></span>
+        </div>
+      </div>
+
+      <div class="hk1-designer-wrap">
+        <!-- BƯỚC 1 -->
+        <div class="hk1-acc-step ${curStep === 1 ? 'is-open' : ''}">
+          <button type="button" class="hk1-acc-head" data-td-step="1">
+            <span class="hk1-acc-head-left">
+              <span class="hk1-acc-num">1</span>
+              <strong>Khung cấu trúc đề &amp; Tỉ lệ câu hỏi từ Đề cương</strong>
+            </span>
+            <span class="badge blue">${summary.totalQ} câu • ${spec.outlinePct}% Đề cương ${curStep === 1 ? '▴' : '▾'}</span>
+          </button>
+          <div class="hk1-acc-body ${curStep === 1 ? '' : 'hidden'}">
+            <div class="hk1-filters-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+              <label class="export-field">
+                <span>Mẫu cấu trúc Bộ GD&amp;ĐT (${escapeHtml(gm.short)}):</span>
+                <select id="hk1-ex-preset" class="compact-select">
+                  ${Object.values(EXAM_PRESETS).map(p => `<option value="${p.id}" ${ex.preset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+                </select>
+              </label>
+              <label class="export-field">
+                <span>Đề cương ôn tập của GV (nếu muốn trộn):</span>
+                <select id="hk1-td-outline-set" class="compact-select">
+                  <option value="">-- Không lấy từ Đề cương (0%) --</option>
+                  ${setChoices.map(s => `<option value="${escapeHtml(s.id)}" ${ex.outlineSetId === s.id ? 'selected' : ''}>📄 ${escapeHtml(s.title)} (${(s.questions || []).length} câu)</option>`).join('')}
+                </select>
+              </label>
+              <label class="export-field">
+                <span>Nguồn bổ sung câu ngoài Đề cương:</span>
+                <select id="hk1-td-extra-pool" class="compact-select">
+                  <option value="builtin" ${ex.extraPoolId === 'builtin' ? 'selected' : ''}>📚 Ngân hàng chuẩn ${escapeHtml(gm.short)} (100 câu)</option>
+                  ${hasBasicPool ? `<option value="pool_basic" ${ex.extraPoolId === 'pool_basic' ? 'selected' : ''}>🌐 Kho dùng chung Cơ bản + Ngân hàng chuẩn</option>` : ''}
+                  ${canVip ? `<option value="pool_vip" ${ex.extraPoolId === 'pool_vip' ? 'selected' : ''}>👑 Kho Tài nguyên Cấp cao + Kho chung</option>` : ''}
+                </select>
+              </label>
+            </div>
+
+            <div style="margin:10px 0;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+              <div class="section-title-row" style="margin-bottom:6px">
+                <strong style="font-size:0.86rem">🎚️ Tỉ lệ câu hỏi lấy từ Đề cương: <span id="hk1-td-pct-label" style="color:#0284c7">${spec.outlinePct}%</span></strong>
+                <span class="helper-text" style="font-size:0.78rem">${ex.outlineSetId ? `(${Math.round((summary.totalQ * spec.outlinePct) / 100)} câu Đề cương + ${summary.totalQ - Math.round((summary.totalQ * spec.outlinePct) / 100)} câu Nguồn bổ sung)` : 'Chọn một Đề cương ở trên để bật thanh kéo tỉ lệ'}</span>
+              </div>
+              <input type="range" id="hk1-td-outline-slider" min="0" max="100" step="5" value="${spec.outlinePct}" ${ex.outlineSetId ? '' : 'disabled'} style="width:100%" />
+              <div class="hk1-pill-row" style="margin-top:6px">
+                ${[0, 50, 70, 100].map(p => `<button type="button" class="hk1-pill-btn ${spec.outlinePct === p ? 'active' : ''}" data-td-pct="${p}" ${ex.outlineSetId ? '' : 'disabled'}>${p === 0 ? '0% Chỉ Ngân hàng' : (p === 100 ? '100% Đề cương' : `${p}% Đề cương`)}</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="hk1-custom-cfg-box" style="margin-top:8px">
+              <div class="section-title-row" style="margin-bottom:4px">
+                <strong style="font-size:0.85rem">Chi tiết số câu, thang điểm &amp; thời gian (sẵn có ~${avail.mcq} TN • ${avail.tf} Đ/S • ${avail.short} Số)</strong>
+                <button type="button" id="btn-hk1-save-grade-cfg" class="small-btn primary-outline">💾 Lưu mặc định ${escapeHtml(gm.short)}</button>
+              </div>
+              <div class="hk1-custom-cfg-grid">
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head"><span>Phần I (MCQ)</span><span class="hk1-cfg-avail">có ${avail.mcq} câu</span></div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini"><span>Số câu</span><input type="number" id="cfg-mcq-cnt" min="0" max="100" value="${cfg.mcqCount}" /></label>
+                    <label class="hk1-cfg-mini"><span>Điểm/câu</span><input type="number" id="cfg-mcq-pts" step="0.05" min="0.05" max="5" value="${cfg.mcqPts}" /></label>
+                  </div>
+                </div>
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head"><span>Phần II (Đ/S)</span><span class="hk1-cfg-avail">có ${avail.tf} câu</span></div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini"><span>Số câu</span><input type="number" id="cfg-tf-cnt" min="0" max="30" value="${cfg.tfCount}" /></label>
+                    <label class="hk1-cfg-mini"><span>Điểm tối đa</span><input type="number" id="cfg-tf-pts" step="0.1" min="0.1" max="5" value="${cfg.tfPts}" /></label>
+                  </div>
+                </div>
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head"><span>Phần III (Số)</span><span class="hk1-cfg-avail">có ${avail.short} câu</span></div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini"><span>Số câu</span><input type="number" id="cfg-short-cnt" min="0" max="40" value="${cfg.shortCount}" /></label>
+                    <label class="hk1-cfg-mini"><span>Điểm/câu</span><input type="number" id="cfg-short-pts" step="0.05" min="0.05" max="5" value="${cfg.shortPts}" /></label>
+                  </div>
+                </div>
+                <div class="hk1-cfg-card">
+                  <div class="hk1-cfg-card-head"><span>⏱️ Thời gian &amp; Tự luận</span></div>
+                  <div class="hk1-cfg-pair">
+                    <label class="hk1-cfg-mini"><span>Phút</span><input type="number" id="cfg-dur-min" min="5" max="180" value="${cfg.durationMin}" /></label>
+                    <label class="hk1-cfg-mini"><span>Tự luận (đ)</span><input type="number" id="cfg-essay-pts" step="0.5" min="0" max="10" value="${cfg.essayNotePts || 0}" /></label>
+                  </div>
+                </div>
+              </div>
+              <div id="hk1-cfg-saved-msg" class="feedback-box success hidden" style="margin-top:6px"></div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:10px">
+              <button type="button" id="btn-hk1-td-next2" class="ctrl-btn export-primary">Tiếp tục Bước 2: Thiết lập Ma trận →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BƯỚC 2 -->
+        <div class="hk1-acc-step ${curStep === 2 ? 'is-open' : ''}">
+          <button type="button" class="hk1-acc-head" data-td-step="2">
+            <span class="hk1-acc-head-left">
+              <span class="hk1-acc-num">2</span>
+              <strong>Ma trận Chương &amp; Mức độ Nhận thức (Biết – Hiểu – Vận dụng)</strong>
+            </span>
+            <span class="badge purple">NB ${cog.nb || 0}% • TH ${cog.th || 0}% • VD ${cog.vd || 0}% ${curStep === 2 ? '▴' : '▾'}</span>
+          </button>
+          <div class="hk1-acc-body ${curStep === 2 ? '' : 'hidden'}">
+            <div style="margin-bottom:10px">
+              <div class="section-title-row" style="margin-bottom:6px">
+                <strong style="font-size:0.86rem">🧠 Tỉ lệ Mức độ Nhận thức (chuẩn CV 7991)</strong>
+                <span class="badge ${cogSum === 100 ? 'green' : 'amber'}">Tổng: ${cogSum}% ${cogSum !== 100 ? '(tự chuẩn hóa về 100%)' : ''}</span>
+              </div>
+              <div class="hk1-pill-row" style="margin-bottom:8px">
+                <button type="button" class="hk1-pill-btn ${cog.nb === 40 && cog.th === 30 && cog.vd === 30 ? 'active' : ''}" data-td-cog="40,30,30">🎯 Chuẩn Bộ 40–30–30</button>
+                <button type="button" class="hk1-pill-btn ${cog.nb === 50 && cog.th === 30 && cog.vd === 20 ? 'active' : ''}" data-td-cog="50,30,20">📘 Cơ bản 50–30–20</button>
+                <button type="button" class="hk1-pill-btn ${cog.nb === 30 && cog.th === 40 && cog.vd === 30 ? 'active' : ''}" data-td-cog="30,40,30">🔥 Phân hóa 30–40–30</button>
+                <button type="button" class="hk1-pill-btn ${cog.nb === 50 && cog.th === 50 && cog.vd === 0 ? 'active' : ''}" data-td-cog="50,50,0">⚡ Kiểm tra nhanh 50–50–0</button>
+              </div>
+              <div class="hk1-matrix-grid">
+                <label class="hk1-cfg-card"><span style="font-size:0.8rem;font-weight:700">Nhận biết (%)</span><input type="number" id="hk1-td-cog-nb" class="practice-input" min="0" max="100" value="${cog.nb || 0}" /></label>
+                <label class="hk1-cfg-card"><span style="font-size:0.8rem;font-weight:700">Thông hiểu (%)</span><input type="number" id="hk1-td-cog-th" class="practice-input" min="0" max="100" value="${cog.th || 0}" /></label>
+                <label class="hk1-cfg-card"><span style="font-size:0.8rem;font-weight:700">Vận dụng / VDC (%)</span><input type="number" id="hk1-td-cog-vd" class="practice-input" min="0" max="100" value="${cog.vd || 0}" /></label>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-title-row" style="margin-bottom:6px">
+                <strong style="font-size:0.86rem">📚 Phân bổ tỉ lệ theo Chương (${escapeHtml(gm.short)})</strong>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span class="badge ${chSum === 100 ? 'green' : 'amber'}">Tổng: ${chSum}%</span>
+                  <button type="button" id="btn-hk1-td-even-ch" class="small-btn">⚖️ Chia đều</button>
+                </div>
+              </div>
+              <div class="hk1-matrix-grid">
+                ${chapters.map(ch => `
+                  <label class="hk1-cfg-card">
+                    <span style="font-size:0.8rem;font-weight:700">${escapeHtml(ch.short)} (%)</span>
+                    <input type="number" class="practice-input" data-td-ch-inp="${ch.id}" min="0" max="100" value="${chW[ch.id] !== undefined ? chW[ch.id] : Math.round(100 / chapters.length)}" />
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
+              <button type="button" class="small-btn" data-td-step="1">← Quay lại Bước 1</button>
+              <button type="button" id="btn-hk1-td-generate" class="ctrl-btn export-primary">⚡ Rút đề theo Ma trận &amp; Kiểm định</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BƯỚC 3 -->
+        <div class="hk1-acc-step ${curStep === 3 ? 'is-open' : ''}">
+          <button type="button" class="hk1-acc-head" data-td-step="3">
+            <span class="hk1-acc-head-left">
+              <span class="hk1-acc-num">3</span>
+              <strong>Kiểm định Chất lượng, Đổi từng câu &amp; Giao / Xuất hồ sơ chuẩn Bộ</strong>
+            </span>
+            <span class="badge ${audit.warnCount ? 'amber' : 'green'}">${audit.total} câu • CL ${audit.avgQuality}/100 ${curStep === 3 ? '▴' : '▾'}</span>
+          </button>
+          <div class="hk1-acc-body ${curStep === 3 ? '' : 'hidden'}">
+            <div class="feedback-box ${audit.warnCount ? 'info' : 'success'}" style="margin-bottom:10px;text-align:left">
+              <div><strong>📊 Đối soát thực tế:</strong> Khớp <strong>${audit.total}/${summary.totalQ} câu</strong> • Mức độ: <strong>Biết ${audit.nbPct}% – Hiểu ${audit.thPct}% – Vận dụng ${audit.vdPct}%</strong> • Trong Đề cương: <strong>${audit.outlinePctActual}%</strong> • Chất lượng TB: <strong>${audit.avgQuality}/100đ</strong></div>
+              ${audit.warnCount ? `<div style="margin-top:3px;color:#b45309">⚠️ Có <strong>${audit.warnCount} câu</strong> cần lưu ý (thiếu giải thích/ảnh hoặc trùng ý) — bấm <strong>🔄 Đổi câu</strong> ngay trên câu đó để thay thế.</div>` : ''}
+            </div>
+
+            <div style="padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px">
+              <div style="display:grid;gap:8px;margin-bottom:8px">
+                <div class="hk1-pill-row">
+                  <strong style="font-size:0.84rem">📤 Cách giao cho HS:</strong>
+                  <button type="button" class="hk1-pill-btn ${ex.assignMode !== 'dynamic' ? 'active' : ''}" data-td-assign-mode="fixed">📌 Giao Đề cố định đã chốt</button>
+                  <button type="button" class="hk1-pill-btn ${ex.assignMode === 'dynamic' ? 'active' : ''}" data-td-assign-mode="dynamic">🎲 Giao Đề động theo Ma trận (mỗi HS 1 đề)</button>
+                </div>
+                ${ex.assignMode !== 'dynamic' ? `
+                  <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px">
+                    <input type="checkbox" id="hk1-td-assign-shuffle" ${ex.assignShuffle !== false ? 'checked' : ''} />
+                    <span>🔀 Tự xáo thứ tự câu &amp; đáp án A/B/C/D cho từng học sinh khi thi online (chống quay cóp)</span>
+                  </label>
+                ` : '<div class="helper-text" style="margin:0;font-size:0.79rem">ℹ️ Link giao bài sẽ mang theo cấu hình Ma trận (% Đề cương, % Chương, % NB/TH/VD) để mỗi HS nhận một đề tương đương nhau.</div>'}
+                <div class="hk1-pill-row" style="border-top:1px dashed #cbd5e1;padding-top:8px">
+                  <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px">
+                    <input type="checkbox" id="hk1-td-inc-matrix" ${ex.exportIncludeMatrix !== false ? 'checked' : ''} />
+                    <span>📋 Kèm Bảng Ma trận 2 chiều chuẩn Bộ khi xuất Word/PDF</span>
+                  </label>
+                  <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;margin-left:8px">
+                    <span>Số mã đề trộn:</span>
+                    <select id="hk1-td-variants-cnt" class="compact-select">
+                      ${[1, 2, 3, 4].map(n => `<option value="${n}" ${(Number(ex.exportVariantsCount) || 1) === n ? 'selected' : ''}>${n} mã đề (101${n > 1 ? `..${100 + n}` : ''})</option>`).join('')}
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" id="btn-hk1-ex-assign" class="ctrl-btn export-primary">📤 Giao bài cho lớp</button>
+                <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất Word / PDF chuẩn Bộ</button>
+                <button type="button" id="btn-hk1-td-save-set" class="small-btn accent-outline">💾 Lưu thành Bộ đề riêng</button>
+                <button type="button" id="btn-hk1-td-redraw" class="small-btn">🔄 Rút đề mới</button>
+              </div>
+              <div id="hk1-td-action-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
+            </div>
+
+            <div class="hk1-draft-list">
+              ${ex.draftExamQuestions.map((q, idx) => {
+                const qa = audit.perQuestion[idx] || { cogTier: 'nb', qualityScore: 80, warnings: [], isOutline: false };
+                const lvMeta = cogBadge[qa.cogTier] || cogBadge.nb;
+                const pTag = q.type === 'mcq' ? 'Phần I' : (q.type === 'tf' ? 'Phần II (Đ/S)' : 'Phần III (Số)');
+                let swapCandidates = [];
+                if (ex.swapTargetIdx === idx) {
+                  swapCandidates = findSwapCandidates(q, ex.draftExamQuestions, spec, g);
+                  swapListCache[idx] = swapCandidates;
+                }
+                return `
+                  <div class="hk1-studio-q-card ${qa.warnings.length ? 'has-warn' : ''}">
+                    <div class="section-title-row" style="margin-bottom:6px">
+                      <div class="title-row">
+                        <strong>Câu ${idx + 1}</strong>
+                        <span class="badge blue">${pTag}</span>
+                        <span class="pill">Ch.${Number(q.chapter) || 1}</span>
+                        <span class="badge ${lvMeta[1]}">${lvMeta[0]}</span>
+                        <span class="badge ${qa.isOutline ? 'amber' : 'green'}">${qa.isOutline ? '📄 Đề cương' : '📚 Ngân hàng'}</span>
+                        <span class="pill">CL ${qa.qualityScore}đ</span>
+                        ${qa.warnings.length ? `<span class="badge amber" style="background:#fee2e2;color:#b91c1c">⚠️ ${escapeHtml(qa.warnings[0])}</span>` : ''}
+                      </div>
+                      <button type="button" class="small-btn primary-outline" data-td-swap="${idx}">🔄 ${ex.swapTargetIdx === idx ? 'Đóng' : 'Đổi câu'}</button>
+                    </div>
+                    <div style="font-size:0.88rem;font-weight:600;margin-bottom:4px">${renderQuestionVisualBody(q)}</div>
+                    ${q.type === 'mcq' ? `
+                      <div style="font-size:0.81rem;display:grid;gap:2px;color:#334155">
+                        ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✓ ' : ''}${String.fromCharCode(65 + oi)}. ${formatBioRichHtml(o)}</div>`).join('')}
+                      </div>
+                    ` : (q.type === 'tf' ? `
+                      <div style="font-size:0.81rem;display:grid;gap:2px;color:#334155">
+                        ${(q.statements || []).map(st => `<div>${formatBioRichHtml(st.text)} → <strong>${st.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
+                      </div>
+                    ` : `<div style="font-size:0.81rem;color:#15803d;font-weight:700">Đáp án số: ${escapeHtml(q.answer)}</div>`)}
+                    ${ex.swapTargetIdx === idx ? `
+                      <div class="hk1-swap-drawer">
+                        <strong style="font-size:0.81rem;color:#0369a1">Chọn câu thay thế (ưu tiên cùng Dạng, cùng Chương &amp; Mức độ):</strong>
+                        ${swapCandidates.length ? swapCandidates.map((cand, ci) => {
+                          const cm = cogBadge[cand.qCog] || cogBadge.nb;
+                          return `
+                            <div class="hk1-swap-item">
+                              <div style="flex:1">
+                                <div><span class="pill">Ch.${cand.qCh}</span> <span class="badge ${cm[1]}">${cm[0]}</span> <span class="badge ${cand.q._srcTag === 'outline' ? 'amber' : 'green'}">${cand.q._srcTag === 'outline' ? 'Đề cương' : 'Ngân hàng'}</span></div>
+                                <div style="margin-top:3px">${formatBioRichHtml(String(cand.q.question || '').slice(0, 150))}${String(cand.q.question || '').length > 150 ? '…' : ''}</div>
+                              </div>
+                              <button type="button" class="small-btn primary-outline" data-td-pick-swap="${idx}" data-cand-idx="${ci}">✓ Chọn</button>
+                            </div>
+                          `;
+                        }).join('') : '<div class="helper-text" style="margin:0">Không còn câu dự phòng nào khác cùng dạng chưa có trong đề.</div>'}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Bind Step 1/2/3 Accordion headers & actions
+    box.querySelectorAll('[data-td-step]').forEach(el => {
+      el.onclick = () => {
+        ex.designerStep = Number(el.dataset.tdStep) || 1;
+        ex.swapTargetIdx = null;
+        renderExamTab();
+      };
+    });
+
+    const syncStep1Inputs = () => {
+      ex.config = {
+        preset: ex.preset === 'custom_set' ? 'custom' : (ex.preset || 'custom'),
+        mcqCount: clampInt($('cfg-mcq-cnt') ? $('cfg-mcq-cnt').value : cfg.mcqCount, 0, 100, cfg.mcqCount),
+        mcqPts: clampNum($('cfg-mcq-pts') ? $('cfg-mcq-pts').value : cfg.mcqPts, 0.05, 5, cfg.mcqPts),
+        tfCount: clampInt($('cfg-tf-cnt') ? $('cfg-tf-cnt').value : cfg.tfCount, 0, 30, cfg.tfCount),
+        tfPts: clampNum($('cfg-tf-pts') ? $('cfg-tf-pts').value : cfg.tfPts, 0.1, 5, cfg.tfPts),
+        shortCount: clampInt($('cfg-short-cnt') ? $('cfg-short-cnt').value : cfg.shortCount, 0, 40, cfg.shortCount),
+        shortPts: clampNum($('cfg-short-pts') ? $('cfg-short-pts').value : cfg.shortPts, 0.05, 5, cfg.shortPts),
+        durationMin: clampInt($('cfg-dur-min') ? $('cfg-dur-min').value : cfg.durationMin, 5, 180, cfg.durationMin),
+        essayNotePts: clampNum($('cfg-essay-pts') ? $('cfg-essay-pts').value : (cfg.essayNotePts || 0), 0, 10, cfg.essayNotePts || 0),
+        cogWeights: { ...(ex.cogWeights || { nb: 40, th: 30, vd: 30 }) },
+        chapterWeights: { ...(ex.chapterWeights || getDefaultChapterWeights(g)) }
+      };
+    };
+
+    if ($('hk1-ex-preset')) {
+      $('hk1-ex-preset').onchange = e => {
+        const val = e.target.value;
+        ex.preset = val;
+        if (EXAM_PRESETS[val] && val !== 'custom') {
+          const p = EXAM_PRESETS[val];
+          ex.config = {
+            preset: val,
+            mcqCount: p.mcqCount, mcqPts: p.mcqPts,
+            tfCount: p.tfCount, tfPts: p.tfPts,
+            shortCount: p.shortCount, shortPts: p.shortPts,
+            durationMin: p.durationMin,
+            essayNotePts: p.essayNotePts || 0,
+            cogWeights: { ...(ex.cogWeights || { nb: 40, th: 30, vd: 30 }) },
+            chapterWeights: { ...(ex.chapterWeights || getDefaultChapterWeights(g)) }
+          };
+        }
+        renderExamTab();
+      };
+    }
+
+    if ($('hk1-td-outline-set')) {
+      $('hk1-td-outline-set').onchange = e => {
+        ex.outlineSetId = e.target.value;
+        if (ex.outlineSetId && (!ex.outlinePct || ex.outlinePct === 0)) ex.outlinePct = 50;
+        if (!ex.outlineSetId) ex.outlinePct = 0;
+        renderExamTab();
+      };
+    }
+
+    if ($('hk1-td-extra-pool')) {
+      $('hk1-td-extra-pool').onchange = e => {
+        ex.extraPoolId = e.target.value || 'builtin';
+        renderExamTab();
+      };
+    }
+
+    if ($('hk1-td-outline-slider')) {
+      $('hk1-td-outline-slider').oninput = e => {
+        ex.outlinePct = clampInt(e.target.value, 0, 100, 0);
+        if ($('hk1-td-pct-label')) $('hk1-td-pct-label').textContent = `${ex.outlinePct}%`;
+      };
+      $('hk1-td-outline-slider').onchange = () => renderExamTab();
+    }
+
+    box.querySelectorAll('[data-td-pct]').forEach(btn => {
+      btn.onclick = () => {
+        ex.outlinePct = clampInt(btn.dataset.tdPct, 0, 100, 50);
+        renderExamTab();
+      };
+    });
+
+    ['cfg-mcq-cnt', 'cfg-mcq-pts', 'cfg-tf-cnt', 'cfg-tf-pts', 'cfg-short-cnt', 'cfg-short-pts', 'cfg-dur-min', 'cfg-essay-pts'].forEach(id => {
+      if ($(id)) {
+        $(id).addEventListener('input', () => {
+          syncStep1Inputs();
+          ex.preset = 'custom';
+          if ($('hk1-ex-preset')) $('hk1-ex-preset').value = 'custom';
+        });
+      }
+    });
+
+    if ($('btn-hk1-save-grade-cfg')) {
+      $('btn-hk1-save-grade-cfg').onclick = () => {
+        syncStep1Inputs();
+        savedGradeConfigs[String(g)] = { ...ex.config };
+        saveGradeConfigs();
+        const msg = $('hk1-cfg-saved-msg');
+        if (msg) {
+          msg.textContent = `✅ Đã lưu cấu hình & Ma trận mặc định cho ${gm.short}!`;
+          msg.classList.remove('hidden');
+        }
+      };
+    }
+
+    if ($('btn-hk1-td-next2')) {
+      $('btn-hk1-td-next2').onclick = () => {
+        syncStep1Inputs();
+        ex.designerStep = 2;
+        renderExamTab();
+      };
+    }
+
+    box.querySelectorAll('[data-td-cog]').forEach(btn => {
+      btn.onclick = () => {
+        const parts = String(btn.dataset.tdCog || '40,30,30').split(',').map(Number);
+        ex.cogWeights = { nb: parts[0] || 0, th: parts[1] || 0, vd: parts[2] || 0 };
+        renderExamTab();
+      };
+    });
+
+    const syncStep2Inputs = () => {
+      ex.cogWeights = {
+        nb: clampInt($('hk1-td-cog-nb') ? $('hk1-td-cog-nb').value : cog.nb, 0, 100, 40),
+        th: clampInt($('hk1-td-cog-th') ? $('hk1-td-cog-th').value : cog.th, 0, 100, 30),
+        vd: clampInt($('hk1-td-cog-vd') ? $('hk1-td-cog-vd').value : cog.vd, 0, 100, 30)
+      };
+      const newChW = {};
+      chapters.forEach(ch => {
+        const el = box.querySelector(`[data-td-ch-inp="${ch.id}"]`);
+        newChW[ch.id] = clampInt(el ? el.value : chW[ch.id], 0, 100, 33);
+      });
+      ex.chapterWeights = newChW;
+    };
+
+    ['hk1-td-cog-nb', 'hk1-td-cog-th', 'hk1-td-cog-vd'].forEach(id => {
+      if ($(id)) $(id).addEventListener('change', () => { syncStep2Inputs(); renderExamTab(); });
+    });
+    box.querySelectorAll('[data-td-ch-inp]').forEach(inp => {
+      inp.addEventListener('change', () => { syncStep2Inputs(); renderExamTab(); });
+    });
+
+    if ($('btn-hk1-td-even-ch')) {
+      $('btn-hk1-td-even-ch').onclick = () => {
+        const base = Math.floor(100 / chapters.length);
+        const rem = 100 - base * chapters.length;
+        const evenMap = {};
+        chapters.forEach((c, ci) => { evenMap[c.id] = base + (ci < rem ? 1 : 0); });
+        ex.chapterWeights = evenMap;
+        renderExamTab();
+      };
+    }
+
+    const redrawDraftExam = () => {
+      syncStep1Inputs();
+      syncStep2Inputs();
+      const sNow = getTeacherDesignerSpec(ex, g);
+      ex.draftExamQuestions = buildExamByMatrixSpec(sNow, Math.random);
+      ex.swapTargetIdx = null;
+      ex.designerStep = 3;
+      renderExamTab();
+    };
+
+    if ($('btn-hk1-td-generate')) $('btn-hk1-td-generate').onclick = redrawDraftExam;
+    if ($('btn-hk1-td-redraw')) $('btn-hk1-td-redraw').onclick = redrawDraftExam;
+
+    box.querySelectorAll('[data-td-assign-mode]').forEach(btn => {
+      btn.onclick = () => {
+        ex.assignMode = btn.dataset.tdAssignMode === 'dynamic' ? 'dynamic' : 'fixed';
+        renderExamTab();
+      };
+    });
+    if ($('hk1-td-assign-shuffle')) {
+      $('hk1-td-assign-shuffle').onchange = e => { ex.assignShuffle = Boolean(e.target.checked); };
+    }
+    if ($('hk1-td-inc-matrix')) {
+      $('hk1-td-inc-matrix').onchange = e => { ex.exportIncludeMatrix = Boolean(e.target.checked); };
+    }
+    if ($('hk1-td-variants-cnt')) {
+      $('hk1-td-variants-cnt').onchange = e => { ex.exportVariantsCount = clampInt(e.target.value, 1, 4, 1); };
+    }
+
+    box.querySelectorAll('[data-td-swap]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.tdSwap);
+        const sy = window.scrollY;
+        ex.swapTargetIdx = ex.swapTargetIdx === idx ? null : idx;
+        renderExamTab();
+        window.scrollTo(0, sy);
+      };
+    });
+
+    box.querySelectorAll('[data-td-pick-swap]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.tdPickSwap);
+        const ci = Number(btn.dataset.candIdx);
+        const listC = swapListCache[idx] || [];
+        if (listC[ci] && listC[ci].q) {
+          const sy = window.scrollY;
+          ex.draftExamQuestions[idx] = { ...listC[ci].q };
+          ex.swapTargetIdx = null;
+          renderExamTab();
+          window.scrollTo(0, sy);
+        }
+      };
+    });
+
+    const saveLockedDraftSet = async () => {
+      const cleanQs = (ex.draftExamQuestions || []).map(q => {
+        const c = { ...q };
+        delete c._srcTag;
+        delete c._cogTier;
+        return c;
+      });
+      const cleanList = window.APP_TEACHER_BANK ? window.APP_TEACHER_BANK.stripTransientFields(cleanQs) : cleanQs;
+      const setObj = {
+        id: `set_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+        title: `Đề chuẩn Bộ ${gm.short} (${summary.totalQ} câu • ${spec.outlinePct}% Đề cương)`,
+        grade: g,
+        examConfig: { ...ex.config, shufflePerStudent: ex.assignShuffle !== false },
+        questions: cleanList,
+        isCuratedPool: false,
+        updatedMs: Date.now()
+      };
+      state.library.localSets.unshift(setObj);
+      saveLocalSets();
+      if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet) {
+        const res = await CLOUD.saveReviewSet(setObj);
+        if (res.ok && res.set) {
+          await refreshCloudSets();
+          return res.set;
+        }
+      }
+      return setObj;
+    };
+
+    if ($('btn-hk1-td-save-set')) {
+      $('btn-hk1-td-save-set').onclick = async () => {
+        const saved = await saveLockedDraftSet();
+        const msg = $('hk1-td-action-msg');
+        if (msg) {
+          msg.textContent = `✅ Đã lưu "${saved.title}" vào Bộ đề riêng!`;
+          msg.classList.remove('hidden');
+        }
+      };
+    }
+
+    if ($('btn-hk1-ex-preview')) {
+      $('btn-hk1-ex-preview').onclick = () => {
+        const qs = ex.draftExamQuestions.length ? ex.draftExamQuestions.map(q => ({ ...q })) : buildExamByMatrixSpec(spec, Math.random);
+        startExamRun(qs, ex.config.durationMin);
+      };
+    }
+
+    if ($('btn-hk1-ex-assign')) {
+      $('btn-hk1-ex-assign').onclick = async () => {
+        if (!shellCtx || typeof shellCtx.openTeacherPortal !== 'function') return;
+        if (ex.assignMode === 'dynamic') {
+          if (ex.outlineSetId && CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet && !(state.library.cloudMySets || []).some(s => s.id === ex.outlineSetId)) {
+            const locOutline = findSetById(ex.outlineSetId);
+            if (locOutline) {
+              const up = await CLOUD.saveReviewSet(locOutline);
+              if (up.ok && up.set) ex.outlineSetId = up.set.id;
+            }
+          }
+          const mParam = encodeMatrixSpec(getTeacherDesignerSpec(ex, g));
+          shellCtx.openTeacherPortal('assign', {
+            topicId: 'review-hk1',
+            grade: g,
+            title: `Đề Ma trận ${gm.short} (${spec.outlinePct}% Đề cương)`,
+            matrixParam: mParam
+          });
+        } else {
+          const saved = await saveLockedDraftSet();
+          shellCtx.openTeacherPortal('assign', {
+            topicId: 'review-hk1',
+            grade: g,
+            title: saved.title,
+            setId: saved.id,
+            shuffle: ex.assignShuffle !== false
+          });
+        }
+      };
+    }
+
+    if ($('btn-hk1-ex-export')) {
+      $('btn-hk1-ex-export').onclick = () => {
+        if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
+        const baseQs = ex.draftExamQuestions.length ? ex.draftExamQuestions : buildExamByMatrixSpec(spec, Math.random);
+        if (!baseQs.length) return;
+        const sInfo = getExamConfigSummary(ex.config, null);
+        const varCnt = clampInt(ex.exportVariantsCount, 1, 4, 1);
+        window.APP_EXPORT.openDirectSheet({
+          title: `ĐỀ KIỂM TRA CUỐI HỌC KÌ I — ${gm.label.toUpperCase()}`,
+          subtitle: `Cấu trúc ${sInfo.totalQ} câu (${sInfo.mcqActual} P.I • ${sInfo.tfActual} P.II • ${sInfo.shortActual} P.III) • ${sInfo.durationMin} phút`,
+          fileBaseName: `de-thi-cuoi-ki-1-sinh-${g}`,
+          topicId: 'review-hk1',
+          questions: baseQs,
+          subject: gm.label.toUpperCase(),
+          durationMin: sInfo.durationMin,
+          allowVariants: true,
+          variantsCount: varCnt,
+          renderBody: (isTeacherKey, vOpts) => {
+            const vIdx = vOpts && typeof vOpts.variantIdx === 'number' ? vOpts.variantIdx : 0;
+            const qsForVariant = vIdx === 0
+              ? baseQs
+              : window.APP_TEACHER_BANK.shuffleQuestionsForVariant(baseQs, 101 + vIdx, { shuffleMcqOptions: true });
+            return window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(qsForVariant, {
+              isTeacherKey,
+              scoreConfig: ex.config,
+              includeMatrix: Boolean(ex.exportIncludeMatrix) && vIdx === 0,
+              grade: g,
+              chapters
+            });
+          }
+        });
+      };
+    }
+  }
+
   function renderExamTab() {
     const box = $('hk1-exam-panel');
     if (!box) return;
@@ -1144,8 +2109,13 @@
     const gm = GRADE_META[state.activeGrade] || GRADE_META[12];
     const allSets = getAllAvailableCustomSets(state.activeGrade);
     const displaySets = allSets.length ? allSets : getAllAvailableCustomSets();
+    const isTeacher = Boolean(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher');
 
     if (ex.phase === 'setup') {
+      if (isTeacher) {
+        renderTeacherExamDesigner(box, { ex, gm, displaySets });
+        return;
+      }
       const customSet = findSetById(ex.sourceSetId);
       const srcPool = (customSet && Array.isArray(customSet.questions) && customSet.questions.length)
         ? customSet.questions
@@ -1158,12 +2128,13 @@
       const cfg = ex.config || getDefaultConfigForGrade(state.activeGrade);
       const summary = getExamConfigSummary(cfg, ex.preset === 'custom_set' ? null : avail);
       const isCustomSetMode = ex.preset === 'custom_set';
+      const pendingM = ex.pendingMatrixSpec;
 
       box.innerHTML = `
         <div class="section-box">
           <div class="title-row" style="margin-bottom:8px">
             <h3 style="margin:0">📝 Đề thi thử Cuối kỳ I — ${escapeHtml(gm.label)}</h3>
-            <span class="badge green">Chuẩn Bộ GD&amp;ĐT</span>
+            <span class="badge green">${pendingM ? '🎲 Đề Ma trận GV giao' : 'Chuẩn Bộ GD&ĐT'}</span>
           </div>
 
           <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill" style="margin-bottom:10px">
@@ -1172,14 +2143,8 @@
           </div>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
-              <button type="button" id="btn-hk1-ex-assign" class="ctrl-btn export-primary">📤 Giao bài cho lớp</button>
-              <button type="button" id="btn-hk1-ex-export" class="small-btn primary-outline">🖨️ Xuất đề thi mẫu (Word / PDF)</button>
-              <button type="button" id="btn-hk1-ex-preview" class="small-btn accent-outline">👁️ Xem thử như HS</button>
-            ` : `
-              <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
-              <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
-            `}
+            <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
+            <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
           </div>
 
           <details class="prac-cfg-details" style="margin-bottom:0">
@@ -3356,12 +4321,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       mountContainer = containerEl;
       shellCtx = ctx;
 
+      let spShuffle = false;
+      let spMatrix = '';
       try {
         const sp = new URLSearchParams(window.location.search);
         const urlGrade = Number(sp.get('grade'));
         if ([10, 11, 12].includes(urlGrade)) {
           switchGrade(urlGrade, { keepExamState: false, updateDraftTitle: true });
         }
+        spShuffle = sp.get('shuffle') === '1';
+        spMatrix = sp.get('matrix') || '';
       } catch (e) {}
 
       containerEl.innerHTML = buildTemplateHtml();
@@ -3390,12 +4359,38 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           state.exam.sourceSetId = res.set.id;
           if (res.set.examConfig && typeof res.set.examConfig === 'object') {
             state.exam.config = { ...res.set.examConfig };
-            state.exam.preset = res.set.examConfig.preset || 'custom';
+            state.exam.pendingShuffleFlag = Boolean(spShuffle || res.set.examConfig.shufflePerStudent);
           } else {
-            state.exam.preset = 'custom_set';
+            state.exam.pendingShuffleFlag = Boolean(spShuffle);
           }
+          state.exam.preset = 'custom_set';
           if (ctx.clearPendingSetId) ctx.clearPendingSetId();
         }
+      } else if (spMatrix) {
+        const mSpec = decodeMatrixSpec(spMatrix);
+        if (mSpec) {
+          switchGrade(mSpec.grade, { keepExamState: false });
+          if (mSpec.config) {
+            state.exam.config = { ...getDefaultConfigForGrade(mSpec.grade), ...mSpec.config };
+            state.exam.preset = mSpec.config.preset || 'custom';
+          }
+          state.exam.pendingMatrixSpec = mSpec;
+          if (CLOUD) {
+            if (!CLOUD.isReady()) {
+              const cfg = ctx.getAdminConfig ? ctx.getAdminConfig() : {};
+              await CLOUD.init(cfg.firebaseConfigJson);
+            }
+            if (mSpec.outlineSetId) {
+              const oRes = await CLOUD.fetchReviewSetById(mSpec.outlineSetId);
+              if (oRes.ok && oRes.set) state.library.activeSharedSet = oRes.set;
+            }
+            if (mSpec.extraPoolId && mSpec.extraPoolId !== 'builtin') {
+              await refreshCloudSets();
+            }
+          }
+        }
+      } else if (spShuffle) {
+        state.exam.pendingShuffleFlag = true;
       }
 
       if (CLOUD && CLOUD.isReady() && !state.library.cloudLoaded) {

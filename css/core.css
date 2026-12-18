@@ -961,6 +961,145 @@ select {
   padding: 1px 3px 0;
 }
 
+/* Teacher 3-Step Exam Designer Accordion (PC + Mobile) */
+.hk1-designer-wrap {
+  display: grid;
+  gap: 10px;
+}
+
+.hk1-acc-step {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.hk1-acc-step.is-open {
+  border-color: #0284c7;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
+}
+
+.hk1-acc-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #f8fafc;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: #0f172a;
+}
+
+.hk1-acc-step.is-open .hk1-acc-head {
+  background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+  border-bottom: 1px solid #bae6fd;
+}
+
+.hk1-acc-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hk1-acc-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hk1-acc-body {
+  padding: 12px 14px;
+}
+
+.hk1-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hk1-pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hk1-pill-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hk1-pill-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.hk1-studio-q-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+  margin-bottom: 8px;
+}
+
+.hk1-studio-q-card.has-warn {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.hk1-swap-drawer {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px dashed #0284c7;
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.hk1-swap-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .hk1-acc-head,
+  .hk1-acc-body {
+    padding: 10px;
+  }
+  .hk1-matrix-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .ws-quiz-block {
   margin-bottom: 10px;
   font-size: 0.88rem;
