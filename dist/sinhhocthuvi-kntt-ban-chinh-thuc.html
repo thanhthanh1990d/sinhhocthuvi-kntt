@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261218-c213d2af";
+      window.__APP_BUILD_VERSION__ = "20261218-d2594d7a";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -30945,11 +30945,9 @@ window.HK1_PARSER = (function () {
     return new Uint8Array(buf);
   }
 
-  async function extractDocxXml(arrayBuffer) {
+  async function readDocxZipEntries(arrayBuffer, wantFn) {
     const view = new DataView(arrayBuffer);
     const bytes = new Uint8Array(arrayBuffer);
-
-    // Find End of Central Directory (PK\x05\x06)
     let eocdOffset = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
       if (view.getUint32(i, true) === 0x06054b50) {
@@ -30962,9 +30960,9 @@ window.HK1_PARSER = (function () {
     const cdOffset = view.getUint32(eocdOffset + 16, true);
     const cdCount = view.getUint16(eocdOffset + 10, true);
     const dec = new TextDecoder('utf-8');
-
+    const outMap = {};
     let ptr = cdOffset;
-    for (let i = 0; i < cdCount; i++) {
+    for (let i = 0; i < cdCount && ptr + 46 <= bytes.length; i++) {
       if (view.getUint32(ptr, true) !== 0x02014b50) break;
       const compMethod = view.getUint16(ptr + 10, true);
       const compSize = view.getUint32(ptr + 20, true);
@@ -30974,23 +30972,380 @@ window.HK1_PARSER = (function () {
       const localHeaderOffset = view.getUint32(ptr + 42, true);
       const fileName = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
 
-      if (fileName === 'word/document.xml') {
+      if (!wantFn || wantFn(fileName)) {
         const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
         const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
         const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
         const compBytes = bytes.subarray(dataStart, dataStart + compSize);
-        if (compMethod === 0) {
-          return dec.decode(compBytes);
-        }
-        if (compMethod === 8) {
-          const out = await inflateRaw(compBytes);
-          return dec.decode(out);
-        }
-        throw new Error(`Phương thức nén ZIP (${compMethod}) chưa được hỗ trợ.`);
+        if (compMethod === 0) outMap[fileName] = compBytes;
+        else if (compMethod === 8) outMap[fileName] = await inflateRaw(compBytes);
       }
       ptr += 46 + nameLen + extraLen + commentLen;
     }
-    throw new Error('Không tìm thấy nội dung word/document.xml bên trong file .docx.');
+    return outMap;
+  }
+
+  async function extractDocxXml(arrayBuffer) {
+    const files = await readDocxZipEntries(arrayBuffer, name => name === 'word/document.xml');
+    if (!files['word/document.xml']) {
+      throw new Error('Không tìm thấy nội dung word/document.xml bên trong file .docx.');
+    }
+    return new TextDecoder('utf-8').decode(files['word/document.xml']);
+  }
+
+  function readOleEquationNativeStream(oleBytes) {
+    try {
+      if (!oleBytes || oleBytes.length < 512) return null;
+      const dv = new DataView(oleBytes.buffer, oleBytes.byteOffset, oleBytes.byteLength);
+      if (dv.getUint32(0, true) !== 0xE011CFD0) return null;
+      const secSize = 1 << dv.getUint16(30, true);
+      const miniSecSize = 1 << dv.getUint16(32, true);
+      const dirStart = dv.getUint32(48, true);
+      const miniCutoff = dv.getUint32(56, true);
+      const miniFatStart = dv.getUint32(60, true);
+
+      const fat = [];
+      for (let i = 0; i < 109; i++) {
+        const s = dv.getUint32(76 + i * 4, true);
+        if (s >= 0xFFFFFFFC) break;
+        const off = (s + 1) * secSize;
+        if (off + secSize > oleBytes.length) break;
+        for (let k = 0; k < secSize; k += 4) fat.push(dv.getUint32(off + k, true));
+      }
+
+      const readChain = (startSec, limitBytes = oleBytes.length) => {
+        const chunks = [];
+        let cur = startSec;
+        let steps = 0;
+        let total = 0;
+        while (cur < 0xFFFFFFFA && steps < 4096 && total < limitBytes) {
+          const off = (cur + 1) * secSize;
+          if (off + secSize > oleBytes.length) break;
+          chunks.push(oleBytes.subarray(off, off + secSize));
+          total += secSize;
+          cur = cur < fat.length ? fat[cur] : 0xFFFFFFFE;
+          steps++;
+        }
+        const out = new Uint8Array(Math.min(total, limitBytes));
+        let pos = 0;
+        chunks.forEach(c => {
+          const take = Math.min(c.length, out.length - pos);
+          if (take > 0) {
+            out.set(c.subarray(0, take), pos);
+            pos += take;
+          }
+        });
+        return out;
+      };
+
+      const dirBytes = readChain(dirStart);
+      if (dirBytes.length < 128) return null;
+      const dirDv = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+      const rootStart = dirDv.getUint32(116, true);
+      const miniStream = rootStart < 0xFFFFFFFA ? readChain(rootStart) : new Uint8Array(0);
+      const miniFatBytes = miniFatStart < 0xFFFFFFFA ? readChain(miniFatStart) : new Uint8Array(0);
+      const miniFat = [];
+      const mfDv = new DataView(miniFatBytes.buffer, miniFatBytes.byteOffset, miniFatBytes.byteLength);
+      for (let i = 0; i + 4 <= miniFatBytes.length; i += 4) miniFat.push(mfDv.getUint32(i, true));
+
+      const utf16Dec = new TextDecoder('utf-16le');
+      for (let i = 0; i + 128 <= dirBytes.length; i += 128) {
+        const nameLen = dirDv.getUint16(i + 64, true);
+        const name = utf16Dec.decode(dirBytes.subarray(i, i + Math.max(0, Math.min(64, nameLen - 2))));
+        if (name.toLowerCase() === 'equation native') {
+          const stSec = dirDv.getUint32(i + 116, true);
+          const stSz = dirDv.getUint32(i + 120, true);
+          if (!stSz || stSz > 1048576) return null;
+          if (stSz < miniCutoff && miniStream.length) {
+            const out = new Uint8Array(stSz);
+            let cur = stSec;
+            let pos = 0;
+            let steps = 0;
+            while (cur < 0xFFFFFFFA && pos < stSz && steps < 4096) {
+              const off = cur * miniSecSize;
+              const take = Math.min(miniSecSize, stSz - pos, Math.max(0, miniStream.length - off));
+              if (take <= 0) break;
+              out.set(miniStream.subarray(off, off + take), pos);
+              pos += take;
+              cur = cur < miniFat.length ? miniFat[cur] : 0xFFFFFFFE;
+              steps++;
+            }
+            return out;
+          }
+          return readChain(stSec, stSz);
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  function decodeMtefEquationStream(eqStream) {
+    try {
+      if (!eqStream || eqStream.length < 10) return '';
+      const hdrLen = eqStream[0] | (eqStream[1] << 8);
+      const mtef = hdrLen > 0 && hdrLen < eqStream.length ? eqStream.subarray(hdrLen) : eqStream;
+      if (mtef.length < 6) return '';
+      const ver = mtef[0];
+
+      if (ver === 5) {
+        let p = 5;
+        while (p < mtef.length && mtef[p] !== 0) p++;
+        p += 2; // null + eqOptions
+        const skipNudge = () => {
+          const b1 = mtef[p], b2 = mtef[p + 1];
+          p += 2;
+          if (b1 === 128 && b2 === 128) p += 4;
+        };
+        const parseSlots = (depth = 0) => {
+          if (depth > 16) return [];
+          const items = [];
+          while (p < mtef.length) {
+            const tag = mtef[p++];
+            if (tag === 0) break;
+            if (tag === 1) {
+              const opt = mtef[p++];
+              if (opt & 0x01) skipNudge();
+              if (opt & 0x04) p += 2;
+              if (!(opt & 0x08)) items.push(parseSlots(depth + 1).join(''));
+            } else if (tag === 2) {
+              const opt = mtef[p++];
+              if (opt & 0x01) skipNudge();
+              p += 1; // typeface
+              const mtcode = (mtef[p] | (mtef[p + 1] << 8));
+              p += 2;
+              if (opt & 0x02) p += 1;
+              if (opt & 0x04) p += 2;
+              if (mtcode >= 32) {
+                items.push(mtcode === 0x00D7 ? '×' : String.fromCharCode(mtcode));
+              }
+            } else if (tag === 3) {
+              const opt = mtef[p++];
+              if (opt & 0x01) skipNudge();
+              const sel = mtef[p++];
+              const v = mtef[p++];
+              if (v & 0x80) p += 1;
+              p += 1; // tmpl_opts
+              const sub = parseSlots(depth + 1);
+              if (sel === 11) {
+                items.push(`${sub[0] || ''}/${sub[1] || ''}`);
+              } else if (sel === 27) {
+                const s = sub[1] || '';
+                items.push(`${sub[0] || ''}${s.length > 1 ? `^{${s}}` : `^${s}`}`);
+              } else if (sel === 28) {
+                const s = sub[1] || '';
+                items.push(`${sub[0] || ''}${s.length > 1 ? `_{${s}}` : `_${s}`}`);
+              } else if (sel >= 0 && sel <= 4) {
+                const pairs = [['(', ')'], ['[', ']'], ['{', '}'], ['|', '|'], ['|', '|']];
+                items.push(`${pairs[sel][0]}${sub.join('')}${pairs[sel][1]}`);
+              } else if (sel === 13) {
+                items.push(`√(${sub.join('')})`);
+              } else {
+                items.push(sub.join(''));
+              }
+            } else if (tag === 4) {
+              const opt = mtef[p++];
+              if (opt & 0x01) skipNudge();
+              p += 2;
+              items.push(parseSlots(depth + 1).join(' '));
+            } else if (tag === 5) {
+              const opt = mtef[p++];
+              if (opt & 0x01) skipNudge();
+              p += 4;
+              const rows = mtef[p++], cols = mtef[p++];
+              p += (rows + 1 + cols + 1);
+              items.push(parseSlots(depth + 1).join(' '));
+            } else if (tag === 6) {
+              const opt = mtef[p++];
+              if (opt & 0x01) skipNudge();
+              p += 1;
+            } else if (tag === 7) {
+              const nstops = mtef[p++];
+              p += nstops * 3;
+            } else if (tag === 8) {
+              p += 2;
+            } else if (tag >= 9 && tag <= 14) {
+              if (tag === 9) {
+                const ls = mtef[p++];
+                p += ls === 101 ? 2 : 1;
+              }
+            } else if (tag === 15) {
+              // color
+            } else if (tag === 16) {
+              const opt = mtef[p++];
+              p += 6;
+              if (opt & 0x02) { while (p < mtef.length && mtef[p] !== 0) p++; p++; }
+            } else if (tag === 17) {
+              p += 1;
+              while (p < mtef.length && mtef[p] !== 0) p++;
+              p++;
+            } else if (tag === 18) {
+              p += 1;
+              const skipNib = () => {
+                const cnt = mtef[p++];
+                let i = 0;
+                while (i < cnt && p < mtef.length) {
+                  const b = mtef[p++];
+                  if ((b >> 4) === 0xF) i++;
+                  if (i < cnt && (b & 0x0F) === 0xF) i++;
+                }
+              };
+              skipNib();
+              skipNib();
+              const cntSt = mtef[p++];
+              for (let k = 0; k < cntSt && p < mtef.length; k++) {
+                const fn = mtef[p++];
+                if (fn !== 0) p++;
+              }
+            } else if (tag === 19) {
+              while (p < mtef.length && mtef[p] !== 0) p++;
+              p++;
+            } else {
+              break;
+            }
+          }
+          return items;
+        };
+        return parseSlots(0).join('').replace(/\s+/g, ' ').trim();
+      }
+
+      if (ver === 3 || ver === 4) {
+        let p = 5;
+        const parseV3Slots = (depth = 0) => {
+          if (depth > 16) return [];
+          const items = [];
+          while (p < mtef.length) {
+            const rawTag = mtef[p++];
+            const rec = rawTag & 0x0F;
+            const hi = rawTag >> 4;
+            if (rec === 0) break;
+            if (hi & 0x08) {
+              const b1 = mtef[p], b2 = mtef[p + 1];
+              p += 2;
+              if (b1 === 128 && b2 === 128) p += 4;
+            }
+            if (rec === 1) {
+              if (hi & 0x04) p += 2;
+              items.push(parseV3Slots(depth + 1).join(''));
+            } else if (rec === 2) {
+              p += 1; // typeface
+              const mtcode = (mtef[p] | (mtef[p + 1] << 8));
+              p += 2;
+              if (mtcode >= 32) items.push(mtcode === 0x00D7 ? '×' : String.fromCharCode(mtcode));
+            } else if (rec === 3) {
+              const sel = mtef[p++];
+              const v = mtef[p++];
+              if (v & 0x80) p += 1;
+              p += 1;
+              const sub = parseV3Slots(depth + 1);
+              if (sel === 14 || sel === 11) {
+                items.push(`${sub[0] || ''}/${sub[1] || ''}`);
+              } else if (sel === 27 || sel === 29) {
+                const s = sub[1] || '';
+                items.push(`${sub[0] || ''}${s.length > 1 ? `^{${s}}` : `^${s}`}`);
+              } else if (sel === 28 || sel === 30) {
+                const s = sub[1] || '';
+                items.push(`${sub[0] || ''}${s.length > 1 ? `_{${s}}` : `_${s}`}`);
+              } else {
+                items.push(sub.join(''));
+              }
+            } else if (rec === 4) {
+              p += 2;
+              items.push(parseV3Slots(depth + 1).join(' '));
+            } else if (rec === 6) {
+              p += 1;
+            } else if (rec >= 9 && rec <= 14) {
+              if (rec === 9) p += 2;
+            } else {
+              break;
+            }
+          }
+          return items;
+        };
+        return parseV3Slots(0).join('').replace(/\s+/g, ' ').trim();
+      }
+    } catch {}
+    return '';
+  }
+
+  function decodeWmfMathText(wmfBytes) {
+    try {
+      if (!wmfBytes || wmfBytes.length < 22) return '';
+      const dv = new DataView(wmfBytes.buffer, wmfBytes.byteOffset, wmfBytes.byteLength);
+      let pos = dv.getUint32(0, true) === 0x9AC6CDD7 ? 22 : 0;
+      if (pos + 18 > wmfBytes.length) return '';
+      const hdrSizeWords = dv.getUint16(pos + 2, true);
+      pos += hdrSizeWords * 2;
+      const pieces = [];
+      const latinDec = new TextDecoder('latin1');
+      while (pos + 6 <= wmfBytes.length) {
+        const sizeWords = dv.getUint32(pos, true);
+        const fn = dv.getUint16(pos + 4, true);
+        if (sizeWords < 3 || pos + sizeWords * 2 > wmfBytes.length) break;
+        if (fn === 0) break;
+        if (fn === 0x0521 && pos + 8 <= wmfBytes.length) {
+          const strLen = dv.getUint16(pos + 6, true);
+          const pad = strLen + (strLen % 2);
+          const txt = latinDec.decode(wmfBytes.subarray(pos + 8, pos + 8 + strLen)).replace(/[\x00-\x1f]/g, '').trim();
+          const yOff = pos + 8 + pad;
+          const y = yOff + 2 <= pos + sizeWords * 2 ? dv.getInt16(yOff, true) : pieces.length * 100;
+          if (txt) pieces.push({ y, txt });
+        } else if (fn === 0x0A32 && pos + 14 <= wmfBytes.length) {
+          const y = dv.getInt16(pos + 6, true);
+          const strLen = dv.getUint16(pos + 10, true);
+          const opt = dv.getUint16(pos + 12, true);
+          const strOff = pos + 14 + (opt ? 8 : 0);
+          if (strOff + strLen <= pos + sizeWords * 2) {
+            const txt = latinDec.decode(wmfBytes.subarray(strOff, strOff + strLen)).replace(/[\x00-\x1f]/g, '').trim();
+            if (txt) pieces.push({ y, txt });
+          }
+        }
+        pos += sizeWords * 2;
+      }
+      if (!pieces.length) return '';
+      pieces.sort((a, b) => a.y - b.y);
+      const lines = [];
+      pieces.forEach(item => {
+        const last = lines[lines.length - 1];
+        if (last && Math.abs(last.y - item.y) <= 25) last.txt += item.txt;
+        else lines.push({ y: item.y, txt: item.txt });
+      });
+      if (lines.length === 2 && lines[0].txt && lines[1].txt) {
+        return `${lines[0].txt}/${lines[1].txt}`;
+      }
+      return lines.map(l => l.txt).join(' ').trim();
+    } catch {}
+    return '';
+  }
+
+  async function extractDocxOleMathMap(arrayBuffer) {
+    const ridToMath = {};
+    try {
+      const files = await readDocxZipEntries(arrayBuffer, name =>
+        name === 'word/_rels/document.xml.rels' ||
+        /^word\/embeddings\/oleObject\d+\.bin$/i.test(name) ||
+        /^word\/media\/image\d+\.wmf$/i.test(name)
+      );
+      const relsRaw = files['word/_rels/document.xml.rels'];
+      if (!relsRaw) return ridToMath;
+      const relsXml = new TextDecoder('utf-8').decode(relsRaw);
+      const relDom = new DOMParser().parseFromString(relsXml, 'application/xml');
+      Array.from(relDom.getElementsByTagName('Relationship')).forEach(rel => {
+        const id = rel.getAttribute('Id') || '';
+        const target = String(rel.getAttribute('Target') || '').replace(/^\/+/, '');
+        const fullPath = target.startsWith('word/') ? target : `word/${target}`;
+        const raw = files[fullPath];
+        if (!id || !raw) return;
+        if (fullPath.endsWith('.bin')) {
+          const eq = readOleEquationNativeStream(raw);
+          const decoded = decodeMtefEquationStream(eq);
+          if (decoded) ridToMath[id] = decoded;
+        } else if (fullPath.endsWith('.wmf')) {
+          const decodedWmf = decodeWmfMathText(raw);
+          if (decodedWmf) ridToMath[id] = decodedWmf;
+        }
+      });
+    } catch {}
+    return ridToMath;
   }
 
   function escapeHtmlBasic(s) {
@@ -31009,12 +31364,12 @@ window.HK1_PARSER = (function () {
     const lowerLetters = new Set();
     let lowerHits = 0;
     nonEmpty.forEach(c => {
-      const mU = c.match(/^([A-D])[\.\)]\s*\S/);
+      const mU = c.match(/^([A-D])[\.\)](?:\s+\S|\s*$)/);
       if (mU) {
         upperHits += 1;
         upperLetters.add(mU[1]);
       }
-      const mL = c.match(/^([a-d])[\.\)]\s*\S/);
+      const mL = c.match(/^([a-d])[\.\)](?:\s+\S|\s*$)/);
       if (mL) {
         lowerHits += 1;
         lowerLetters.add(mL[1]);
@@ -31025,12 +31380,84 @@ window.HK1_PARSER = (function () {
     return false;
   }
 
-  function buildWordTableHtmlFromDocxNode(tblNode) {
+  function resolveDocxObjectMathText(objNode, oleMathMap) {
+    if (!objNode || !oleMathMap) return '';
+    const oleEl = objNode.getElementsByTagNameNS('*', 'OLEObject')[0];
+    if (oleEl) {
+      const rid = oleEl.getAttribute('r:id') || oleEl.getAttribute('id') || '';
+      if (rid && oleMathMap[rid]) return oleMathMap[rid];
+    }
+    const imgEl = objNode.getElementsByTagNameNS('*', 'imagedata')[0];
+    if (imgEl) {
+      const rid = imgEl.getAttribute('r:id') || imgEl.getAttribute('id') || imgEl.getAttribute('r:embed') || '';
+      if (rid && oleMathMap[rid]) return oleMathMap[rid];
+    }
+    return '';
+  }
+
+  function getDocxMathNodeText(mNode) {
+    if (!mNode) return '';
+    if (mNode.nodeType === 3) return mNode.nodeValue || '';
+    if (mNode.nodeType !== 1) return '';
+    const ln = mNode.localName || mNode.nodeName.split(':').pop();
+    if (ln === 'f') {
+      const kids = Array.from(mNode.children);
+      const numEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'num');
+      const denEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'den');
+      const nTxt = getDocxMathNodeText(numEl).trim();
+      const dTxt = getDocxMathNodeText(denEl).trim();
+      return (nTxt || dTxt) ? `${nTxt}/${dTxt}` : '';
+    }
+    if (ln === 'sSup') {
+      const kids = Array.from(mNode.children);
+      const baseEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'e');
+      const supEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'sup');
+      const bTxt = getDocxMathNodeText(baseEl);
+      const sTxt = getDocxMathNodeText(supEl).trim();
+      return sTxt ? `${bTxt}${sTxt.length > 1 ? `^{${sTxt}}` : `^${sTxt}`}` : bTxt;
+    }
+    if (ln === 'sSub') {
+      const kids = Array.from(mNode.children);
+      const baseEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'e');
+      const subEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'sub');
+      const bTxt = getDocxMathNodeText(baseEl);
+      const sTxt = getDocxMathNodeText(subEl).trim();
+      return sTxt ? `${bTxt}${sTxt.length > 1 ? `_{${sTxt}}` : `_${sTxt}`}` : bTxt;
+    }
+    if (ln === 't') return mNode.textContent || '';
+    return Array.from(mNode.childNodes).map(getDocxMathNodeText).join('');
+  }
+
+  function extractDocxCellRichText(tcNode, oleMathMap) {
+    let out = '';
+    const walkCell = node => {
+      if (!node || node.nodeType !== 1) return;
+      const ln = node.localName || node.nodeName.split(':').pop();
+      if (ln === 'Fallback') return;
+      if (ln === 'oMath' || ln === 'oMathPara') {
+        out += getDocxMathNodeText(node);
+        return;
+      }
+      if (ln === 'object') {
+        const mTxt = resolveDocxObjectMathText(node, oleMathMap);
+        if (mTxt) out += ` ${mTxt} `;
+        return;
+      }
+      if (ln === 't') {
+        out += node.textContent || '';
+        return;
+      }
+      Array.from(node.children).forEach(walkCell);
+      if (ln === 'p') out += ' ';
+    };
+    walkCell(tcNode);
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  function buildWordTableHtmlFromDocxNode(tblNode, oleMathMap) {
     const trs = Array.from(tblNode.getElementsByTagNameNS('*', 'tr'));
     if (trs.length < 2) return '';
-    const rawTexts = Array.from(tblNode.getElementsByTagNameNS('*', 'tc')).map(tc =>
-      Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
-    );
+    const rawTexts = Array.from(tblNode.getElementsByTagNameNS('*', 'tc')).map(tc => extractDocxCellRichText(tc, oleMathMap));
     if (isChoiceLayoutCells(rawTexts)) return '';
     const gridRows = [];
     const activeVMerge = {};
@@ -31143,59 +31570,24 @@ window.HK1_PARSER = (function () {
     };
   }
 
-  async function extractDocxMediaMap(arrayBuffer) {
+  async function extractDocxMediaMap(arrayBuffer, oleMathMap = null) {
     try {
-      const bytes = new Uint8Array(arrayBuffer);
-      const view = new DataView(arrayBuffer);
-      let eocdOffset = -1;
-      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
-        if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
-          eocdOffset = i;
-          break;
-        }
-      }
-      if (eocdOffset < 0) return { byPartNum: {}, ordered: [] };
-      const totalEntries = view.getUint16(eocdOffset + 10, true);
-      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const files = await readDocxZipEntries(arrayBuffer, fileName =>
+        fileName === 'word/document.xml' ||
+        fileName === 'word/_rels/document.xml.rels' ||
+        /^word\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(fileName)
+      );
       const dec = new TextDecoder('utf-8');
-      const mediaBytes = {};
-      let relsXml = '';
-      let docXml = '';
-      let ptr = cdOffset;
-      for (let i = 0; i < totalEntries && ptr + 46 <= bytes.length; i++) {
-        if (view.getUint32(ptr, true) !== 0x02014b50) break;
-        const compMethod = view.getUint16(ptr + 10, true);
-        const compSize = view.getUint32(ptr + 20, true);
-        const nameLen = view.getUint16(ptr + 28, true);
-        const extraLen = view.getUint16(ptr + 30, true);
-        const commentLen = view.getUint16(ptr + 32, true);
-        const localHeaderOffset = view.getUint32(ptr + 42, true);
-        const fileName = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
-        const want = fileName === 'word/document.xml' || fileName === 'word/_rels/document.xml.rels' || /^word\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(fileName);
-        if (want) {
-          const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
-          const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
-          const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
-          const compBytes = bytes.subarray(dataStart, dataStart + compSize);
-          let raw = null;
-          if (compMethod === 0) raw = compBytes;
-          else if (compMethod === 8) raw = await inflateRaw(compBytes);
-          if (raw) {
-            if (fileName === 'word/document.xml') docXml = dec.decode(raw);
-            else if (fileName === 'word/_rels/document.xml.rels') relsXml = dec.decode(raw);
-            else mediaBytes[fileName] = raw;
-          }
-        }
-        ptr += 46 + nameLen + extraLen + commentLen;
-      }
-      if (!docXml || !relsXml) return { byPartNum: {}, ordered: [] };
+      const docXml = files['word/document.xml'] ? dec.decode(files['word/document.xml']) : '';
+      const relsXml = files['word/_rels/document.xml.rels'] ? dec.decode(files['word/_rels/document.xml.rels']) : '';
+      if (!docXml || !relsXml) return { byPartNum: {}, ordered: [], tablesByPartNum: {}, tablesOrdered: [] };
       const relDom = new DOMParser().parseFromString(relsXml, 'application/xml');
       const ridToDataUrl = {};
       Array.from(relDom.getElementsByTagName('Relationship')).forEach(rel => {
         const id = rel.getAttribute('Id') || '';
         const target = String(rel.getAttribute('Target') || '').replace(/^\/+/, '');
         const fullPath = target.startsWith('word/') ? target : `word/${target}`;
-        const raw = mediaBytes[fullPath];
+        const raw = files[fullPath];
         if (!raw) return;
         const ext = (fullPath.split('.').pop() || 'png').toLowerCase();
         const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : 'image/png'));
@@ -31244,7 +31636,7 @@ window.HK1_PARSER = (function () {
       topNodes.forEach(node => {
         const ln = node.localName || node.nodeName.split(':').pop();
         if (ln === 'tbl') {
-          const tblHtml = buildWordTableHtmlFromDocxNode(node);
+          const tblHtml = buildWordTableHtmlFromDocxNode(node, oleMathMap);
           if (tblHtml) {
             tablesOrdered.push({ part: curPart, qNum: curQNum, html: tblHtml });
             if (curQNum > 0) {
@@ -31275,7 +31667,7 @@ window.HK1_PARSER = (function () {
     return r >= 150 && g <= 105 && b <= 105;
   }
 
-  function parseDocxXmlToMarkedText(xmlText) {
+  function parseDocxXmlToMarkedText(xmlText, oleMathMap = null) {
     const dom = new DOMParser().parseFromString(xmlText, 'application/xml');
     const bodyEl = dom.getElementsByTagNameNS('*', 'body')[0];
     const topNodes = bodyEl ? Array.from(bodyEl.children) : Array.from(dom.getElementsByTagNameNS('*', 'p'));
@@ -31287,45 +31679,17 @@ window.HK1_PARSER = (function () {
       let hasUnderline = false;
       const markedSegments = [];
 
-      const getMathText = mNode => {
-        if (!mNode) return '';
-        if (mNode.nodeType === 3) return mNode.nodeValue || '';
-        if (mNode.nodeType !== 1) return '';
-        const ln = mNode.localName || mNode.nodeName.split(':').pop();
-        if (ln === 'f') {
-          const kids = Array.from(mNode.children);
-          const numEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'num');
-          const denEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'den');
-          const nTxt = getMathText(numEl).trim();
-          const dTxt = getMathText(denEl).trim();
-          return (nTxt || dTxt) ? `${nTxt}/${dTxt}` : '';
-        }
-        if (ln === 'sSup') {
-          const kids = Array.from(mNode.children);
-          const baseEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'e');
-          const supEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'sup');
-          const bTxt = getMathText(baseEl);
-          const sTxt = getMathText(supEl).trim();
-          return sTxt ? `${bTxt}${sTxt.length > 1 ? `^{${sTxt}}` : `^${sTxt}`}` : bTxt;
-        }
-        if (ln === 'sSub') {
-          const kids = Array.from(mNode.children);
-          const baseEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'e');
-          const subEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'sub');
-          const bTxt = getMathText(baseEl);
-          const sTxt = getMathText(subEl).trim();
-          return sTxt ? `${bTxt}${sTxt.length > 1 ? `_{${sTxt}}` : `_${sTxt}`}` : bTxt;
-        }
-        if (ln === 't') return mNode.textContent || '';
-        return Array.from(mNode.childNodes).map(getMathText).join('');
-      };
-
       const walkRunOrMath = node => {
         if (!node || node.nodeType !== 1) return;
         const ln = node.localName || node.nodeName.split(':').pop();
         if (ln === 'Fallback') return;
         if (ln === 'oMath' || ln === 'oMathPara') {
-          lineText += getMathText(node);
+          lineText += getDocxMathNodeText(node);
+          return;
+        }
+        if (ln === 'object') {
+          const objTxt = resolveDocxObjectMathText(node, oleMathMap);
+          if (objTxt) lineText += ` ${objTxt} `;
           return;
         }
         if (ln === 'r') {
@@ -31352,8 +31716,12 @@ window.HK1_PARSER = (function () {
           }
 
           const texts = Array.from(node.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '');
+          const objTexts = Array.from(node.getElementsByTagNameNS('*', 'object'))
+            .map(o => resolveDocxObjectMathText(o, oleMathMap))
+            .filter(Boolean);
           const tabs = node.getElementsByTagNameNS('*', 'tab').length;
           let chunk = texts.join('');
+          if (objTexts.length) chunk += (chunk ? ' ' : '') + objTexts.join(' ');
           if (tabs > 0) chunk = '  ' + chunk;
 
           if (chunk.trim() && (runRed || runU || runHi)) {
@@ -31391,9 +31759,7 @@ window.HK1_PARSER = (function () {
       const ln = node.localName || node.nodeName.split(':').pop();
       if (ln === 'tbl') {
         const tcsAll = Array.from(node.getElementsByTagNameNS('*', 'tc'));
-        const cellTextsAll = tcsAll.map(tc =>
-          Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
-        );
+        const cellTextsAll = tcsAll.map(tc => extractDocxCellRichText(tc, oleMathMap));
         const isContainerOrChoices = isChoiceLayoutCells(cellTextsAll) || cellTextsAll.some(c => /^\s*(?:Câu|Bài)\s+\d+/i.test(c));
         if (isContainerOrChoices) {
           tcsAll.forEach(tc => {
@@ -31402,9 +31768,7 @@ window.HK1_PARSER = (function () {
         } else {
           const rows = Array.from(node.getElementsByTagNameNS('*', 'tr'));
           rows.forEach(tr => {
-            const cells = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc =>
-              Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').replace(/\s+/g, ' ').trim()
-            );
+            const cells = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc => extractDocxCellRichText(tc, oleMathMap));
             if (cells.some(Boolean)) {
               lines.push({ text: `| ${cells.join(' | ')} |`, markedSegments: [], isMarked: false });
             }
@@ -32679,6 +33043,7 @@ Danh sách câu hỏi:\n${JSON.stringify(payloadItems)}`;
     detectGradeFromTextOrFilename,
     arrayBufferToBase64,
     extractDocxXml,
+    extractDocxOleMathMap,
     extractDocxMediaMap,
     extractHtmlTablesFromString,
     parseDocxXmlToMarkedText,
@@ -36323,10 +36688,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         st.fileBuffer = buf;
         if (lower.endsWith('.docx')) {
           const xml = await PARSER.extractDocxXml(buf);
-          st.rawText = PARSER.parseDocxXmlToMarkedText(xml);
-          st.docxMedia = PARSER.extractDocxMediaMap ? await PARSER.extractDocxMediaMap(buf) : null;
+          const oleMathMap = PARSER.extractDocxOleMathMap ? await PARSER.extractDocxOleMathMap(buf) : null;
+          st.rawText = PARSER.parseDocxXmlToMarkedText(xml, oleMathMap);
+          st.docxMedia = PARSER.extractDocxMediaMap ? await PARSER.extractDocxMediaMap(buf, oleMathMap) : null;
           const mediaCount = st.docxMedia && st.docxMedia.ordered ? st.docxMedia.ordered.length : 0;
-          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Nạp và phân tích tự động"!`, 'success');
+          const oleCount = oleMathMap ? Object.keys(oleMathMap).length : 0;
+          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}${oleCount ? ` • giải mã công thức MathType` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Nạp và phân tích tự động"!`, 'success');
         } else if (lower.endsWith('.pdf')) {
           st.fileMime = 'application/pdf';
           try {

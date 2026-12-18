@@ -3521,10 +3521,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         st.fileBuffer = buf;
         if (lower.endsWith('.docx')) {
           const xml = await PARSER.extractDocxXml(buf);
-          st.rawText = PARSER.parseDocxXmlToMarkedText(xml);
-          st.docxMedia = PARSER.extractDocxMediaMap ? await PARSER.extractDocxMediaMap(buf) : null;
+          const oleMathMap = PARSER.extractDocxOleMathMap ? await PARSER.extractDocxOleMathMap(buf) : null;
+          st.rawText = PARSER.parseDocxXmlToMarkedText(xml, oleMathMap);
+          st.docxMedia = PARSER.extractDocxMediaMap ? await PARSER.extractDocxMediaMap(buf, oleMathMap) : null;
           const mediaCount = st.docxMedia && st.docxMedia.ordered ? st.docxMedia.ordered.length : 0;
-          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Nạp và phân tích tự động"!`, 'success');
+          const oleCount = oleMathMap ? Object.keys(oleMathMap).length : 0;
+          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}${oleCount ? ` • giải mã công thức MathType` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Nạp và phân tích tự động"!`, 'success');
         } else if (lower.endsWith('.pdf')) {
           st.fileMime = 'application/pdf';
           try {
