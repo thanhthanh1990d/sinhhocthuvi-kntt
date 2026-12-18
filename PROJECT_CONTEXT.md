@@ -10,9 +10,9 @@
 | **Thư mục mã nguồn** | `C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt` |
 | **Kiến trúc** | 100% Static Web (HTML + CSS + Vanilla JS thuần) — Không cần backend |
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
-| **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
+| **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261218-fa7d69c9` |
+| **Phiên bản mới nhất đã đóng gói** | `20261218-079878dd` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -28,8 +28,8 @@
 - `practice-session.js`:
   - `APP_PRACTICE`: Luyện tập theo số câu (`5/10/15/20/30/Tất cả`), nút `🏁 Kết thúc luyện tập`, lưu lịch sử làm bài & gợi ý làm tiếp câu chưa làm.
   - `APP_QSTATS`: Thống kê tần suất sử dụng câu hỏi (`practice`, `exam`, `export`), đồng bộ `hub_qstats/{teacherUid}__{topicId}`, panel `renderTeacherQStatsPanel` trong Cổng Giáo viên.
-- `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & Kho tài nguyên cấp cao (`openCuratorWorkbenchModal` duyệt đầy đủ từng câu), Trao đổi câu hỏi 1:1 (`openQuestionExchangeModal` / `evaluateAndExchangeQuestion`), và hàm chuẩn hóa in/xuất câu hỏi `buildQuestionsWorksheetHtml` (PHẦN I, II, III, IV).
-- `worksheet-export.js` & `docx-exporter.js`: Xuất phiếu chuẩn đề thi Bộ GD&ĐT (`Times New Roman`, header Sở/Trường/Tổ + Mã đề `101`, chân trang `Đề ... | Trang X / Y`, nhúng SVG → PNG vào `.docx`, in PDF A4).
+- `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & Kho tài nguyên cấp cao (`openCuratorWorkbenchModal`), Trao đổi câu hỏi 1:1 (`openQuestionExchangeModal`), `buildQuestionsWorksheetHtml`, `buildExamMatrixHtml` (Ma trận 2 chiều) & `buildExamSpecTableHtml` (Bảng Đặc tả chuẩn CV 7991), `shuffleQuestionsForVariant` (Mã đề `101..104`).
+- `worksheet-export.js` & `docx-exporter.js`: Xuất phiếu chuẩn đề thi Bộ GD&ĐT (`Times New Roman`, header Sở/Trường/Tổ + Mã đề `101..104`, hỗ trợ `colspan`/`w:gridSpan`, `rowspan`/`w:vMerge`, `ws-page-break`, `hideStudentMeta` để in riêng Ma trận & Bảng đặc tả, nhúng SVG → PNG vào `.docx`, in PDF A4).
 - `fun-fx.js`: Web Audio SFX, Confetti, nhãn `+XP`/`Combo` & bộ 4 linh vật Chibi SVG tự định vị né vùng thao tác.
 
 ### B. 7 Chuyên Đề (`js/modules/`)
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261218-fa7d69c9`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261218-079878dd`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -60,6 +60,9 @@
     - Trích xuất tự động ảnh nhúng `.docx` (`extractDocxMediaMap`, bỏ `<mc:Fallback>`), bảng gộp ô (`colspan`/`rowspan` qua `w:gridSpan`/`w:vMerge` → `q.tableHtml` với `.hk1-word-table`), và công thức OMML `<m:f>` / `<m:sSup>` / `<w:vertAlign>` (`AB/ab`, `Aa/Bb`, `X^H`, `X^h`).
     - Nhận diện tô đỏ/gạch chân cho cả `a-d` lẫn `A-D` Đúng/Sai (`[[MARKED:Đ]]`); gửi kèm ảnh `.docx`/dán cho Gemini (`extraImages`); hậu kiểm khóa nguyên văn + phương án/đáp án gốc (`localAnchor`) & bảng 1-1; đưa sai lệch AI và khung bảng đáp án 1 hàng Phần III (`detectTrailingAnswerBox`) vào thẻ **`💡 AI đánh giá & đề xuất chỉnh sửa`** để GV bấm duyệt.
     - Hiển thị phân số xếp tầng chuẩn SGK (`.hk1-frac` via `formatBioRichHtml`) + ảnh + bảng gộp ô đồng bộ ở cả Bước 2 và giao diện HS (`renderQuestionVisualBody`).
+    - Tự động loại bảng bố cục đáp án `A/B/C/D` & `a/b/c/d` (`isChoiceLayoutCells`) khỏi `q.tableHtml` (chỉ giữ bảng số liệu thật), giữ nguyên tô đỏ/gạch chân trong bảng Word; nhắc AI điền đủ giải thích và bổ sung nút **`✏️ Sửa`** trực tiếp tại chỗ ở Bước 2 (`st.editingIdx`).
+  - **Xưởng Biên soạn Đề chuẩn Bộ GD&ĐT (`20261218-b165b1f9` → `20261218-079878dd`, Tab 1 Giáo viên):**
+    - Giao diện 3 bước Accordion tối ưu PC & Mobile: (1) Quy định trường + Khung cấu trúc + Nguồn Đề cương/Ngân hàng + thanh `% Đề cương` + lưu **Mẫu quy định trường**; (2) Hàng ngang gọn (`.hk1-step2-row`) phân bổ `NB/TH/VD` toàn đề, **tùy chỉnh riêng `NB/TH/VD` cho câu Ngoài Đề cương** (`outsideCogMode`) & tỉ lệ Chương kèm số câu quy đổi/tồn kho; (3) Kiểm định ma trận thực tế, lọc nhanh `Tất cả / Ngoài Đề cương / Đề cương / Cần lưu ý`, thu gọn đáp án, **`🔄 Đổi câu`** lọc theo nguồn, xuất riêng **`📋 In Ma trận & Bảng đặc tả`** chuẩn CV 7991 (`buildExamSpecTableHtml`), xuất Word/PDF `1–4` mã đề (`101..104`), và giao bài cố định (`?set=...&shuffle=1`) hoặc đề động theo ma trận (`?matrix=...`).
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
   2. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
