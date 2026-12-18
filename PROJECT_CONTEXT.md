@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 47 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261218-7b06a1b2` |
+| **Phiên bản mới nhất đã đóng gói** | `20261218-fa7d69c9` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -30,6 +30,7 @@
   - `APP_QSTATS`: Thống kê tần suất sử dụng câu hỏi (`practice`, `exam`, `export`), đồng bộ `hub_qstats/{teacherUid}__{topicId}`, panel `renderTeacherQStatsPanel` trong Cổng Giáo viên.
 - `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & Kho tài nguyên cấp cao (`openCuratorWorkbenchModal` duyệt đầy đủ từng câu), Trao đổi câu hỏi 1:1 (`openQuestionExchangeModal` / `evaluateAndExchangeQuestion`), và hàm chuẩn hóa in/xuất câu hỏi `buildQuestionsWorksheetHtml` (PHẦN I, II, III, IV).
 - `worksheet-export.js` & `docx-exporter.js`: Xuất phiếu chuẩn đề thi Bộ GD&ĐT (`Times New Roman`, header Sở/Trường/Tổ + Mã đề `101`, chân trang `Đề ... | Trang X / Y`, nhúng SVG → PNG vào `.docx`, in PDF A4).
+- `fun-fx.js`: Web Audio SFX, Confetti, nhãn `+XP`/`Combo` & bộ 4 linh vật Chibi SVG tự định vị né vùng thao tác.
 
 ### B. 7 Chuyên Đề (`js/modules/`)
 | Chuyên đề | Tệp Logic | Tệp Dữ liệu gốc + Mở rộng (100 câu) |
@@ -45,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261218-7b06a1b2`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261218-fa7d69c9`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -54,7 +55,11 @@
   - **Tách vai trò Giáo viên / Học sinh (Phương án A):** Ở Chuyên đề 7 (`Ôn HK I`), Chế độ Giáo viên ẩn nút thi thử/thách đấu của HS, thay bằng `📤 Giao bài cho lớp`, `🖨️ Xuất đề thi mẫu`, `👁️ Xem thử như HS`; Cổng Giáo viên (`openTeacherPortalModal`) bổ sung tab `📤 Giao bài cho Lớp` (2 hình thức: Giao nhanh Link/QR & Giao theo đợt có hạn nộp) và nâng cấp tab `📊 Tiến độ Lớp học` với Tên/Lớp, Số câu đã làm, Điểm thi thử gần nhất, Chuyên đề còn yếu, và **Nhận xét tự động của hệ thống** (`buildStudentProgressReview`).
   - **Cải tiến Kho & Trao đổi 1:1:** Nạp 30 đề sưu tầm (`HK1_CURATED_EXAMS.getAll()`) vào bảng duyệt Admin kèm tùy chọn ẩn đề đã duyệt; gộp thẻ Cloud/Local trùng ở `Bộ đề riêng của bạn`; lọc chặt Kho cấp cao theo đúng Khối 10/11/12 + bổ sung mẫu Sinh 10/11; ẩn câu đã đổi & giới hạn **50 câu/ngày**; giao diện so sánh cặp câu hỏi 2 cột rõ ràng.
   - **Hiệu ứng Game hóa & Linh vật (`js/core/fun-fx.js`):** Âm thanh Web Audio API (Combo/Sai/Fanfare), Confetti, nhãn `+XP` / `Combo`, và bộ **4 linh vật Chibi SVG** (`Bé ADN`, `Bé Vi Khuẩn`, `Bé Mầm Xanh`, `Bé Tế Bào`) tự định vị né vùng thao tác, chạm vào có biểu cảm nhột/giật mình/vẫy tay & đổi bạn.
-  - **Tạo đề AI Word/PDF (`review-hk1-module.js`):** Hiển thị số câu gốc theo từng Phần (`Phần I/II/III • Câu X`), tự cảnh báo `⚠️ Cần đính kèm ảnh/bảng` (tránh nhầm `kiểu hình`, nhận diện cả `tế bào trên`, `cơ thể lai`, `phả hệ`), chỉ hiện nút `📋 Dán ảnh` (kèm ô `Ctrl+V`) & `🖼️ Chọn ảnh` ở các câu cần ảnh.
+  - **AI Studio Word/PDF (`hk1-parser.js` & `review-hk1-module.js`):**
+    - Đổi nhãn Bước 1 (`Nạp dữ liệu nguồn`) + nút `✨ Nạp và phân tích tự động`, tách `☁️ Lưu Cloud` & `📱 Tạo QR đề thi`, thêm 3 nút lọc Bước 2 (`⚠️ Cần xử lý trước`, `🖼️ Câu có ảnh / bảng`, `📄 Thứ tự tài liệu`), nút đổi nhanh Đ/S từng ý.
+    - Trích xuất tự động ảnh nhúng `.docx` (`extractDocxMediaMap`, bỏ `<mc:Fallback>`), bảng gộp ô (`colspan`/`rowspan` qua `w:gridSpan`/`w:vMerge` → `q.tableHtml` với `.hk1-word-table`), và công thức OMML `<m:f>` / `<m:sSup>` / `<w:vertAlign>` (`AB/ab`, `Aa/Bb`, `X^H`, `X^h`).
+    - Nhận diện tô đỏ/gạch chân cho cả `a-d` lẫn `A-D` Đúng/Sai (`[[MARKED:Đ]]`); gửi kèm ảnh `.docx`/dán cho Gemini (`extraImages`); hậu kiểm khóa nguyên văn + phương án/đáp án gốc (`localAnchor`) & bảng 1-1; đưa sai lệch AI và khung bảng đáp án 1 hàng Phần III (`detectTrailingAnswerBox`) vào thẻ **`💡 AI đánh giá & đề xuất chỉnh sửa`** để GV bấm duyệt.
+    - Hiển thị phân số xếp tầng chuẩn SGK (`.hk1-frac` via `formatBioRichHtml`) + ảnh + bảng gộp ô đồng bộ ở cả Bước 2 và giao diện HS (`renderQuestionVisualBody`).
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
   2. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
