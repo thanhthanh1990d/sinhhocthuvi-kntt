@@ -249,6 +249,28 @@
       .replace(/"/g, '&quot;');
   }
 
+  const BIO_FRAC_STOP = new Set(['DNA', 'RNA', 'MRNA', 'TRNA', 'RRNA', 'ATP', 'ADP', 'NADH', 'FADH', 'NADP', 'PCR', 'GV', 'HS', 'MCQ', 'TF', 'VD', 'TH', 'NB', 'VDC', 'HK', 'KG', 'MG', 'MM', 'CM', 'NM', 'ML', 'HA', 'KM', 'PH', 'G', 'L', 'H', 'S', 'M']);
+
+  function formatBioRichHtml(str) {
+    let s = escapeHtml(str);
+    // Loại bỏ cặp dấu bao LaTeX \(...\) hoặc $...$ nếu AI vô tình trả về
+    s = s.replace(/\\\(([\s\S]*?)\\\)/g, '$1').replace(/\$([^$\n]{1,120})\$/g, '$1');
+    s = s.replace(/\\times\b/g, ' × ').replace(/\\cdot\b/g, ' · ').replace(/\\rightarrow\b|\\to\b/g, ' → ').replace(/\\ge\b/g, '≥').replace(/\\le\b/g, '≤');
+    // Phân số LaTeX \frac{a}{b} -> phân số xếp tầng
+    s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="hk1-frac"><span class="hk1-num">$1</span><span class="hk1-den">$2</span></span>');
+    // Phân số kiểu gene liên kết dạng AB/ab, Aa/Bb, Ab/aB, AB/AB, ab/ab
+    s = s.replace(/\b([A-Za-z]{1,4})\/([A-Za-z]{1,4})\b/g, (full, num, den) => {
+      if (BIO_FRAC_STOP.has(num.toUpperCase()) || BIO_FRAC_STOP.has(den.toUpperCase())) return full;
+      const isAllelePair = num.toLowerCase() === den.toLowerCase() || (num.length === den.length && /^[A-Ga-g]{2,4}$/.test(num + den));
+      if (!isAllelePair) return full;
+      return `<span class="hk1-frac"><span class="hk1-num">${num}</span><span class="hk1-den">${den}</span></span>`;
+    });
+    // Chỉ số mũ ^h, ^{...} và chỉ số dưới _2, _{...}
+    s = s.replace(/([A-Za-z0-9\)])\^\{([^{}]+)\}/g, '$1<sup>$2</sup>').replace(/([A-Za-z0-9\)])\^([A-Za-z0-9+\-])/g, '$1<sup>$2</sup>');
+    s = s.replace(/([A-Za-z])_\{([^{}]+)\}/g, '$1<sub>$2</sub>').replace(/([A-Za-z])_([0-9]+)/g, '$1<sub>$2</sub>');
+    return s.replace(/\s{2,}/g, ' ');
+  }
+
   function renderQuestionStemWithTables(txt, skipMdTables = false) {
     const lines = String(txt || '').split('\n');
     let out = '';
@@ -256,7 +278,7 @@
     const flushTbl = () => {
       if (!tblRows.length) return;
       if (!skipMdTables) {
-        out += `<div class="hk1-table-wrap"><table class="ws-geno-table hk1-word-table"><tbody>${tblRows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        out += `<div class="hk1-table-wrap"><table class="ws-geno-table hk1-word-table"><tbody>${tblRows.map(r => `<tr>${r.map(c => `<td>${formatBioRichHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       }
       tblRows = [];
     };
@@ -267,11 +289,11 @@
         if (!cells.every(c => /^[-:]+$/.test(c))) tblRows.push(cells);
       } else {
         flushTbl();
-        if (t) out += `<div>${escapeHtml(ln)}</div>`;
+        if (t) out += `<div>${formatBioRichHtml(ln)}</div>`;
       }
     });
     flushTbl();
-    return out || escapeHtml(txt || '');
+    return out || formatBioRichHtml(txt || '');
   }
 
   function renderQuestionVisualBody(q) {
@@ -770,13 +792,13 @@
               let cls = 'choice-btn';
               if (st && st.chosen === oIdx) cls += st.isCorrect ? ' correct' : ' wrong';
               else if (showKey && q.answer === oIdx) cls += ' correct';
-              return `<button type="button" class="${cls}" data-hk1-mcq="${escapeHtml(q.id)}" data-opt="${oIdx}"><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${escapeHtml(opt)}</button>`;
+              return `<button type="button" class="${cls}" data-hk1-mcq="${escapeHtml(q.id)}" data-opt="${oIdx}"><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${formatBioRichHtml(opt)}</button>`;
             }).join('')}
           </div>
           ${(st || showKey) ? `
             <div class="feedback-box ${st ? (st.isCorrect ? 'success' : 'error') : 'info'}">
               ${st ? (st.isCorrect ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án: ${String.fromCharCode(65 + (q.answer || 0))}).`) : `👩‍🏫 Đáp án: <strong>${String.fromCharCode(65 + (q.answer || 0))}</strong>.`}
-              ${escapeHtml(q.explanation || '')}
+              ${formatBioRichHtml(q.explanation || '')}
             </div>
           ` : ''}
         </article>
@@ -800,12 +822,12 @@
               const sAns = tfState[`s_${sIdx}`];
               return `
                 <div class="tf-row">
-                  <div>${escapeHtml(stmt.text)}</div>
+                  <div>${formatBioRichHtml(stmt.text)}</div>
                   <div class="tf-actions">
                     <button type="button" class="tf-btn ${sAns && sAns.chosen === true ? (sAns.isCorrect ? 'correct' : 'wrong') : (showKey && stmt.answer === true ? 'correct' : '')}" data-hk1-tf="${escapeHtml(q.id)}" data-si="${sIdx}" data-val="true">Đúng</button>
                     <button type="button" class="tf-btn ${sAns && sAns.chosen === false ? (sAns.isCorrect ? 'correct' : 'wrong') : (showKey && stmt.answer === false ? 'correct' : '')}" data-hk1-tf="${escapeHtml(q.id)}" data-si="${sIdx}" data-val="false">Sai</button>
                   </div>
-                  ${(sAns || showKey) ? `<div class="feedback-box ${sAns ? (sAns.isCorrect ? 'success' : 'error') : 'info'}">${escapeHtml(stmt.explain || (stmt.answer ? 'Đúng' : 'Sai'))}</div>` : ''}
+                  ${(sAns || showKey) ? `<div class="feedback-box ${sAns ? (sAns.isCorrect ? 'success' : 'error') : 'info'}">${formatBioRichHtml(stmt.explain || (stmt.answer ? 'Đúng' : 'Sai'))}</div>` : ''}
                 </div>
               `;
             }).join('')}
@@ -832,8 +854,8 @@
         ${st && st.checked ? (
           !st.valid
             ? '<div class="feedback-box error">⚠️ Vui lòng nhập một con số hợp lệ (VD: <code>2400</code>, <code>0.48</code> hoặc <code>0,48</code>).</div>'
-            : `<div class="feedback-box ${st.isCorrect ? 'success' : 'error'}">${st.isCorrect ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án đúng: <strong>${q.answer}</strong>).`} ${escapeHtml(q.explanation || '')}</div>`
-        ) : (showKey ? `<div class="feedback-box info">👩‍🏫 Đáp án: <strong>${q.answer}</strong> — ${escapeHtml(q.explanation || '')}</div>` : '')}
+            : `<div class="feedback-box ${st.isCorrect ? 'success' : 'error'}">${st.isCorrect ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án đúng: <strong>${q.answer}</strong>).`} ${formatBioRichHtml(q.explanation || '')}</div>`
+        ) : (showKey ? `<div class="feedback-box info">👩‍🏫 Đáp án: <strong>${q.answer}</strong> — ${formatBioRichHtml(q.explanation || '')}</div>` : '')}
       </article>
     `;
   }
@@ -1535,16 +1557,16 @@
                     const u = d.userStmts ? d.userStmts[si] : undefined;
                     const ok = u === Boolean(st.answer);
                     return `<div style="padding:4px 8px;background:#fff;border-radius:6px;border:1px solid ${ok ? '#86efac' : '#fca5a5'}">
-                      ${escapeHtml(st.text)} — Bạn: <strong>${u === true ? 'Đúng' : (u === false ? 'Sai' : 'Trống')}</strong> | Đáp án: <strong>${st.answer ? 'Đúng' : 'Sai'}</strong>
-                      ${st.explain ? `<div style="color:#475569;font-size:0.8rem">💡 ${escapeHtml(st.explain)}</div>` : ''}
+                      ${formatBioRichHtml(st.text)} — Bạn: <strong>${u === true ? 'Đúng' : (u === false ? 'Sai' : 'Trống')}</strong> | Đáp án: <strong>${st.answer ? 'Đúng' : 'Sai'}</strong>
+                      ${st.explain ? `<div style="color:#475569;font-size:0.8rem">💡 ${formatBioRichHtml(st.explain)}</div>` : ''}
                     </div>`;
                   }).join('')}
                 </div>
               ` : `
                 <div style="font-size:0.86rem;margin-bottom:4px">
-                  • Bạn chọn/nhập: <strong>${escapeHtml(d.userVal)}</strong> &nbsp;|&nbsp; Đáp án đúng: <strong style="color:#15803d">${d.q.type === 'mcq' ? `${String.fromCharCode(65 + d.q.answer)}. ${escapeHtml((d.q.options || [])[d.q.answer])}` : d.q.answer}</strong>
+                  • Bạn chọn/nhập: <strong>${formatBioRichHtml(d.userVal)}</strong> &nbsp;|&nbsp; Đáp án đúng: <strong style="color:#15803d">${d.q.type === 'mcq' ? `${String.fromCharCode(65 + d.q.answer)}. ${formatBioRichHtml((d.q.options || [])[d.q.answer])}` : d.q.answer}</strong>
                 </div>
-                <div style="font-size:0.85rem;color:#334155"><strong>💡 Giải thích:</strong> ${escapeHtml(d.q.explanation || '')}</div>
+                <div style="font-size:0.85rem;color:#334155"><strong>💡 Giải thích:</strong> ${formatBioRichHtml(d.q.explanation || '')}</div>
               `}
             </div>
           `).join('')}
@@ -1609,7 +1631,7 @@
           <div class="quiz-options">
             ${(q.options || []).map((opt, oi) => `
               <button type="button" class="ch-option-btn ${ans === oi ? 'selected-pending' : ''}" data-ex-mcq="${idx}" data-opt="${oi}">
-                <strong>${String.fromCharCode(65 + oi)}.</strong> ${escapeHtml(opt)}
+                <strong>${String.fromCharCode(65 + oi)}.</strong> ${formatBioRichHtml(opt)}
               </button>
             `).join('')}
           </div>
@@ -1627,7 +1649,7 @@
           <div class="quiz-q">${renderQuestionVisualBody(q)}</div>
           ${(q.statements || []).map((st, si) => `
             <div class="tf-row">
-              <div>${escapeHtml(st.text)}</div>
+              <div>${formatBioRichHtml(st.text)}</div>
               <div class="tf-actions">
                 <button type="button" class="tf-btn ${stObj[si] === true ? 'selected-pending' : ''}" data-ex-tf="${idx}" data-si="${si}" data-val="true">Đúng</button>
                 <button type="button" class="tf-btn ${stObj[si] === false ? 'selected-pending' : ''}" data-ex-tf="${idx}" data-si="${si}" data-val="false">Sai</button>
@@ -2607,11 +2629,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         ${q.reviewSuggestion ? `
           <div class="feedback-box" style="margin:6px 0 8px;background:#fffbeb;border:1.5px solid #f59e0b;color:#78350f;text-align:left">
             <div style="font-weight:700;font-size:0.84rem;margin-bottom:4px">${isAnsBoxSug ? '💡 Phát hiện khung bảng đáp án ở cuối câu Trả lời ngắn (đang giữ nguyên bản gốc):' : '💡 AI đánh giá &amp; đề xuất chỉnh sửa (đang giữ nguyên đáp án/câu chữ gốc):'}</div>
-            <div style="font-size:0.82rem;margin-bottom:6px">${escapeHtml(q.reviewSuggestion.reason)}</div>
+            <div style="font-size:0.82rem;margin-bottom:6px">${formatBioRichHtml(q.reviewSuggestion.reason)}</div>
             ${q.type === 'tf' && Array.isArray(q.reviewSuggestion.proposedStatements) ? `
               <div style="font-size:0.79rem;background:#ffffff;border:1px solid #fde68a;border-radius:6px;padding:6px 8px;margin-bottom:6px">
                 <div style="font-weight:700;margin-bottom:2px">Bản AI đề xuất:</div>
-                ${q.reviewSuggestion.proposedStatements.map(ps => `<div>${escapeHtml(ps.text)} → <strong>${ps.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
+                ${q.reviewSuggestion.proposedStatements.map(ps => `<div>${formatBioRichHtml(ps.text)} → <strong>${ps.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
               </div>
             ` : ''}
             ${q.type === 'mcq' && typeof q.reviewSuggestion.proposedAnswer === 'number' ? `<div style="font-size:0.8rem;margin-bottom:6px">Đáp án AI đề xuất: <strong>${String.fromCharCode(65 + q.reviewSuggestion.proposedAnswer)}</strong></div>` : ''}
@@ -2625,7 +2647,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${renderQuestionVisualBody(q)}</div>
         ${q.type === 'mcq' ? `
           <div style="font-size:0.84rem;display:grid;gap:2px;margin-bottom:6px">
-            ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✅ ' : ''}${String.fromCharCode(65 + oi)}. ${escapeHtml(o)}</div>`).join('')}
+            ${(q.options || []).map((o, oi) => `<div style="${q.answer === oi ? 'color:#15803d;font-weight:700' : ''}">${q.answer === oi ? '✅ ' : ''}${String.fromCharCode(65 + oi)}. ${formatBioRichHtml(o)}</div>`).join('')}
           </div>
           <label style="font-size:0.82rem;display:inline-flex;align-items:center;gap:6px">
             <span>Đáp án đúng:</span>
@@ -2637,7 +2659,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <div style="font-size:0.84rem;display:grid;gap:4px">
             ${(q.statements || []).map((s, si) => `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <span style="flex:1;min-width:220px">${escapeHtml(s.text)}</span>
+                <span style="flex:1;min-width:220px">${formatBioRichHtml(s.text)}</span>
                 <button type="button" class="small-btn" style="padding:2px 10px;font-size:0.78rem;border-color:${s.answer === true ? '#16a34a' : (s.answer === false ? '#dc2626' : '#d97706')};color:${s.answer === true ? '#15803d' : (s.answer === false ? '#b91c1c' : '#b45309')};background:${s.answer === true ? '#f0fdf4' : (s.answer === false ? '#fef2f2' : '#fffbeb')}" data-draft-tf-toggle="${idx}" data-draft-tf-si="${si}" title="Bấm để đổi Đúng / Sai">${s.answer === true ? '✓ Đúng' : (s.answer === false ? '✕ Sai' : '❓ Chưa rõ')}</button>
               </div>
             `).join('')}
@@ -2648,7 +2670,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <input type="text" data-draft-short-ans="${idx}" value="${q.answer !== null && q.answer !== undefined ? escapeHtml(q.answer) : ''}" class="practice-input" style="max-width:140px" placeholder="Nhập số..." />
           </div>
         `)}
-        ${q.explanation ? `<div style="font-size:0.8rem;color:#475569;margin-top:6px">💡 ${escapeHtml(q.explanation)}</div>` : ''}
+        ${q.explanation ? `<div style="font-size:0.8rem;color:#475569;margin-top:6px">💡 ${formatBioRichHtml(q.explanation)}</div>` : ''}
       </div>
     `;
   }

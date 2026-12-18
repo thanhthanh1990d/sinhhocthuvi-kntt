@@ -371,43 +371,100 @@ window.HK1_PARSER = (function () {
     const lines = [];
 
     const pushParagraph = p => {
-      const runs = Array.from(p.getElementsByTagNameNS('*', 'r'));
       let lineText = '';
       let hasRed = false;
       let hasUnderline = false;
-      let markedSegments = [];
+      const markedSegments = [];
 
-      runs.forEach(r => {
-        const rPr = r.getElementsByTagNameNS('*', 'rPr')[0];
-        let runRed = false;
-        let runU = false;
-        let runHi = false;
-        if (rPr) {
-          const col = rPr.getElementsByTagNameNS('*', 'color')[0];
-          const colVal = col ? (col.getAttribute('w:val') || col.getAttribute('val') || '') : '';
-          if (isRedHex(colVal)) runRed = true;
-
-          const uEl = rPr.getElementsByTagNameNS('*', 'u')[0];
-          const uVal = uEl ? (uEl.getAttribute('w:val') || uEl.getAttribute('val') || 'single') : '';
-          if (uEl && uVal !== 'none') runU = true;
-
-          const hiEl = rPr.getElementsByTagNameNS('*', 'highlight')[0];
-          const hiVal = hiEl ? (hiEl.getAttribute('w:val') || hiEl.getAttribute('val') || '') : '';
-          if (hiEl && hiVal && hiVal !== 'none') runHi = true;
+      const getMathText = mNode => {
+        if (!mNode) return '';
+        if (mNode.nodeType === 3) return mNode.nodeValue || '';
+        if (mNode.nodeType !== 1) return '';
+        const ln = mNode.localName || mNode.nodeName.split(':').pop();
+        if (ln === 'f') {
+          const kids = Array.from(mNode.children);
+          const numEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'num');
+          const denEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'den');
+          const nTxt = getMathText(numEl).trim();
+          const dTxt = getMathText(denEl).trim();
+          return (nTxt || dTxt) ? `${nTxt}/${dTxt}` : '';
         }
-
-        const texts = Array.from(r.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '');
-        const tabs = r.getElementsByTagNameNS('*', 'tab').length;
-        let chunk = texts.join('');
-        if (tabs > 0) chunk = '  ' + chunk;
-
-        if (chunk.trim() && (runRed || runU || runHi)) {
-          hasRed = hasRed || runRed;
-          hasUnderline = hasUnderline || runU;
-          markedSegments.push(chunk.trim());
+        if (ln === 'sSup') {
+          const kids = Array.from(mNode.children);
+          const baseEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'e');
+          const supEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'sup');
+          const bTxt = getMathText(baseEl);
+          const sTxt = getMathText(supEl).trim();
+          return sTxt ? `${bTxt}${sTxt.length > 1 ? `^{${sTxt}}` : `^${sTxt}`}` : bTxt;
         }
-        lineText += chunk;
-      });
+        if (ln === 'sSub') {
+          const kids = Array.from(mNode.children);
+          const baseEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'e');
+          const subEl = kids.find(c => (c.localName || c.nodeName.split(':').pop()) === 'sub');
+          const bTxt = getMathText(baseEl);
+          const sTxt = getMathText(subEl).trim();
+          return sTxt ? `${bTxt}${sTxt.length > 1 ? `_{${sTxt}}` : `_${sTxt}`}` : bTxt;
+        }
+        if (ln === 't') return mNode.textContent || '';
+        return Array.from(mNode.childNodes).map(getMathText).join('');
+      };
+
+      const walkRunOrMath = node => {
+        if (!node || node.nodeType !== 1) return;
+        const ln = node.localName || node.nodeName.split(':').pop();
+        if (ln === 'Fallback') return;
+        if (ln === 'oMath' || ln === 'oMathPara') {
+          lineText += getMathText(node);
+          return;
+        }
+        if (ln === 'r') {
+          const rPr = Array.from(node.children).find(c => (c.localName || c.nodeName.split(':').pop()) === 'rPr');
+          let runRed = false;
+          let runU = false;
+          let runHi = false;
+          let vert = '';
+          if (rPr) {
+            const col = rPr.getElementsByTagNameNS('*', 'color')[0];
+            const colVal = col ? (col.getAttribute('w:val') || col.getAttribute('val') || '') : '';
+            if (isRedHex(colVal)) runRed = true;
+
+            const uEl = rPr.getElementsByTagNameNS('*', 'u')[0];
+            const uVal = uEl ? (uEl.getAttribute('w:val') || uEl.getAttribute('val') || 'single') : '';
+            if (uEl && uVal !== 'none') runU = true;
+
+            const hiEl = rPr.getElementsByTagNameNS('*', 'highlight')[0];
+            const hiVal = hiEl ? (hiEl.getAttribute('w:val') || hiEl.getAttribute('val') || '') : '';
+            if (hiEl && hiVal && hiVal !== 'none') runHi = true;
+
+            const vaEl = rPr.getElementsByTagNameNS('*', 'vertAlign')[0];
+            vert = vaEl ? (vaEl.getAttribute('w:val') || vaEl.getAttribute('val') || '') : '';
+          }
+
+          const texts = Array.from(node.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '');
+          const tabs = node.getElementsByTagNameNS('*', 'tab').length;
+          let chunk = texts.join('');
+          if (tabs > 0) chunk = '  ' + chunk;
+
+          if (chunk.trim() && (runRed || runU || runHi)) {
+            hasRed = hasRed || runRed;
+            hasUnderline = hasUnderline || runU;
+            markedSegments.push(chunk.trim());
+          }
+          if (vert === 'superscript' && chunk.trim()) {
+            const cTrim = chunk.trim();
+            lineText += cTrim.length > 1 ? `^{${cTrim}}` : `^${cTrim}`;
+          } else if (vert === 'subscript' && chunk.trim()) {
+            const cTrim = chunk.trim();
+            lineText += cTrim.length > 1 ? `_{${cTrim}}` : `_${cTrim}`;
+          } else {
+            lineText += chunk;
+          }
+          return;
+        }
+        Array.from(node.children).forEach(walkRunOrMath);
+      };
+
+      Array.from(p.children).forEach(walkRunOrMath);
 
       const trimmed = lineText.replace(/\s+/g, ' ').trim();
       if (trimmed) {
@@ -539,6 +596,14 @@ window.HK1_PARSER = (function () {
         return;
       }
       const mark = inheritedMark || isNodeMarked(node);
+      if (tag === 'SUP' || tag === 'SUB') {
+        const inner = (node.textContent || '').trim();
+        if (inner) {
+          if (mark) curMarked.push(inner);
+          curLine += (tag === 'SUP' ? '^' : '_') + (inner.length > 1 ? `{${inner}}` : inner);
+          return;
+        }
+      }
       Array.from(node.childNodes).forEach(ch => walk(ch, mark));
       if (blockTags.has(tag)) flushLine();
     }
@@ -710,7 +775,7 @@ window.HK1_PARSER = (function () {
       const isTfStemHint = /(?:đúng\s*(?:hay|hoặc)\s*sai|mỗi\s*nhận\s*định|các\s*nhận\s*định\s*sau)/i.test(rest) || /\[\[MARKED:Đ\]\]/.test(rest);
       rest = rest.replace(/\[\[MARKED:([A-D])\]\]/g, (_, lt) => {
         const up = lt.toUpperCase();
-        markedLetter = up;
+        if (!markedLetter) markedLetter = up;
         markedUpperSet.add(up);
         return isTfStemHint ? '[[MARKED:Đ]]' : '';
       }).trim();
@@ -1058,6 +1123,7 @@ Lưu ý BẮT BUỘC:
   + LUÔN lấy đáp án tô đỏ theo quy ước trên làm giá trị chính (answer / statements[].answer) và XÓA bỏ thẻ [[MARKED:...]] khỏi text đầu ra.
 - ĐÁNH GIÁ CHÉO & ĐỀ XUẤT CHỈNH SỬA: Sau khi giữ nguyên văn + đáp án tô đỏ gốc, hãy tự đánh giá chuyên môn (kết hợp xem hình ảnh/bảng số liệu đính kèm nếu có). Nếu phát hiện đáp án tô đỏ có vẻ nhầm hoặc câu chữ đề gốc có dấu hiệu gõ nhầm/mâu thuẫn dữ liệu bảng/hình, KHÔNG được tự ý sửa vào câu chính mà hãy ghi đề xuất vào trường "reviewSuggestion" để giáo viên xem xét duyệt.
 - QUAN TRỌNG VỀ BẢNG SỐ LIỆU: Nếu câu hỏi có bảng số liệu (kể cả bảng bị ngắt qua 2 trang), TUYỆT ĐỐI KHÔNG tóm tắt thành văn xuôi! Hãy giữ nguyên toàn bộ các hàng/cột của bảng dưới dạng Markdown table (| Cột 1 | Cột 2 | ... |) ngay trong trường "question".
+- CÔNG THỨC SINH HỌC & TOÁN HỌC: TUYỆT ĐỐI KHÔNG xuất mã LaTeX thô (\frac{...}{...}, \(...\), $...$, \times). Hãy viết kiểu gene liên kết dạng phân số gạch chéo giữ nguyên từ nguồn (ví dụ: AB/ab, Aa/Bb, Ab/aB), dùng dấu × cho phép lai (AB/ab × AB/ab), và viết chỉ số mũ dạng X^H, X^h.
 - Với câu nào chưa hề có đáp án tô đỏ hay đáp án sẵn, hãy tự giải chính xác theo kiến thức Sinh học ${g} KNTT (dựa vào cả hình ảnh nếu có) và điền đủ đáp án + giải thích.`;
   }
 
@@ -1133,6 +1199,9 @@ Lưu ý BẮT BUỘC:
         if (!anchor || anchor.needsAiSolve) return;
 
         if (q.type === 'mcq') {
+          if (Array.isArray(anchor.options) && anchor.options.length === 4) {
+            q.options = anchor.options.map(o => String(o || '').replace(/\s*\[\[MARKED:[^\]]+\]\]\s*/g, '').trim());
+          }
           if (typeof anchor.answer === 'number' && q.answer !== anchor.answer) {
             if (!q.reviewSuggestion) {
               q.reviewSuggestion = {

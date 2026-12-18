@@ -942,6 +942,25 @@ select {
   text-align: center;
 }
 
+.hk1-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1.05;
+  font-size: 0.9em;
+  margin: 0 2px;
+}
+
+.hk1-frac .hk1-num {
+  padding: 0 3px 1px;
+  border-bottom: 1.35px solid currentColor;
+}
+
+.hk1-frac .hk1-den {
+  padding: 1px 3px 0;
+}
+
 .ws-quiz-block {
   margin-bottom: 10px;
   font-size: 0.88rem;

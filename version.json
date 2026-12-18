@@ -1,10 +1,10 @@
 {
-  "version": "20261218-d9aa035a",
-  "hash": "d9aa035a",
-  "builtAt": "2026-12-18T14:45:43+07:00",
+  "version": "20261218-fa7d69c9",
+  "hash": "fa7d69c9",
+  "builtAt": "2026-12-18T15:03:52+07:00",
   "assetCount": 49,
   "assets": {
-    "css/core.css": "c33abd1a2f",
+    "css/core.css": "94a356cdfb",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -48,9 +48,9 @@
     "js/modules/review-hk1/hk1-bank-10.js": "bfd01e9873",
     "js/modules/review-hk1/hk1-bank-11.js": "e4dbe5ecdc",
     "js/modules/review-hk1/hk1-extra.js": "57c8403d9f",
-    "js/modules/review-hk1/hk1-parser.js": "871eac3d62",
+    "js/modules/review-hk1/hk1-parser.js": "1e84f1712c",
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
-    "js/modules/review-hk1/review-hk1-module.js": "0f3d01960e",
+    "js/modules/review-hk1/review-hk1-module.js": "aaa2f681c1",
     "js/core/fun-fx.js": "fda9329ea7",
     "js/core/app-shell.js": "efba569655"
   }
