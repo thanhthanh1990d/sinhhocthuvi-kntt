@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261218-336736d2";
+      window.__APP_BUILD_VERSION__ = "20261218-cc556447";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -31005,30 +31005,46 @@ Lưu ý:
     const res = await callGeminiJson({ apiKey, model, parts });
     const list = Array.isArray(res) ? res : (Array.isArray(res.questions) ? res.questions : []);
     const normalized = normalizeParsedQuestions(list, g);
-    // Hậu kiểm: nếu text gốc có bảng Markdown (| ... |) nhưng AI tóm tắt làm mất bảng, tự động khôi phục bảng gốc vào question
+    // Hậu kiểm: mỗi bảng Markdown (| ... |) trong text gốc chỉ gắn vào DUY NHẤT 1 câu hỏi khớp nhất (ngăn tuyệt đối gắn lặp)
     if (text && /\|.+\|/.test(text)) {
+      const stopWords = new Set(['cua', 'của', 'các', 'một', 'trong', 'khi', 'được', 'những', 'này', 'sau', 'đây', 'cho', 'với', 'theo', 'nào', 'hãy', 'biết', 'trên', 'dưới', 'tính', 'trạng', 'loài', 'tế', 'bào', 'nhiễm', 'sắc', 'thể', 'gene', 'nhận', 'định', 'đúng', 'sai', 'thu', 'kết', 'quả', 'quan', 'sát', 'bằng', 'làm', 'như', 'hình', 'bảng', 'số', 'liệu', 'về']);
+      const tok = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length >= 2 && !stopWords.has(w));
       const blocks = text.split(/(?=(?:^|\n)\s*Câu\s+\d+\s*[\.\:])/i);
       const tableBlocks = blocks.map(b => {
         const tblLines = b.split('\n').filter(l => l.trim().startsWith('|') && l.trim().endsWith('|'));
         if (tblLines.length < 2) return null;
-        const headText = b.split('\n').filter(l => !l.trim().startsWith('|')).slice(0, 4).join(' ').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ');
-        return { headText, tableMd: tblLines.join('\n') };
+        const rawHead = b.split('\n').filter(l => !l.trim().startsWith('|')).slice(0, 4).join(' ').replace(/^Câu\s+\d+\s*[\.\:]\s*/i, '').trim();
+        const stemPrefix = rawHead.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 32);
+        const tokens = tok(rawHead);
+        return { stemPrefix, tokens, tableMd: tblLines.join('\n') };
       }).filter(Boolean);
-      normalized.forEach(q => {
-        if (/\|.+\|/.test(q.question || '')) return;
-        const qWords = String(q.question || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length >= 3);
-        let best = null;
+
+      const usedQ = new Set();
+      tableBlocks.forEach(tb => {
+        let bestIdx = -1;
         let bestScore = 0;
-        tableBlocks.forEach(tb => {
-          const hits = qWords.filter(w => tb.headText.includes(w)).length;
-          const score = qWords.length ? hits / qWords.length : 0;
-          if (score > bestScore && hits >= 3) {
+        normalized.forEach((q, qi) => {
+          if (usedQ.has(qi) || /\|.+\|/.test(q.question || '')) return;
+          const qNorm = String(q.question || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+          if (tb.stemPrefix.length >= 20 && qNorm.includes(tb.stemPrefix)) {
+            if (1.0 > bestScore) {
+              bestScore = 1.0;
+              bestIdx = qi;
+            }
+            return;
+          }
+          const qToks = new Set(tok(q.question));
+          if (!tb.tokens.length || !qToks.size) return;
+          const hits = tb.tokens.filter(w => qToks.has(w)).length;
+          const score = hits / Math.max(tb.tokens.length, 1);
+          if (score >= 0.6 && hits >= 3 && score > bestScore) {
             bestScore = score;
-            best = tb;
+            bestIdx = qi;
           }
         });
-        if (best) {
-          q.question = `${String(q.question || '').trim()}\n${best.tableMd}`;
+        if (bestIdx >= 0) {
+          usedQ.add(bestIdx);
+          normalized[bestIdx].question = `${String(normalized[bestIdx].question || '').trim()}\n${tb.tableMd}`;
         }
       });
     }
