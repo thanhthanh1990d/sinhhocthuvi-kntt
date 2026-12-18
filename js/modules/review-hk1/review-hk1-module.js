@@ -1979,7 +1979,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         if (lower.endsWith('.docx')) {
           const xml = await PARSER.extractDocxXml(buf);
           st.rawText = PARSER.parseDocxXmlToMarkedText(xml);
-          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}". Bấm "Tách nhanh tại chỗ" hoặc "Phân tích bằng Gemini AI"!`, 'success');
+          st.docxMedia = PARSER.extractDocxMediaMap ? await PARSER.extractDocxMediaMap(buf) : null;
+          const mediaCount = st.docxMedia && st.docxMedia.ordered ? st.docxMedia.ordered.length : 0;
+          setStudioStatus(`✅ Đã đọc xong file Word "${file.name}"${mediaCount ? ` (tìm thấy ${mediaCount} ảnh nhúng sẵn sàng tự gắn)` : ''}. Bấm "Tách nhanh tại chỗ" hoặc "Phân tích bằng Gemini AI"!`, 'success');
         } else if (lower.endsWith('.pdf')) {
           st.fileMime = 'application/pdf';
           try {
@@ -2021,6 +2023,15 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         setStudioStatus('⚠️ Không tách được câu theo mẫu "Câu 1...". Thầy/cô hãy dùng nút "✨ Phân tích & Giải bằng Gemini AI" cho tài liệu tự do!', 'error');
       } else {
         st.draftQuestions = parsed;
+        if (st.docxMedia && st.docxMedia.byPartNum) {
+          const counts = { 1: 0, 2: 0, 3: 0 };
+          st.draftQuestions.forEach(q => {
+            const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
+            counts[p] += 1;
+            const img = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
+            if (img && !q.imageDataUrl) q.imageDataUrl = img;
+          });
+        }
         const dupInfo = runStudioDuplicateCheck();
         const needCount = parsed.filter(q => q.needsAiSolve || q.needsAiExplain).length;
         const dupNote = dupInfo.totalDupCount ? ` ⚠️ Có ${dupInfo.totalDupCount} câu trùng/gần giống.` : '';
@@ -2058,6 +2069,15 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         });
         st.draftTitle = res.title || st.draftTitle;
         st.draftQuestions = res.questions || [];
+        if (st.docxMedia && st.docxMedia.byPartNum) {
+          const counts = { 1: 0, 2: 0, 3: 0 };
+          st.draftQuestions.forEach(q => {
+            const p = q.type === 'mcq' ? 1 : (q.type === 'tf' ? 2 : 3);
+            counts[p] += 1;
+            const img = st.docxMedia.byPartNum[`${p}_${counts[p]}`];
+            if (img && !q.imageDataUrl) q.imageDataUrl = img;
+          });
+        }
         const dupInfo = runStudioDuplicateCheck();
         const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
         st.offerTempKeyLease = false;

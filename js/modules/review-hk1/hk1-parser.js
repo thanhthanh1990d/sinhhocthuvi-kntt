@@ -112,6 +112,104 @@ window.HK1_PARSER = (function () {
     throw new Error('Không tìm thấy nội dung word/document.xml bên trong file .docx.');
   }
 
+  async function extractDocxMediaMap(arrayBuffer) {
+    try {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      let eocdOffset = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+        if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+          eocdOffset = i;
+          break;
+        }
+      }
+      if (eocdOffset < 0) return { byPartNum: {}, ordered: [] };
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const dec = new TextDecoder('utf-8');
+      const mediaBytes = {};
+      let relsXml = '';
+      let docXml = '';
+      let ptr = cdOffset;
+      for (let i = 0; i < totalEntries && ptr + 46 <= bytes.length; i++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const compMethod = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localHeaderOffset = view.getUint32(ptr + 42, true);
+        const fileName = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+        const want = fileName === 'word/document.xml' || fileName === 'word/_rels/document.xml.rels' || /^word\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(fileName);
+        if (want) {
+          const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+          const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+          const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+          const compBytes = bytes.subarray(dataStart, dataStart + compSize);
+          let raw = null;
+          if (compMethod === 0) raw = compBytes;
+          else if (compMethod === 8) raw = await inflateRaw(compBytes);
+          if (raw) {
+            if (fileName === 'word/document.xml') docXml = dec.decode(raw);
+            else if (fileName === 'word/_rels/document.xml.rels') relsXml = dec.decode(raw);
+            else mediaBytes[fileName] = raw;
+          }
+        }
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+      if (!docXml || !relsXml) return { byPartNum: {}, ordered: [] };
+      const relDom = new DOMParser().parseFromString(relsXml, 'application/xml');
+      const ridToDataUrl = {};
+      Array.from(relDom.getElementsByTagName('Relationship')).forEach(rel => {
+        const id = rel.getAttribute('Id') || '';
+        const target = String(rel.getAttribute('Target') || '').replace(/^\/+/, '');
+        const fullPath = target.startsWith('word/') ? target : `word/${target}`;
+        const raw = mediaBytes[fullPath];
+        if (!raw) return;
+        const ext = (fullPath.split('.').pop() || 'png').toLowerCase();
+        const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : (ext === 'gif' ? 'image/gif' : (ext === 'webp' ? 'image/webp' : 'image/png'));
+        let bin = '';
+        const chunk = 0x8000;
+        for (let j = 0; j < raw.length; j += chunk) {
+          bin += String.fromCharCode.apply(null, raw.subarray(j, j + chunk));
+        }
+        ridToDataUrl[id] = `data:${mime};base64,${btoa(bin)}`;
+      });
+
+      const docDom = new DOMParser().parseFromString(docXml, 'application/xml');
+      const paras = Array.from(docDom.getElementsByTagNameNS('*', 'p'));
+      let curPart = 1;
+      let curQNum = 0;
+      const byPartNum = {};
+      const ordered = [];
+      paras.forEach(p => {
+        const txt = Array.from(p.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').trim();
+        if (/^(?:PHẦN|Phần)\s*(?:II|2)\b/i.test(txt)) curPart = 2;
+        else if (/^(?:PHẦN|Phần)\s*(?:III|3)\b/i.test(txt)) curPart = 3;
+        else if (/^(?:PHẦN|Phần)\s*(?:I|1)\b/i.test(txt)) curPart = 1;
+        const mQ = txt.match(/^Câu\s*(\d+)/i);
+        if (mQ) curQNum = Number(mQ[1]);
+        const blips = [
+          ...Array.from(p.getElementsByTagNameNS('*', 'blip')),
+          ...Array.from(p.getElementsByTagNameNS('*', 'imagedata'))
+        ];
+        blips.forEach(b => {
+          const rid = b.getAttribute('r:embed') || b.getAttribute('embed') || b.getAttribute('r:id') || b.getAttribute('id') || '';
+          const dataUrl = ridToDataUrl[rid];
+          if (dataUrl) {
+            ordered.push({ part: curPart, qNum: curQNum, dataUrl });
+            if (curQNum > 0 && !byPartNum[`${curPart}_${curQNum}`]) {
+              byPartNum[`${curPart}_${curQNum}`] = dataUrl;
+            }
+          }
+        });
+      });
+      return { byPartNum, ordered };
+    } catch {
+      return { byPartNum: {}, ordered: [] };
+    }
+  }
+
   function isRedHex(hex) {
     const clean = String(hex || '').replace('#', '').trim();
     if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
@@ -838,6 +936,7 @@ Danh sách câu hỏi:\n${JSON.stringify(needSolve.map(q => ({
     detectGradeFromTextOrFilename,
     arrayBufferToBase64,
     extractDocxXml,
+    extractDocxMediaMap,
     parseDocxXmlToMarkedText,
     extractRichHtmlToMarkedText,
     extractPdfText,
