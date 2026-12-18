@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261218-079878dd` |
+| **Phiên bản mới nhất đã đóng gói** | `20261218-4a6a4906` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261218-079878dd`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261218-4a6a4906`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -61,9 +61,14 @@
     - Nhận diện tô đỏ/gạch chân cho cả `a-d` lẫn `A-D` Đúng/Sai (`[[MARKED:Đ]]`); gửi kèm ảnh `.docx`/dán cho Gemini (`extraImages`); hậu kiểm khóa nguyên văn + phương án/đáp án gốc (`localAnchor`) & bảng 1-1; đưa sai lệch AI và khung bảng đáp án 1 hàng Phần III (`detectTrailingAnswerBox`) vào thẻ **`💡 AI đánh giá & đề xuất chỉnh sửa`** để GV bấm duyệt.
     - Hiển thị phân số xếp tầng chuẩn SGK (`.hk1-frac` via `formatBioRichHtml`) + ảnh + bảng gộp ô đồng bộ ở cả Bước 2 và giao diện HS (`renderQuestionVisualBody`).
     - Tự động loại bảng bố cục đáp án `A/B/C/D` & `a/b/c/d` (`isChoiceLayoutCells`) khỏi `q.tableHtml` (chỉ giữ bảng số liệu thật), giữ nguyên tô đỏ/gạch chân trong bảng Word; nhắc AI điền đủ giải thích và bổ sung nút **`✏️ Sửa`** trực tiếp tại chỗ ở Bước 2 (`st.editingIdx`).
-  - **Xưởng Biên soạn Đề chuẩn Bộ GD&ĐT (`20261218-b165b1f9` → `20261218-079878dd`, Tab 1 Giáo viên):**
-    - Giao diện 3 bước Accordion tối ưu PC & Mobile: (1) Quy định trường + Khung cấu trúc + Nguồn Đề cương/Ngân hàng + thanh `% Đề cương` + lưu **Mẫu quy định trường**; (2) Hàng ngang gọn (`.hk1-step2-row`) phân bổ `NB/TH/VD` toàn đề, **tùy chỉnh riêng `NB/TH/VD` cho câu Ngoài Đề cương** (`outsideCogMode`) & tỉ lệ Chương kèm số câu quy đổi/tồn kho; (3) Kiểm định ma trận thực tế, lọc nhanh `Tất cả / Ngoài Đề cương / Đề cương / Cần lưu ý`, thu gọn đáp án, **`🔄 Đổi câu`** lọc theo nguồn, xuất riêng **`📋 In Ma trận & Bảng đặc tả`** chuẩn CV 7991 (`buildExamSpecTableHtml`), xuất Word/PDF `1–4` mã đề (`101..104`), và giao bài cố định (`?set=...&shuffle=1`) hoặc đề động theo ma trận (`?matrix=...`).
+  - **Xưởng Biên soạn Đề chuẩn Bộ GD&ĐT (`20261218-b6dc5d7b` → `20261218-4a6a4906`, Tab 1 Giáo viên):**
+    - Giao diện 3 bước Accordion tối ưu PC & Mobile: (1) Quy định trường + Khung cấu trúc + Nguồn Đề cương/Ngân hàng + thanh `% Đề cương` + `Số câu TL` & `Tự luận (đ)` + lưu **Mẫu quy định trường**; (2) Hàng ngang gọn (`.hk1-step2-row`) phân bổ `NB/TH/VD` toàn đề, **tùy chỉnh riêng `NB/TH/VD` cho câu Ngoài Đề cương** (`outsideCogMode`) & tỉ lệ Chương kèm số câu quy đổi/tồn kho; (3) Kiểm định ma trận thực tế, lọc nhanh `Tất cả / Ngoài Đề cương / Đề cương / Cần lưu ý`, thu gọn đáp án, **`🔄 Đổi câu`** lọc theo nguồn, xuất riêng **`📋 In Ma trận & Bảng đặc tả`** chuẩn CV 7991 (`buildExamSpecTableHtml`), xuất Word/PDF `1–4` mã đề (`101..104`, kèm `PHẦN IV. Tự luận` khi có câu tự luận), và giao bài cố định (`?set=...&shuffle=1`) hoặc đề động theo ma trận (`?matrix=...`).
+  - **Nâng cấp AI Studio, Giải mã MathType OLE & Phần IV Tự luận (`20261218-ab1c6053` → `20261218-4a6a4906`):**
+    - Chuyển sang kiến trúc **Hybrid Local-First theo lô 20 câu** (`solveQuestionBatchesWithGemini`, giãn nhịp `850ms`, giữ phần đã giải nếu lỗi quota, thanh tiến trình trực tiếp & **`➕ Nạp nối tiếp`** `st.appendMode`); thêm `analyzeSourceGradeAndSubject` cảnh báo lệch Khối 10/11/12 hoặc lệch Môn không phải Sinh học.
+    - Giải mã **Word MathType OLE (`Equation.DSMT4` MTEF v5 & `Equation.3` MTEF v3) + fallback `.wmf`** (`readDocxZipEntries`, `readOleEquationNativeStream`, `decodeMtefEquationStream`, `decodeWmfMathText`) ngay trên trình duyệt để đọc công thức kiểu gene liên kết (`AB/ab`, `Ab/aB`, dấu `×`, `|`) trong cả đoạn văn lẫn ô bảng.
+    - Hoàn thiện bóc tách đa phần/đa chủ đề (`detectDocumentSectionPart`, `isShortTopicHeadingLine`): bỏ qua tiêu đề bài học ngắn, tách chuẩn `I/II/III/IV`, Đúng/Sai dùng `I. II. III. IV.` hoặc 3–4 ý, đáp án `Đáp án là: ...`, chống trùng & xóa ảnh (`🗑️ Xóa ảnh`), ghép ảnh/bảng theo **đúng vị trí khối câu** (`st.docxMedia.blocks` trong `attachStudioMediaToDraft`) để không dán chéo giữa các phần; hỗ trợ đầy đủ **`type: 'essay'` (Phần IV Tự luận)** ở Studio, Luyện theo dạng, Thi thử online (HS gõ dàn ý + xem hướng dẫn chấm, không tính điểm tự động) và Xuất Word/PDF.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
-  1. Nếu cần test trực tiếp trên Chrome bởi Agent: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
-  2. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
-  3. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
+  1. Kiểm chứng thực tế: Thầy nạp lại file Word Sinh 11 vào **4. Tạo đề AI** ở phiên sau nếu có thêm mẫu đề cấu trúc mới.
+  2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
+  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
+  4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
