@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261218-fa8b0e1a";
+      window.__APP_BUILD_VERSION__ = "20261218-05d272ae";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -33249,29 +33249,52 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     box.querySelectorAll('[data-draft-paste]').forEach(btn => {
       btn.onclick = async () => {
         const idx = Number(btn.dataset.draftPaste);
+        const attachBlob = blob => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (state.studio.draft[idx]) {
+              state.studio.draft[idx].imageDataUrl = String(reader.result || '');
+              renderDraftList(box);
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
         try {
           if (navigator.clipboard && navigator.clipboard.read) {
             const items = await navigator.clipboard.read();
             for (const item of items) {
               const imgType = item.types.find(t => t.startsWith('image/'));
               if (imgType) {
-                const blob = await item.getType(imgType);
-                const reader = new FileReader();
-                reader.onload = () => {
-                  if (state.studio.draft[idx]) {
-                    state.studio.draft[idx].imageDataUrl = String(reader.result || '');
-                    renderDraftList(box);
-                  }
-                };
-                reader.readAsDataURL(blob);
+                attachBlob(await item.getType(imgType));
                 return;
               }
             }
           }
-          alert('Chưa thấy ảnh trong bộ nhớ tạm (Clipboard). Thầy/cô hãy chụp/copy ảnh (Win+Shift+S hoặc Ctrl+C) rồi bấm lại "📋 Dán ảnh" nhé!');
-        } catch {
-          alert('Trình duyệt chưa cấp quyền đọc Clipboard. Thầy/cô có thể dùng nút "🖼️ Chọn ảnh" bên cạnh.');
+        } catch {}
+        // Fallback: inline paste box so Ctrl+V works 100% without clipboard-read permission
+        const card = btn.closest('.hk1-draft-card');
+        if (!card) return;
+        let pBox = card.querySelector('.hk1-paste-box');
+        if (!pBox) {
+          pBox = document.createElement('input');
+          pBox.type = 'text';
+          pBox.className = 'practice-input hk1-paste-box';
+          pBox.placeholder = '📋 Bấm vào đây rồi nhấn Ctrl+V để dán ảnh vừa chụp...';
+          pBox.style.cssText = 'margin-top:6px;width:100%;border-color:#0284c7;background:#f0f9ff';
+          pBox.onpaste = e => {
+            const items = (e.clipboardData && e.clipboardData.items) || [];
+            for (const it of items) {
+              if (it.type && it.type.startsWith('image/')) {
+                e.preventDefault();
+                const f = it.getAsFile();
+                if (f) attachBlob(f);
+                return;
+              }
+            }
+          };
+          card.appendChild(pBox);
         }
+        pBox.focus();
       };
     });
     box.querySelectorAll('[data-draft-img]').forEach(btn => {
@@ -33362,8 +33385,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             ${dup && dup.status === 'near' ? `<span class="badge amber">🔍 Gần giống ${Math.round((dup.similarity || 0.85) * 100)}%</span>` : ''}
           </div>
           <div style="display:flex;gap:6px;align-items:center">
-            <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh vừa chụp/copy (Ctrl+V)">📋 Dán ảnh</button>
-            <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${q.imageDataUrl ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
+            ${(needsVisual || q.imageDataUrl) ? `
+              <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh vừa chụp/copy (Ctrl+V)">📋 Dán ảnh</button>
+              <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${q.imageDataUrl ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
+            ` : ''}
             <select data-draft-ch="${idx}" class="compact-select">
               ${bank.CHAPTERS.map(ch => `<option value="${ch.id}" ${Number(q.chapter) === ch.id ? 'selected' : ''}>${escapeHtml(ch.short)}</option>`).join('')}
             </select>
