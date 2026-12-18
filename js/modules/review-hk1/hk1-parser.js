@@ -337,10 +337,10 @@ window.HK1_PARSER = (function () {
       const tablesOrdered = [];
       const handleParagraph = p => {
         const txt = Array.from(p.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').trim();
-        if (/^(?:PHẦN|Phần)\s*(?:II|2)\b/i.test(txt)) curPart = 2;
-        else if (/^(?:PHẦN|Phần)\s*(?:III|3)\b/i.test(txt)) curPart = 3;
-        else if (/^(?:PHẦN|Phần)\s*(?:I|1)\b/i.test(txt)) curPart = 1;
-        const mQ = txt.match(/^Câu\s*(\d+)/i);
+        if (/^(?:PHẦN|Phần)\s*(?:II|2)\b/i.test(txt)) { curPart = 2; curQNum = 0; }
+        else if (/^(?:PHẦN|Phần)\s*(?:III|3)\b/i.test(txt)) { curPart = 3; curQNum = 0; }
+        else if (/^(?:PHẦN|Phần)\s*(?:I|1)\b/i.test(txt)) { curPart = 1; curQNum = 0; }
+        const mQ = txt.match(/^(?:Câu|Bài)\s*(\d+)/i);
         if (mQ) curQNum = Number(mQ[1]);
         const blips = [
           ...Array.from(p.getElementsByTagNameNS('*', 'blip')),
