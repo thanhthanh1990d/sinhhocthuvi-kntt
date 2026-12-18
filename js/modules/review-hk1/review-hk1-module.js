@@ -2164,8 +2164,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           const reader = new FileReader();
           reader.onload = () => {
             if (state.studio.draft[idx]) {
+              const sy = window.scrollY;
               state.studio.draft[idx].imageDataUrl = String(reader.result || '');
-              renderDraftList(box);
+              renderStudioTab();
+              window.scrollTo(0, sy);
             }
           };
           reader.readAsDataURL(blob);
@@ -2222,8 +2224,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           const reader = new FileReader();
           reader.onload = () => {
             if (state.studio.draft[idx]) {
+              const sy = window.scrollY;
               state.studio.draft[idx].imageDataUrl = String(reader.result || '');
-              renderDraftList(box);
+              renderStudioTab();
+              window.scrollTo(0, sy);
             }
           };
           reader.readAsDataURL(f);
