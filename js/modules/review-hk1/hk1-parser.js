@@ -194,6 +194,7 @@ window.HK1_PARSER = (function () {
           ...Array.from(p.getElementsByTagNameNS('*', 'imagedata'))
         ];
         blips.forEach(b => {
+          if (b.closest && b.closest('Fallback')) return;
           const rid = b.getAttribute('r:embed') || b.getAttribute('embed') || b.getAttribute('r:id') || b.getAttribute('id') || '';
           const dataUrl = ridToDataUrl[rid];
           if (dataUrl) {
@@ -201,7 +202,7 @@ window.HK1_PARSER = (function () {
             if (curQNum > 0) {
               const k = `${curPart}_${curQNum}`;
               if (!byPartNum[k]) byPartNum[k] = [];
-              byPartNum[k].push(dataUrl);
+              if (!byPartNum[k].includes(dataUrl)) byPartNum[k].push(dataUrl);
             }
           }
         });
@@ -824,6 +825,7 @@ Hãy phân tích nội dung tài liệu ôn tập Cuối kỳ I lớp ${g} và t
 }
 Lưu ý:
 - Nếu văn bản có đánh dấu [[MARKED:A]] (hoặc B, C, D) thì đó là đáp án tô đỏ/gạch chân sẵn trong đề cương của giáo viên — hãy ưu tiên kiểm tra và dùng đáp án đó.
+- QUAN TRỌNG VỀ BẢNG SỐ LIỆU: Nếu câu hỏi có bảng số liệu (kể cả bảng bị ngắt qua 2 trang), TUYỆT ĐỐI KHÔNG tóm tắt thành văn xuôi! Hãy giữ nguyên toàn bộ các hàng/cột của bảng dưới dạng Markdown table (| Cột 1 | Cột 2 | ... |) ngay trong trường "question".
 - Với câu nào chưa có đáp án hoặc lời giải, hãy tự giải chính xác theo kiến thức Sinh học ${g} KNTT và điền đủ đáp án + giải thích.`;
   }
 

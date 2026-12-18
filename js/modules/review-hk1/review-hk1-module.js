@@ -1814,7 +1814,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         <div class="section-box">
           <div class="section-title-row">
             <h3>🛠️ Bước 2: Rà soát Bộ câu hỏi ${escapeHtml(gm.short)} & Tạo Bộ đề (${st.draftQuestions.length} câu)</h3>
-            ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="hk1-draft-sort" class="compact-select" title="Sắp xếp câu hỏi ở Bước 2">
+                <option value="issues_first" ${(st.draftSortMode || 'issues_first') === 'issues_first' ? 'selected' : ''}>⚠️ Đưa câu cần xử lý lên đầu</option>
+                <option value="original" ${st.draftSortMode === 'original' ? 'selected' : ''}>📄 Theo thứ tự tài liệu gốc</option>
+              </select>
+              ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
+            </div>
           </div>
 
           <label class="export-field" style="margin-bottom:10px">
@@ -1840,11 +1846,31 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </p>
 
           <div class="hk1-draft-list">
-            ${st.draftQuestions.map((q, idx) => renderDraftQuestionRow(q, idx)).join('')}
+            ${(() => {
+              const sortMode = st.draftSortMode || 'issues_first';
+              const idxs = st.draftQuestions.map((_, i) => i);
+              if (sortMode === 'issues_first') {
+                const hasIssue = q => {
+                  const hasVis = (q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /\|.+\|/.test(q.question || '');
+                  const missVis = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVis;
+                  const dup = q.dupInfo && (q.dupInfo.status === 'exact' || q.dupInfo.status === 'near');
+                  return Boolean(q.needsAiSolve || q.needsAiExplain || missVis || dup);
+                };
+                idxs.sort((a, b) => Number(hasIssue(st.draftQuestions[b])) - Number(hasIssue(st.draftQuestions[a])) || a - b);
+              }
+              return idxs.map(idx => renderDraftQuestionRow(st.draftQuestions[idx], idx)).join('');
+            })()}
           </div>
         </div>
       ` : ''}
     `;
+
+    if ($('hk1-draft-sort')) {
+      $('hk1-draft-sort').onchange = e => {
+        st.draftSortMode = e.target.value;
+        renderStudioTab();
+      };
+    }
 
     const getChosenModel = () => {
       const selVal = $('hk1-ai-model') ? $('hk1-ai-model').value : PARSER.DEFAULT_MODEL;
