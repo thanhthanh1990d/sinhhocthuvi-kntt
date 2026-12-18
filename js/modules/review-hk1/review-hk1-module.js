@@ -1889,7 +1889,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
                 const hasIssue = q => {
                   const v = checkVisual(q);
                   const dup = q.dupInfo && (q.dupInfo.status === 'exact' || q.dupInfo.status === 'near');
-                  return Boolean(q.needsAiSolve || q.needsAiExplain || v.missVis || dup);
+                  return Boolean(q.needsAiSolve || q.needsAiExplain || q.reviewSuggestion || v.missVis || dup);
                 };
                 idxs.sort((a, b) => Number(hasIssue(st.draftQuestions[b])) - Number(hasIssue(st.draftQuestions[a])) || a - b);
               }
@@ -2169,12 +2169,29 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
       try {
         const usePdfBinary = st.fileBuffer && st.fileMime === 'application/pdf';
+        const extraImages = [];
+        if (!usePdfBinary) {
+          if (st.docxMedia && Array.isArray(st.docxMedia.ordered)) {
+            st.docxMedia.ordered.forEach(m => {
+              if (m && m.dataUrl) {
+                const pLbl = m.part === 1 ? 'Phần I' : (m.part === 2 ? 'Phần II' : 'Phần III');
+                extraImages.push({ label: `Hình minh họa ${pLbl}${m.qNum ? ` - Câu ${m.qNum}` : ''}`, dataUrl: m.dataUrl });
+              }
+            });
+          }
+          if (Array.isArray(st.pastedImages)) {
+            st.pastedImages.forEach((src, pi) => {
+              if (src) extraImages.push({ label: `Hình ảnh dán kèm #${pi + 1}`, dataUrl: src });
+            });
+          }
+        }
         const res = await PARSER.parseAndSolveWithGemini({
           apiKey,
           model,
           text,
           fileBase64: usePdfBinary ? PARSER.arrayBufferToBase64(st.fileBuffer) : null,
           mimeType: usePdfBinary ? 'application/pdf' : null,
+          extraImages,
           grade: state.activeGrade
         });
         st.draftTitle = res.title || st.draftTitle;
@@ -2182,8 +2199,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         attachStudioMediaToDraft(st.draftQuestions);
         const dupInfo = runStudioDuplicateCheck();
         const dupNote = dupInfo.totalDupCount ? ` (Phát hiện ${dupInfo.totalDupCount} câu có thể trùng — xem ở Bước 2)` : '';
+        const sugCount = st.draftQuestions.filter(q => q.reviewSuggestion).length;
+        const sugNote = sugCount ? ` (💡 Có ${sugCount} câu AI gợi ý kiểm tra lại — xem ở Bước 2)` : '';
         st.offerTempKeyLease = false;
-        setStudioStatus(`✅ Gemini AI đã nhận diện và giải hoàn chỉnh ${st.draftQuestions.length} câu hỏi (Sinh ${state.activeGrade})!${dupNote}`, 'success');
+        setStudioStatus(`✅ AI đã phân tích & đối chiếu xong ${st.draftQuestions.length} câu hỏi (Sinh ${state.activeGrade})!${dupNote}${sugNote}`, 'success');
       } catch (err) {
         st.offerTempKeyLease = Boolean(err && err.isQuotaOrOverload);
         setStudioStatus(`❌ ${err.message}`, 'error');
@@ -2431,6 +2450,58 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         }
       };
     });
+
+    box.querySelectorAll('[data-draft-tf-toggle]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftTfToggle);
+        const si = Number(btn.dataset.draftTfSi);
+        const q = st.draftQuestions[idx];
+        if (!q || !Array.isArray(q.statements) || !q.statements[si]) return;
+        const sy = window.scrollY;
+        q.statements[si].answer = !Boolean(q.statements[si].answer);
+        q.needsAiSolve = q.statements.some(s => s.answer === null || s.answer === undefined);
+        renderStudioTab();
+        window.scrollTo(0, sy);
+      };
+    });
+
+    box.querySelectorAll('[data-draft-approve-sug]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftApproveSug);
+        const q = st.draftQuestions[idx];
+        if (!q || !q.reviewSuggestion) return;
+        const sug = q.reviewSuggestion;
+        const sy = window.scrollY;
+        if (sug.proposedQuestion) q.question = sug.proposedQuestion;
+        if (q.type === 'mcq' && typeof sug.proposedAnswer === 'number' && sug.proposedAnswer >= 0 && sug.proposedAnswer < 4) {
+          q.answer = sug.proposedAnswer;
+        } else if (q.type === 'short' && sug.proposedAnswer !== null && sug.proposedAnswer !== undefined && Number.isFinite(Number(sug.proposedAnswer))) {
+          q.answer = Number(sug.proposedAnswer);
+        } else if (q.type === 'tf' && Array.isArray(sug.proposedStatements) && sug.proposedStatements.length) {
+          q.statements = sug.proposedStatements.map((ps, si) => ({
+            text: ps.text || (q.statements[si] && q.statements[si].text) || '',
+            answer: Boolean(ps.answer),
+            explain: (q.statements[si] && q.statements[si].explain) || ''
+          }));
+        }
+        delete q.reviewSuggestion;
+        q.needsAiSolve = false;
+        renderStudioTab();
+        window.scrollTo(0, sy);
+      };
+    });
+
+    box.querySelectorAll('[data-draft-dismiss-sug]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.draftDismissSug);
+        const q = st.draftQuestions[idx];
+        if (!q) return;
+        const sy = window.scrollY;
+        delete q.reviewSuggestion;
+        renderStudioTab();
+        window.scrollTo(0, sy);
+      };
+    });
   }
 
   function renderDraftQuestionRow(q, idx) {
@@ -2478,6 +2549,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <span class="helper-text" style="font-size:0.76rem">(#${idx + 1})</span>
             <span class="badge blue">${typeLabel}</span>
             <span class="badge ${needs ? 'amber' : 'green'}">${q.needsAiSolve ? '⚠️ Chưa có đáp án' : '✓ Đủ đáp án'}</span>
+            ${q.reviewSuggestion ? '<span class="badge amber" style="background:#fef3c7;color:#92400e">💡 AI gợi ý kiểm tra</span>' : ''}
             ${needsVisual ? '<span class="badge amber" style="background:#fef3c7;color:#b45309">⚠️ Cần đính kèm ảnh/bảng</span>' : ''}
             ${hasVisual ? '<span class="badge green">🖼️ Đã có ảnh/bảng</span>' : ''}
             ${dup && dup.status === 'exact' ? '<span class="badge amber" style="background:#fee2e2;color:#b91c1c">🔁 Trùng 100%</span>' : ''}
@@ -2495,6 +2567,24 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
         </div>
         ${isDup ? `<div style="font-size:0.78rem;color:#b91c1c;margin-bottom:4px">⚠️ Khớp với: <strong>${escapeHtml(dup.matchSource || 'Câu hỏi khác')}</strong></div>` : ''}
+        ${q.reviewSuggestion ? `
+          <div class="feedback-box" style="margin:6px 0 8px;background:#fffbeb;border:1.5px solid #f59e0b;color:#78350f;text-align:left">
+            <div style="font-weight:700;font-size:0.84rem;margin-bottom:4px">💡 AI đánh giá &amp; đề xuất chỉnh sửa (đang giữ nguyên đáp án/câu chữ gốc):</div>
+            <div style="font-size:0.82rem;margin-bottom:6px">${escapeHtml(q.reviewSuggestion.reason)}</div>
+            ${q.type === 'tf' && Array.isArray(q.reviewSuggestion.proposedStatements) ? `
+              <div style="font-size:0.79rem;background:#ffffff;border:1px solid #fde68a;border-radius:6px;padding:6px 8px;margin-bottom:6px">
+                <div style="font-weight:700;margin-bottom:2px">Bản AI đề xuất:</div>
+                ${q.reviewSuggestion.proposedStatements.map(ps => `<div>${escapeHtml(ps.text)} → <strong>${ps.answer ? 'Đúng' : 'Sai'}</strong></div>`).join('')}
+              </div>
+            ` : ''}
+            ${q.type === 'mcq' && typeof q.reviewSuggestion.proposedAnswer === 'number' ? `<div style="font-size:0.8rem;margin-bottom:6px">Đáp án AI đề xuất: <strong>${String.fromCharCode(65 + q.reviewSuggestion.proposedAnswer)}</strong></div>` : ''}
+            ${q.type === 'short' && q.reviewSuggestion.proposedAnswer !== null && q.reviewSuggestion.proposedAnswer !== undefined ? `<div style="font-size:0.8rem;margin-bottom:6px">Đáp án số AI đề xuất: <strong>${escapeHtml(q.reviewSuggestion.proposedAnswer)}</strong></div>` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="small-btn primary-outline" data-draft-approve-sug="${idx}">✅ Duyệt áp dụng đề xuất</button>
+              <button type="button" class="small-btn" data-draft-dismiss-sug="${idx}">✖️ Giữ bản gốc (Bỏ qua)</button>
+            </div>
+          </div>
+        ` : ''}
         <div style="font-size:0.9rem;font-weight:600;margin-bottom:6px">${renderQuestionStemWithTables(q.question)}</div>
         ${q.tableHtml || ''}
         ${imgsList.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">${imgsList.map(src => `<img src="${src}" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;display:block" alt="Hình minh họa" />`).join('')}</div>` : ''}
@@ -2509,8 +2599,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             </select>
           </label>
         ` : (q.type === 'tf' ? `
-          <div style="font-size:0.84rem;display:grid;gap:3px">
-            ${(q.statements || []).map(s => `<div>${escapeHtml(s.text)} → <strong>${s.answer === true ? 'Đúng' : (s.answer === false ? 'Sai' : '❓ Chưa rõ')}</strong></div>`).join('')}
+          <div style="font-size:0.84rem;display:grid;gap:4px">
+            ${(q.statements || []).map((s, si) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span style="flex:1;min-width:220px">${escapeHtml(s.text)}</span>
+                <button type="button" class="small-btn" style="padding:2px 10px;font-size:0.78rem;border-color:${s.answer === true ? '#16a34a' : (s.answer === false ? '#dc2626' : '#d97706')};color:${s.answer === true ? '#15803d' : (s.answer === false ? '#b91c1c' : '#b45309')};background:${s.answer === true ? '#f0fdf4' : (s.answer === false ? '#fef2f2' : '#fffbeb')}" data-draft-tf-toggle="${idx}" data-draft-tf-si="${si}" title="Bấm để đổi Đúng / Sai">${s.answer === true ? '✓ Đúng' : (s.answer === false ? '✕ Sai' : '❓ Chưa rõ')}</button>
+              </div>
+            `).join('')}
           </div>
         ` : `
           <div style="font-size:0.84rem;display:flex;align-items:center;gap:8px">
@@ -2527,6 +2622,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const rawClean = state.studio.draftQuestions.map(q => {
       const item = { ...q };
       delete item.dupInfo;
+      delete item.reviewSuggestion;
       if (item.type === 'mcq') {
         item.answer = typeof item.answer === 'number' && Number.isFinite(item.answer) ? item.answer : 0;
       } else if (item.type === 'short') {
