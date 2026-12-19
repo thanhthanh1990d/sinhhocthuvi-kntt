@@ -5388,15 +5388,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <div>
               <div class="title-row">
                 <h2 id="hk1-hero-title" style="margin:0;font-size:1.25rem">📝 Ôn tập cuối kỳ I — ${escapeHtml(gm.label)}</h2>
+                <button type="button" id="btn-hk1-desc-toggle" class="mobile-desc-toggle" aria-expanded="false">ℹ️ Mô tả</button>
                 <span id="hk1-hero-scope" class="badge green">${escapeHtml(gm.scopeBadge)}</span>
                 <span class="badge purple">Tùy biến Khối 10 • 11 • 12</span>
               </div>
-              <p id="hk1-hero-sub" class="helper-text" style="margin:4px 0 0">${escapeHtml(gm.scopeDesc)}. Tùy biến cấu trúc đề theo khối/trường hoặc nạp đề cương Word/PDF để AI nhận diện.</p>
+              <p id="hk1-hero-sub" class="helper-text mobile-collapsible-desc" style="margin:4px 0 0">${escapeHtml(gm.scopeDesc)}. Tùy biến cấu trúc đề theo khối/trường hoặc nạp đề cương Word/PDF để AI nhận diện.</p>
               <div class="hk1-grade-bar" role="group" aria-label="Chọn khối lớp đang dạy hoặc ôn tập">
                 ${[10, 11, 12].map(g => {
                   const m = GRADE_META[g];
                   const active = state.activeGrade === g;
-                  return `<button type="button" class="hk1-grade-btn ${active ? 'active' : ''}" data-grade="${g}" aria-pressed="${active ? 'true' : 'false'}">${m.icon} ${m.label}</button>`;
+                  return `<button type="button" class="hk1-grade-btn ${active ? 'active' : ''}" data-grade="${g}" aria-pressed="${active ? 'true' : 'false'}">${m.icon} <span class="hk1-g-full">${m.label}</span><span class="hk1-g-short">Khối ${g}</span></button>`;
                 }).join('')}
               </div>
             </div>
@@ -5499,6 +5500,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       containerEl.querySelectorAll('.hk1-grade-btn').forEach(btn => {
         btn.addEventListener('click', () => switchGrade(Number(btn.dataset.grade), { updateDraftTitle: true }));
       });
+      const descToggle = containerEl.querySelector('#btn-hk1-desc-toggle');
+      const descEl = containerEl.querySelector('#hk1-hero-sub');
+      if (descToggle && descEl) {
+        descToggle.addEventListener('click', () => {
+          const isOpen = descEl.classList.toggle('open');
+          descToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+      }
 
       if (ctx && ctx.trackView) ctx.trackView('review-hk1', 'home', 0, `Ôn tập HK1 (Khối ${state.activeGrade})`);
 

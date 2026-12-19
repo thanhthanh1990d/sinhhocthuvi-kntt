@@ -425,11 +425,9 @@
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(ensureMascot, 600);
       startAlertObserver();
     });
   } else {
-    setTimeout(ensureMascot, 600);
     startAlertObserver();
   }
 

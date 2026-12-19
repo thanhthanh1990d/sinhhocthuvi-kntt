@@ -381,9 +381,11 @@ window.APP_SHELL = (function () {
     const labelName = ref.teacherName
       ? `${escapeHtml(ref.teacherName)}${ref.school ? ` (${escapeHtml(ref.school)})` : ''}`
       : `Mã giáo viên ${escapeHtml(ref.teacherCode)}`;
+    const shortName = ref.teacherName ? escapeHtml(ref.teacherName) : escapeHtml(ref.teacherCode);
     bar.innerHTML = `
-      <span>🏫 Đang học theo link giảng dạy của: <strong>${labelName}</strong> • Mã liên kết: <code>${escapeHtml(ref.teacherCode)}</code></span>
-      <button type="button" id="btn-clear-teacher-ref" class="small-btn">✕ Thoát liên kết lớp</button>
+      <span class="ref-desktop-only">🏫 Đang học theo link giảng dạy của: <strong>${labelName}</strong> • Mã liên kết: <code>${escapeHtml(ref.teacherCode)}</code></span>
+      <span class="ref-mobile-only">🏫 Lớp: <strong>${shortName}</strong></span>
+      <button type="button" id="btn-clear-teacher-ref" class="small-btn" title="Thoát liên kết lớp">✕ <span class="ref-desktop-only">Thoát liên kết lớp</span></button>
     `;
     bar.classList.remove('hidden');
     if ($('btn-clear-teacher-ref')) {
@@ -460,13 +462,16 @@ window.APP_SHELL = (function () {
       <section class="hub-hero-card">
         <div class="hub-hero-main">
           <div class="hub-hero-badge">📚 Sinh học 12 • Bộ sách Kết nối tri thức với cuộc sống</div>
-          <h2>Xin chào${stu && !stu.isGuest ? `, ${escapeHtml(stu.nickname)}` : ''}! Sẵn sàng chinh phục Sinh học 12?</h2>
-          <p>Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.</p>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+            <h2>Xin chào${stu && !stu.isGuest ? `, ${escapeHtml(stu.nickname)}` : ''}! Sẵn sàng chinh phục Sinh học 12?</h2>
+            <button type="button" id="btn-hub-desc-toggle" class="mobile-desc-toggle" aria-expanded="false">ℹ️ Mô tả</button>
+          </div>
+          <p id="hub-hero-desc" class="mobile-collapsible-desc">Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.</p>
           <div class="hub-hero-actions">
-            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary">🩺 Vào học Phả hệ (40 sơ đồ)</button>
-            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)">📝 Ôn tập cuối kỳ I</button>
-            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⏱️ Thi Thử thách ngay</button>
-            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)">🏆 Top 10 hôm nay</button>
+            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary">🩺 Phả hệ (40)</button>
+            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)">📝 Ôn cuối kỳ I</button>
+            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⏱️ Thử thách</button>
+            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)">🏆 Top 10</button>
           </div>
         </div>
         <div class="hub-hero-stats">
@@ -545,6 +550,12 @@ window.APP_SHELL = (function () {
     }
     if ($('btn-hub-open-portal')) {
       $('btn-hub-open-portal').onclick = () => ensureTeacherGate(openTeacherPortalModal);
+    }
+    if ($('btn-hub-desc-toggle') && $('hub-hero-desc')) {
+      $('btn-hub-desc-toggle').onclick = () => {
+        const isOpen = $('hub-hero-desc').classList.toggle('open');
+        $('btn-hub-desc-toggle').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      };
     }
     $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
     if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
@@ -3573,63 +3584,53 @@ window.APP_SHELL = (function () {
         ` : ''}
 
         ${lastNamed && !mustLogin ? `
-          <div class="entry-returning-card">
-            <div style="font-size:0.98rem;font-weight:800;color:#14532d">👋 Chào mừng <strong>${escapeHtml(lastNamed.displayName)}</strong> quay trở lại!</div>
-            <div style="font-size:0.86rem;color:#166534;margin:4px 0 10px">
-              Hồ sơ trước đây: ${lastNamed.rank.icon} <strong>Lv.${lastNamed.rank.level} • ${escapeHtml(lastNamed.rank.title)}</strong> (${lastNamed.xp} XP)
-            </div>
-            <button type="button" id="btn-entry-continue" class="ctrl-btn export-primary" style="width:100%;justify-content:center">
-              🚀 Tiếp tục với tên "${escapeHtml(lastNamed.displayName)}"
+          <div class="entry-returning-card" style="padding:10px;margin-bottom:8px">
+            <div style="font-size:0.9rem;font-weight:800;color:#14532d">👋 Quay lại với <strong>${escapeHtml(lastNamed.displayName)}</strong> (${lastNamed.rank.icon} Lv.${lastNamed.rank.level} • ${lastNamed.xp} XP)</div>
+            <button type="button" id="btn-entry-continue" class="ctrl-btn export-primary" style="width:100%;justify-content:center;margin-top:6px;min-height:38px">
+              🚀 Tiếp tục học ngay
             </button>
             ${allNamed.length > 1 ? `
-              <div style="font-size:0.8rem;color:#475569;margin-top:10px">Hoặc chọn nhanh tên khác đã lưu trên máy:</div>
-              <div class="entry-saved-chips">
-                ${allNamed.filter(p => p.id !== lastNamed.id).slice(0, 6).map(p => `
-                  <button type="button" class="small-btn" data-entry-pick="${escapeHtml(p.id)}">${p.rank.icon} ${escapeHtml(p.displayName)} (${p.xp} XP)</button>
+              <div class="entry-saved-chips" style="margin-top:6px">
+                ${allNamed.filter(p => p.id !== lastNamed.id).slice(0, 4).map(p => `
+                  <button type="button" class="small-btn" style="min-height:30px;padding:2px 8px;font-size:0.78rem" data-entry-pick="${escapeHtml(p.id)}">${p.rank.icon} ${escapeHtml(p.displayName)}</button>
                 `).join('')}
               </div>
             ` : ''}
           </div>
-        ` : `
-          <div class="section-box" style="margin-bottom:12px">
-            <h3 style="margin-top:0">🏷️ Lần đầu truy cập — Đặt tên / Nickname</h3>
-            <p class="helper-text" style="margin-top:0">Nhập tên hoặc Nickname (VD: <em>Minh Anh 12A1</em>) để tích lũy điểm XP và chinh phục 12 danh hiệu Sinh học 12.</p>
-          </div>
-        `}
+        ` : ''}
 
-        <div class="section-box">
-          <strong>${lastNamed ? 'Hoặc đăng nhập bằng tên học sinh mới:' : 'Tên / Nickname học sinh:'}</strong>
-          <div class="practice-input-row" style="margin-top:8px">
-            <input id="entry-name-input" type="text" class="practice-input" maxlength="32" placeholder="Nhập Tên / Nickname + Lớp..." autocomplete="off" />
-            <button type="button" id="btn-entry-start-new" class="small-btn primary-outline">💾 Lưu & Vào học</button>
+        <div class="section-box" style="padding:10px;margin-bottom:8px">
+          <strong style="font-size:0.86rem">${lastNamed ? 'Hoặc tên học sinh khác:' : '🏷️ Tên / Nickname học sinh:'}</strong>
+          <div class="entry-name-row" style="margin-top:6px">
+            <input id="entry-name-input" type="text" class="practice-input" maxlength="32" placeholder="VD: Minh Anh 12A1..." autocomplete="off" />
+            <button type="button" id="btn-entry-start-new" class="small-btn primary-outline">💾 Vào học</button>
           </div>
-          <div id="entry-err-box" class="feedback-box error hidden" style="margin-top:8px"></div>
+          <div id="entry-err-box" class="feedback-box error hidden" style="margin-top:6px"></div>
         </div>
 
-        <div style="margin-top:12px">
-          <strong style="font-size:0.88rem">Chọn chế độ bắt đầu (dành cho Học sinh):</strong>
+        <div style="margin-top:6px">
+          <strong style="font-size:0.84rem">Chế độ bắt đầu (Học sinh):</strong>
           <div class="entry-mode-grid">
             <button type="button" class="entry-mode-card ${chosenStartMode === 'practice' ? 'active' : ''}" data-entry-mode="practice">
-              <div style="font-weight:800">📘 Chế độ Luyện tập</div>
-              <div style="font-size:0.78rem;color:#475569;margin-top:2px">Chọn chuyên đề, tương tác mô hình, gợi ý & đáp án từng bước.</div>
+              <div style="font-weight:800;font-size:0.86rem">📘 Luyện tập</div>
+              <div class="entry-mode-desc" style="font-size:0.76rem;color:#475569;margin-top:2px">Chọn chuyên đề, gợi ý &amp; đáp án từng bước.</div>
             </button>
             <button type="button" class="entry-mode-card ${chosenStartMode === 'challenge' ? 'active' : ''}" data-entry-mode="challenge">
-              <div style="font-weight:800">⏱️ Chế độ Thử thách</div>
-              <div style="font-size:0.78rem;color:#475569;margin-top:2px">Thi tính giờ, xếp hạng Top 10 hôm nay & thách đấu theo mã đề.</div>
+              <div style="font-weight:800;font-size:0.86rem">⏱️ Thử thách</div>
+              <div class="entry-mode-desc" style="font-size:0.76rem;color:#475569;margin-top:2px">Thi tính giờ, Top 10 &amp; thách đấu mã đề.</div>
             </button>
           </div>
         </div>
 
-        <div style="margin:10px 0 12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
-          <label class="toggle-chip" style="color:#0f172a">
-            <input type="checkbox" id="chk-entry-tour" />
-            <span>🧭 <strong>Xem hướng dẫn làm quen nhanh (4 bước)</strong> dành cho người mới</span>
-          </label>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
-          ${mustLogin ? '<span style="font-size:0.8rem;color:#b45309">⚠️ Giáo viên yêu cầu đăng nhập tài khoản Google / Email để bắt đầu.</span>' : '<button type="button" id="btn-entry-guest" class="link-btn">Vào nhanh với tư cách Khách</button>'}
-          <button type="button" id="btn-entry-teacher" class="small-btn accent-outline">👩‍🏫 Tôi là Giáo viên</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            ${mustLogin ? '<span style="font-size:0.78rem;color:#b45309">⚠️ Yêu cầu đăng nhập Google / Email.</span>' : '<button type="button" id="btn-entry-guest" class="link-btn" style="font-size:0.84rem">Vào nhanh (Khách)</button>'}
+            <label class="toggle-chip" style="color:#475569;font-size:0.78rem;padding:2px 6px">
+              <input type="checkbox" id="chk-entry-tour" />
+              <span>🧭 Hướng dẫn nhanh</span>
+            </label>
+          </div>
+          <button type="button" id="btn-entry-teacher" class="small-btn accent-outline" style="min-height:36px">👩‍🏫 Tôi là Giáo viên</button>
         </div>
       `;
 
@@ -4134,6 +4135,9 @@ window.APP_SHELL = (function () {
     updateSoundUI();
     renderStudentPill();
     renderFooter();
+    if ($('mobile-menu-version') && window.__APP_BUILD_VERSION__) {
+      $('mobile-menu-version').textContent = `Phiên bản v${window.__APP_BUILD_VERSION__}`;
+    }
     openEntryModal();
   }
 

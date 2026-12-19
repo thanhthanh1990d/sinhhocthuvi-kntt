@@ -48,6 +48,38 @@
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 }
 
+.hk1-g-short { display: none; }
+
+@media (max-width: 768px) {
+  .hk1-workspace { margin: 8px auto 24px; padding: 0 8px; }
+  .hk1-hero-head { padding: 11px 12px 10px; }
+  .hk1-hero-head .title-row { gap: 6px; align-items: center; }
+  #hk1-hero-title { font-size: 1.02rem !important; line-height: 1.25; }
+  #hk1-hero-scope, .hk1-hero-head .badge.purple { display: none; }
+  .hk1-grade-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .hk1-grade-btn {
+    width: 100%;
+    padding: 6px 6px;
+    min-height: 36px;
+    font-size: 0.82rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .hk1-g-full { display: none; }
+  .hk1-g-short { display: inline; }
+  .hk1-subtabs .subtab {
+    padding: 9px 6px;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+  .hk1-tab-panel { padding: 10px 10px; }
+}
+
 .hk1-subtabs {
   background: #e2e8f0;
   border-bottom: 1px solid var(--border);

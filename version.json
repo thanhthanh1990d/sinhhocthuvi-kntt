@@ -1,17 +1,17 @@
 {
-  "version": "20261219-5b1c9f78",
-  "hash": "5b1c9f78",
-  "builtAt": "2026-12-19T10:16:11+07:00",
+  "version": "20261219-d74b88dc",
+  "hash": "d74b88dc",
+  "builtAt": "2026-12-19T15:18:31+07:00",
   "assetCount": 49,
   "assets": {
-    "css/core.css": "a760b39265",
+    "css/core.css": "a59979fcf0",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
     "css/modules/population.css": "c2cce8c2a0",
     "css/modules/evolution.css": "4f73ae3c52",
     "css/modules/ecology.css": "02cd25b461",
-    "css/modules/review-hk1.css": "6ac5784585",
+    "css/modules/review-hk1.css": "45beb0bb2a",
     "js/core/version-guard.js": "fe368ccba0",
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "8e6afbf4c2",
@@ -50,8 +50,8 @@
     "js/modules/review-hk1/hk1-extra.js": "57c8403d9f",
     "js/modules/review-hk1/hk1-parser.js": "c81f470625",
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
-    "js/modules/review-hk1/review-hk1-module.js": "b3b1e30319",
-    "js/core/fun-fx.js": "8a1c78ee19",
-    "js/core/app-shell.js": "4b613e402f"
+    "js/modules/review-hk1/review-hk1-module.js": "61124d75cf",
+    "js/core/fun-fx.js": "dea8447369",
+    "js/core/app-shell.js": "ad2d63464d"
   }
 }

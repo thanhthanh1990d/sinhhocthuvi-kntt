@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261219-5b1c9f78";
+      window.__APP_BUILD_VERSION__ = "20261219-d74b88dc";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -2331,6 +2331,25 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
   }
 }
 
+.mobile-desc-toggle,
+.mobile-menu-version,
+.ref-mobile-only {
+  display: none;
+}
+.entry-name-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.entry-name-row .practice-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.entry-name-row .small-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   body { font-size: 16px; }
   .topbar {
@@ -2338,12 +2357,44 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     padding: 8px 10px;
-    gap: 8px;
+    gap: 6px;
   }
   .topbar-brand { grid-column: 1; grid-row: 1; gap: 8px; min-width: 0; }
   .brand-icon { width: 34px; height: 34px; font-size: 18px; border-radius: 9px; flex-shrink: 0; }
   .topbar h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-subtitle { display: none; }
+  #app-version-pill { display: none !important; }
+  .mobile-menu-version {
+    display: block;
+    grid-column: 1 / -1;
+    font-size: 0.72rem;
+    color: rgba(224, 242, 254, 0.8);
+    text-align: center;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  }
+  .mobile-desc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(14, 165, 233, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #0369a1;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .hub-hero-card .mobile-desc-toggle {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #e0f2fe;
+  }
+  .mobile-collapsible-desc { display: none !important; }
+  .mobile-collapsible-desc.open { display: block !important; }
   #btn-nav-toggle.nav-menu-toggle {
     display: inline-flex;
     grid-column: 2;
@@ -2351,12 +2402,12 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
     justify-self: end;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: 40px;
+    min-width: 40px;
+    height: 38px;
+    min-height: 38px;
     padding: 0;
-    font-size: 1.3rem;
+    font-size: 1.2rem;
   }
   .topbar-controls { display: contents; }
   #btn-student-profile {
@@ -2364,15 +2415,15 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
     grid-row: 2;
     justify-self: start;
     max-width: 100%;
-    min-height: 44px;
-    padding: 6px 10px;
-    font-size: 0.92rem;
+    min-height: 36px;
+    padding: 4px 9px;
+    font-size: 0.82rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  #student-mode-switch { grid-column: 2; grid-row: 2; justify-self: end; padding: 3px; }
-  .mode-switch-btn { min-height: 38px; padding: 6px 10px; font-size: 0.9rem; }
+  #student-mode-switch { grid-column: 2; grid-row: 2; justify-self: end; padding: 2px; gap: 2px; }
+  .mode-switch-btn { min-height: 32px; padding: 4px 9px; font-size: 0.8rem; }
   #topbar-menu.topbar-utility-row {
     display: none;
     grid-column: 1 / -1;
@@ -2384,24 +2435,31 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
     width: 100%;
   }
   #topbar-menu.topbar-utility-row.open { display: grid; }
-  #topbar-menu .ctrl-btn { width: 100%; min-height: 46px; justify-content: flex-start; font-size: 0.94rem; padding: 8px 12px; }
+  #topbar-menu .ctrl-btn { width: 100%; min-height: 44px; justify-content: flex-start; font-size: 0.9rem; padding: 8px 12px; }
 
-  .topic-bar { padding: 8px 10px; }
+  .topic-bar { padding: 6px 10px; }
   .topic-menu-toggle {
     display: flex;
     width: 100%;
-    min-height: 44px;
+    min-height: 38px;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 6px 11px;
     border-radius: 10px;
     border: 1.5px solid #38bdf8;
     background: rgba(255, 255, 255, 0.12);
     color: #ffffff;
-    font-size: 0.96rem;
+    font-size: 0.88rem;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
+  }
+  .topic-menu-toggle > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .topic-tabs {
     display: none;
@@ -2410,11 +2468,46 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
     margin-top: 8px;
   }
   .topic-tabs.open { display: grid; }
-  .topic-tab { width: 100%; min-height: 44px; justify-content: center; text-align: center; }
+  .topic-tab { width: 100%; min-height: 42px; justify-content: center; text-align: center; }
 
-  .hub-dashboard { padding: 0 10px; margin: 10px auto 24px; }
-  .hub-hero-card { padding: 16px; }
-  .hub-hero-main h2 { font-size: 1.2rem; }
+  .teacher-ref-bar {
+    padding: 5px 10px !important;
+    font-size: 0.8rem !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .teacher-ref-bar .ref-desktop-only { display: none; }
+  .teacher-ref-bar .ref-mobile-only { display: inline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .teacher-ref-bar #btn-clear-teacher-ref {
+    min-height: 28px !important;
+    padding: 2px 8px !important;
+    font-size: 0.78rem !important;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .hub-dashboard { padding: 0 8px; margin: 8px auto 20px; }
+  .hub-hero-card { padding: 12px; gap: 10px; }
+  .hub-hero-badge { display: none; }
+  .hub-hero-main h2 { font-size: 1.05rem; margin: 0; line-height: 1.25; }
+  .hub-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .hub-hero-actions .ctrl-btn {
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 8px;
+    font-size: 0.82rem;
+    justify-content: center;
+    text-align: center;
+  }
+  .hub-hero-stats { padding: 10px; }
   .hub-topic-grid { grid-template-columns: 1fr; }
 
   .small-btn,
@@ -2422,30 +2515,37 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
   .choice-btn,
   .ctrl-btn,
   .practice-input,
-  .compact-select { min-height: 44px; }
+  .compact-select { min-height: 40px; }
 
   svg, img, video, iframe, canvas { max-width: 100%; height: auto; }
   .admin-table-wrap, .export-preview { overflow-x: auto; max-width: 100%; }
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-  .export-options-grid, .entry-mode-grid, .admin-form-grid { grid-template-columns: 1fr; }
+  .export-options-grid, .admin-form-grid { grid-template-columns: 1fr; }
+  .entry-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin: 6px 0 8px;
+  }
+  .entry-mode-card { padding: 8px 9px; border-radius: 10px; }
+  .entry-mode-card .entry-mode-desc { display: none; }
 
-  .entry-modal-card { max-height: calc(100dvh - 16px); display: flex; flex-direction: column; }
-  .entry-modal-card .modal-body { overflow-y: auto; padding: 12px 14px; }
-  .entry-hero { padding: 12px 14px; }
-  .entry-hero h2 { font-size: 1.08rem; margin-bottom: 3px; }
-  .entry-hero p { font-size: 0.85rem; }
+  .entry-modal-card { max-height: calc(100dvh - 14px); display: flex; flex-direction: column; }
+  .entry-modal-card .modal-body { overflow-y: auto; padding: 10px 12px; }
+  .entry-hero { padding: 10px 12px; }
+  .entry-hero-badge { font-size: 0.7rem; padding: 2px 8px; margin-bottom: 4px; }
+  .entry-hero h2 { font-size: 1rem; margin-bottom: 2px; line-height: 1.2; }
+  .entry-hero p { font-size: 0.78rem; line-height: 1.25; }
 
   .top10-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; padding: 9px 10px; }
   .top10-row .duel-btn, .top10-row .top10-me-pill { grid-column: 2 / 4; justify-self: end; }
-  .top10-row .duel-btn { min-height: 44px; }
+  .top10-row .duel-btn { min-height: 40px; }
   .duel-vs-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {
-  #btn-student-profile { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-start; }
-  #student-mode-switch { grid-column: 1 / -1; grid-row: 3; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #student-mode-switch .mode-switch-btn { width: 100%; justify-content: center; }
-  #topbar-menu.topbar-utility-row { grid-row: 4; }
+  #btn-student-profile { max-width: 49vw; font-size: 0.78rem; padding: 4px 8px; }
+  .mode-switch-btn { padding: 4px 7px; font-size: 0.76rem; }
   .share-qr-card { flex-direction: column; text-align: center; }
 }
 
@@ -3971,6 +4071,38 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 }
 
+.hk1-g-short { display: none; }
+
+@media (max-width: 768px) {
+  .hk1-workspace { margin: 8px auto 24px; padding: 0 8px; }
+  .hk1-hero-head { padding: 11px 12px 10px; }
+  .hk1-hero-head .title-row { gap: 6px; align-items: center; }
+  #hk1-hero-title { font-size: 1.02rem !important; line-height: 1.25; }
+  #hk1-hero-scope, .hk1-hero-head .badge.purple { display: none; }
+  .hk1-grade-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .hk1-grade-btn {
+    width: 100%;
+    padding: 6px 6px;
+    min-height: 36px;
+    font-size: 0.82rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .hk1-g-full { display: none; }
+  .hk1-g-short { display: inline; }
+  .hk1-subtabs .subtab {
+    padding: 9px 6px;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+  .hk1-tab-panel { padding: 10px 10px; }
+}
+
 .hk1-subtabs {
   background: #e2e8f0;
   border-bottom: 1px solid var(--border);
@@ -4449,6 +4581,7 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
           <span id="role-switch-icon" class="btn-icon">👁️</span>
           <span id="role-switch-label">Xem đề</span>
         </button>
+        <div id="mobile-menu-version" class="mobile-menu-version" aria-hidden="true"></div>
       </div>
     </div>
   </header>
@@ -39271,15 +39404,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <div>
               <div class="title-row">
                 <h2 id="hk1-hero-title" style="margin:0;font-size:1.25rem">📝 Ôn tập cuối kỳ I — ${escapeHtml(gm.label)}</h2>
+                <button type="button" id="btn-hk1-desc-toggle" class="mobile-desc-toggle" aria-expanded="false">ℹ️ Mô tả</button>
                 <span id="hk1-hero-scope" class="badge green">${escapeHtml(gm.scopeBadge)}</span>
                 <span class="badge purple">Tùy biến Khối 10 • 11 • 12</span>
               </div>
-              <p id="hk1-hero-sub" class="helper-text" style="margin:4px 0 0">${escapeHtml(gm.scopeDesc)}. Tùy biến cấu trúc đề theo khối/trường hoặc nạp đề cương Word/PDF để AI nhận diện.</p>
+              <p id="hk1-hero-sub" class="helper-text mobile-collapsible-desc" style="margin:4px 0 0">${escapeHtml(gm.scopeDesc)}. Tùy biến cấu trúc đề theo khối/trường hoặc nạp đề cương Word/PDF để AI nhận diện.</p>
               <div class="hk1-grade-bar" role="group" aria-label="Chọn khối lớp đang dạy hoặc ôn tập">
                 ${[10, 11, 12].map(g => {
                   const m = GRADE_META[g];
                   const active = state.activeGrade === g;
-                  return `<button type="button" class="hk1-grade-btn ${active ? 'active' : ''}" data-grade="${g}" aria-pressed="${active ? 'true' : 'false'}">${m.icon} ${m.label}</button>`;
+                  return `<button type="button" class="hk1-grade-btn ${active ? 'active' : ''}" data-grade="${g}" aria-pressed="${active ? 'true' : 'false'}">${m.icon} <span class="hk1-g-full">${m.label}</span><span class="hk1-g-short">Khối ${g}</span></button>`;
                 }).join('')}
               </div>
             </div>
@@ -39382,6 +39516,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       containerEl.querySelectorAll('.hk1-grade-btn').forEach(btn => {
         btn.addEventListener('click', () => switchGrade(Number(btn.dataset.grade), { updateDraftTitle: true }));
       });
+      const descToggle = containerEl.querySelector('#btn-hk1-desc-toggle');
+      const descEl = containerEl.querySelector('#hk1-hero-sub');
+      if (descToggle && descEl) {
+        descToggle.addEventListener('click', () => {
+          const isOpen = descEl.classList.toggle('open');
+          descToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+      }
 
       if (ctx && ctx.trackView) ctx.trackView('review-hk1', 'home', 0, `Ôn tập HK1 (Khối ${state.activeGrade})`);
 
@@ -40027,11 +40169,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(ensureMascot, 600);
       startAlertObserver();
     });
   } else {
-    setTimeout(ensureMascot, 600);
     startAlertObserver();
   }
 
@@ -40435,9 +40575,11 @@ window.APP_SHELL = (function () {
     const labelName = ref.teacherName
       ? `${escapeHtml(ref.teacherName)}${ref.school ? ` (${escapeHtml(ref.school)})` : ''}`
       : `Mã giáo viên ${escapeHtml(ref.teacherCode)}`;
+    const shortName = ref.teacherName ? escapeHtml(ref.teacherName) : escapeHtml(ref.teacherCode);
     bar.innerHTML = `
-      <span>🏫 Đang học theo link giảng dạy của: <strong>${labelName}</strong> • Mã liên kết: <code>${escapeHtml(ref.teacherCode)}</code></span>
-      <button type="button" id="btn-clear-teacher-ref" class="small-btn">✕ Thoát liên kết lớp</button>
+      <span class="ref-desktop-only">🏫 Đang học theo link giảng dạy của: <strong>${labelName}</strong> • Mã liên kết: <code>${escapeHtml(ref.teacherCode)}</code></span>
+      <span class="ref-mobile-only">🏫 Lớp: <strong>${shortName}</strong></span>
+      <button type="button" id="btn-clear-teacher-ref" class="small-btn" title="Thoát liên kết lớp">✕ <span class="ref-desktop-only">Thoát liên kết lớp</span></button>
     `;
     bar.classList.remove('hidden');
     if ($('btn-clear-teacher-ref')) {
@@ -40514,13 +40656,16 @@ window.APP_SHELL = (function () {
       <section class="hub-hero-card">
         <div class="hub-hero-main">
           <div class="hub-hero-badge">📚 Sinh học 12 • Bộ sách Kết nối tri thức với cuộc sống</div>
-          <h2>Xin chào${stu && !stu.isGuest ? `, ${escapeHtml(stu.nickname)}` : ''}! Sẵn sàng chinh phục Sinh học 12?</h2>
-          <p>Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.</p>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+            <h2>Xin chào${stu && !stu.isGuest ? `, ${escapeHtml(stu.nickname)}` : ''}! Sẵn sàng chinh phục Sinh học 12?</h2>
+            <button type="button" id="btn-hub-desc-toggle" class="mobile-desc-toggle" aria-expanded="false">ℹ️ Mô tả</button>
+          </div>
+          <p id="hub-hero-desc" class="mobile-collapsible-desc">Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.</p>
           <div class="hub-hero-actions">
-            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary">🩺 Vào học Phả hệ (40 sơ đồ)</button>
-            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)">📝 Ôn tập cuối kỳ I</button>
-            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⏱️ Thi Thử thách ngay</button>
-            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)">🏆 Top 10 hôm nay</button>
+            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary">🩺 Phả hệ (40)</button>
+            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)">📝 Ôn cuối kỳ I</button>
+            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⏱️ Thử thách</button>
+            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)">🏆 Top 10</button>
           </div>
         </div>
         <div class="hub-hero-stats">
@@ -40599,6 +40744,12 @@ window.APP_SHELL = (function () {
     }
     if ($('btn-hub-open-portal')) {
       $('btn-hub-open-portal').onclick = () => ensureTeacherGate(openTeacherPortalModal);
+    }
+    if ($('btn-hub-desc-toggle') && $('hub-hero-desc')) {
+      $('btn-hub-desc-toggle').onclick = () => {
+        const isOpen = $('hub-hero-desc').classList.toggle('open');
+        $('btn-hub-desc-toggle').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      };
     }
     $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
     if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
@@ -43627,63 +43778,53 @@ window.APP_SHELL = (function () {
         ` : ''}
 
         ${lastNamed && !mustLogin ? `
-          <div class="entry-returning-card">
-            <div style="font-size:0.98rem;font-weight:800;color:#14532d">👋 Chào mừng <strong>${escapeHtml(lastNamed.displayName)}</strong> quay trở lại!</div>
-            <div style="font-size:0.86rem;color:#166534;margin:4px 0 10px">
-              Hồ sơ trước đây: ${lastNamed.rank.icon} <strong>Lv.${lastNamed.rank.level} • ${escapeHtml(lastNamed.rank.title)}</strong> (${lastNamed.xp} XP)
-            </div>
-            <button type="button" id="btn-entry-continue" class="ctrl-btn export-primary" style="width:100%;justify-content:center">
-              🚀 Tiếp tục với tên "${escapeHtml(lastNamed.displayName)}"
+          <div class="entry-returning-card" style="padding:10px;margin-bottom:8px">
+            <div style="font-size:0.9rem;font-weight:800;color:#14532d">👋 Quay lại với <strong>${escapeHtml(lastNamed.displayName)}</strong> (${lastNamed.rank.icon} Lv.${lastNamed.rank.level} • ${lastNamed.xp} XP)</div>
+            <button type="button" id="btn-entry-continue" class="ctrl-btn export-primary" style="width:100%;justify-content:center;margin-top:6px;min-height:38px">
+              🚀 Tiếp tục học ngay
             </button>
             ${allNamed.length > 1 ? `
-              <div style="font-size:0.8rem;color:#475569;margin-top:10px">Hoặc chọn nhanh tên khác đã lưu trên máy:</div>
-              <div class="entry-saved-chips">
-                ${allNamed.filter(p => p.id !== lastNamed.id).slice(0, 6).map(p => `
-                  <button type="button" class="small-btn" data-entry-pick="${escapeHtml(p.id)}">${p.rank.icon} ${escapeHtml(p.displayName)} (${p.xp} XP)</button>
+              <div class="entry-saved-chips" style="margin-top:6px">
+                ${allNamed.filter(p => p.id !== lastNamed.id).slice(0, 4).map(p => `
+                  <button type="button" class="small-btn" style="min-height:30px;padding:2px 8px;font-size:0.78rem" data-entry-pick="${escapeHtml(p.id)}">${p.rank.icon} ${escapeHtml(p.displayName)}</button>
                 `).join('')}
               </div>
             ` : ''}
           </div>
-        ` : `
-          <div class="section-box" style="margin-bottom:12px">
-            <h3 style="margin-top:0">🏷️ Lần đầu truy cập — Đặt tên / Nickname</h3>
-            <p class="helper-text" style="margin-top:0">Nhập tên hoặc Nickname (VD: <em>Minh Anh 12A1</em>) để tích lũy điểm XP và chinh phục 12 danh hiệu Sinh học 12.</p>
-          </div>
-        `}
+        ` : ''}
 
-        <div class="section-box">
-          <strong>${lastNamed ? 'Hoặc đăng nhập bằng tên học sinh mới:' : 'Tên / Nickname học sinh:'}</strong>
-          <div class="practice-input-row" style="margin-top:8px">
-            <input id="entry-name-input" type="text" class="practice-input" maxlength="32" placeholder="Nhập Tên / Nickname + Lớp..." autocomplete="off" />
-            <button type="button" id="btn-entry-start-new" class="small-btn primary-outline">💾 Lưu & Vào học</button>
+        <div class="section-box" style="padding:10px;margin-bottom:8px">
+          <strong style="font-size:0.86rem">${lastNamed ? 'Hoặc tên học sinh khác:' : '🏷️ Tên / Nickname học sinh:'}</strong>
+          <div class="entry-name-row" style="margin-top:6px">
+            <input id="entry-name-input" type="text" class="practice-input" maxlength="32" placeholder="VD: Minh Anh 12A1..." autocomplete="off" />
+            <button type="button" id="btn-entry-start-new" class="small-btn primary-outline">💾 Vào học</button>
           </div>
-          <div id="entry-err-box" class="feedback-box error hidden" style="margin-top:8px"></div>
+          <div id="entry-err-box" class="feedback-box error hidden" style="margin-top:6px"></div>
         </div>
 
-        <div style="margin-top:12px">
-          <strong style="font-size:0.88rem">Chọn chế độ bắt đầu (dành cho Học sinh):</strong>
+        <div style="margin-top:6px">
+          <strong style="font-size:0.84rem">Chế độ bắt đầu (Học sinh):</strong>
           <div class="entry-mode-grid">
             <button type="button" class="entry-mode-card ${chosenStartMode === 'practice' ? 'active' : ''}" data-entry-mode="practice">
-              <div style="font-weight:800">📘 Chế độ Luyện tập</div>
-              <div style="font-size:0.78rem;color:#475569;margin-top:2px">Chọn chuyên đề, tương tác mô hình, gợi ý & đáp án từng bước.</div>
+              <div style="font-weight:800;font-size:0.86rem">📘 Luyện tập</div>
+              <div class="entry-mode-desc" style="font-size:0.76rem;color:#475569;margin-top:2px">Chọn chuyên đề, gợi ý &amp; đáp án từng bước.</div>
             </button>
             <button type="button" class="entry-mode-card ${chosenStartMode === 'challenge' ? 'active' : ''}" data-entry-mode="challenge">
-              <div style="font-weight:800">⏱️ Chế độ Thử thách</div>
-              <div style="font-size:0.78rem;color:#475569;margin-top:2px">Thi tính giờ, xếp hạng Top 10 hôm nay & thách đấu theo mã đề.</div>
+              <div style="font-weight:800;font-size:0.86rem">⏱️ Thử thách</div>
+              <div class="entry-mode-desc" style="font-size:0.76rem;color:#475569;margin-top:2px">Thi tính giờ, Top 10 &amp; thách đấu mã đề.</div>
             </button>
           </div>
         </div>
 
-        <div style="margin:10px 0 12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
-          <label class="toggle-chip" style="color:#0f172a">
-            <input type="checkbox" id="chk-entry-tour" />
-            <span>🧭 <strong>Xem hướng dẫn làm quen nhanh (4 bước)</strong> dành cho người mới</span>
-          </label>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
-          ${mustLogin ? '<span style="font-size:0.8rem;color:#b45309">⚠️ Giáo viên yêu cầu đăng nhập tài khoản Google / Email để bắt đầu.</span>' : '<button type="button" id="btn-entry-guest" class="link-btn">Vào nhanh với tư cách Khách</button>'}
-          <button type="button" id="btn-entry-teacher" class="small-btn accent-outline">👩‍🏫 Tôi là Giáo viên</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            ${mustLogin ? '<span style="font-size:0.78rem;color:#b45309">⚠️ Yêu cầu đăng nhập Google / Email.</span>' : '<button type="button" id="btn-entry-guest" class="link-btn" style="font-size:0.84rem">Vào nhanh (Khách)</button>'}
+            <label class="toggle-chip" style="color:#475569;font-size:0.78rem;padding:2px 6px">
+              <input type="checkbox" id="chk-entry-tour" />
+              <span>🧭 Hướng dẫn nhanh</span>
+            </label>
+          </div>
+          <button type="button" id="btn-entry-teacher" class="small-btn accent-outline" style="min-height:36px">👩‍🏫 Tôi là Giáo viên</button>
         </div>
       `;
 
@@ -44188,6 +44329,9 @@ window.APP_SHELL = (function () {
     updateSoundUI();
     renderStudentPill();
     renderFooter();
+    if ($('mobile-menu-version') && window.__APP_BUILD_VERSION__) {
+      $('mobile-menu-version').textContent = `Phiên bản v${window.__APP_BUILD_VERSION__}`;
+    }
     openEntryModal();
   }
 
