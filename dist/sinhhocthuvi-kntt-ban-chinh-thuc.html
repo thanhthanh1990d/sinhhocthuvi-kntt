@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261219-b5570dd5";
+      window.__APP_BUILD_VERSION__ = "20261219-e9fa2fdb";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -647,14 +647,87 @@ body.projector-mode .hub-dashboard {
 
 .feedback-box.error {
   background: var(--danger-bg);
-  border: 1px solid #fca5a5;
+  border: 1.5px solid #fca5a5;
   color: #7f1d1d;
+  animation: fxAlertBoxGlow 1.5s ease-in-out infinite;
 }
 
 .feedback-box.info {
   background: var(--primary-light);
   border: 1px solid #7dd3fc;
   color: #0c4a6e;
+}
+
+@keyframes fxAlertColorPulse {
+  0%, 100% {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #991b1b;
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2);
+  }
+}
+
+@keyframes fxAlertBoxGlow {
+  0%, 100% {
+    border-color: #fca5a5;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.16);
+  }
+  50% {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+  }
+}
+
+.fx-alert-btn {
+  animation: fxAlertColorPulse 1.35s ease-in-out infinite !important;
+  font-weight: 800 !important;
+}
+
+.fx-alert-box {
+  animation: fxAlertBoxGlow 1.45s ease-in-out infinite;
+}
+
+body.admin-label-edit-mode [data-ui-label-key] {
+  outline: 2px dashed #0284c7 !important;
+  outline-offset: 2px;
+  cursor: pointer !important;
+  position: relative;
+}
+
+body.admin-label-edit-mode [data-ui-label-key]:hover {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+
+.fx-admin-edit-banner {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9600;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 8px 14px;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  max-width: calc(100vw - 24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-alert-btn, .feedback-box.error, .fx-alert-box {
+    animation: none !important;
+  }
 }
 
 select {
@@ -4226,8 +4299,8 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
     <div class="topbar-brand" id="brand-home-trigger" role="button" tabindex="0" title="Về Trang Tổng quan Sinhhocthuvi-KNTT">
       <div class="brand-icon" aria-hidden="true">🧬</div>
       <div>
-        <h1>Sinhhocthuvi-KNTT <span id="app-version-pill" class="app-version-pill" role="button" tabindex="0" title="Kiểm tra phiên bản mới nhất">v...</span></h1>
-        <p class="brand-subtitle">Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề</p>
+        <h1><span id="brand-title-text" data-ui-label-key="brand_title">Sinhhocthuvi-KNTT</span> <span id="app-version-pill" class="app-version-pill" role="button" tabindex="0" title="Kiểm tra phiên bản mới nhất">v...</span></h1>
+        <p class="brand-subtitle" id="brand-subtitle-text" data-ui-label-key="brand_subtitle">Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề</p>
       </div>
     </div>
 
@@ -4240,63 +4313,67 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
       </button>
 
       <div id="student-mode-switch" class="mode-switch-group" role="group" aria-label="Chọn chế độ học tập">
-        <button type="button" class="mode-switch-btn active" data-appmode="practice">📘 Luyện tập</button>
-        <button type="button" class="mode-switch-btn" data-appmode="challenge">⏱️ Thử thách</button>
+        <button type="button" class="mode-switch-btn active" data-appmode="practice" data-ui-label-key="mode_practice"><span class="btn-icon">📘</span> <span class="ui-lbl">Luyện tập</span></button>
+        <button type="button" class="mode-switch-btn" data-appmode="challenge" data-ui-label-key="mode_challenge"><span class="btn-icon">⏱️</span> <span class="ui-lbl">Thử thách</span></button>
       </div>
 
       <div id="topbar-menu" class="topbar-utility-row">
-        <button id="btn-sound-toggle" class="ctrl-btn" type="button" title="Bật/tắt âm thanh hiệu ứng Đúng/Sai">
+        <button id="btn-sound-toggle" class="ctrl-btn" type="button" data-ui-label-key="ctrl_sound" title="Bật/tắt âm thanh hiệu ứng Đúng/Sai">
           <span id="sound-icon" class="btn-icon">🔊</span>
-          <span>Âm thanh</span>
+          <span class="ui-lbl">Âm thanh</span>
         </button>
 
-        <button id="btn-fullscreen" class="ctrl-btn" type="button" title="Chiếu toàn màn hình (Fullscreen)">
+        <button id="btn-fullscreen" class="ctrl-btn" type="button" data-ui-label-key="ctrl_fullscreen" title="Chiếu toàn màn hình (Fullscreen)">
           <span class="btn-icon">⛶</span>
-          <span>Toàn màn hình</span>
+          <span class="ui-lbl">Toàn màn hình</span>
         </button>
-        <button id="btn-projector" class="ctrl-btn teacher-only" type="button" title="Tăng cỡ chữ và tương phản để trình chiếu trên lớp">
+        <button id="btn-projector" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_projector" title="Tăng cỡ chữ và tương phản để trình chiếu trên lớp">
           <span class="btn-icon">📽️</span>
-          <span>Trình chiếu</span>
+          <span class="ui-lbl">Trình chiếu</span>
         </button>
-        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" title="Bật công cụ giáo viên: hiện đáp án, gợi ý, giải thích từng bước">
+        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật công cụ giáo viên: hiện đáp án, gợi ý, giải thích từng bước">
           <span class="btn-icon">👩‍🏫</span>
-          <span>Chế độ Giáo viên</span>
+          <span class="ui-lbl">Chế độ Giáo viên</span>
         </button>
-        <button id="btn-export" class="ctrl-btn" type="button" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
+        <button id="btn-export" class="ctrl-btn" type="button" data-ui-label-key="ctrl_export" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
           <span class="btn-icon">🖨️</span>
-          <span>Xuất Word/PDF</span>
+          <span class="ui-lbl">Xuất Word/PDF</span>
         </button>
         <button id="btn-teacher-local-pin" class="ctrl-btn teacher-only non-admin-only" type="button" title="Đặt mã PIN riêng cho máy này để khóa nút Chế độ Giáo viên khi chiếu trên lớp">
           <span class="btn-icon">🔑</span>
           <span>PIN lớp học</span>
         </button>
-        <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" title="Chia sẻ link lớp học (?gv=...), mã QR và xem thống kê học sinh của riêng thầy/cô">
+        <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_portal" title="Chia sẻ link lớp học (?gv=...), mã QR và xem thống kê học sinh của riêng thầy/cô">
           <span class="btn-icon">📤</span>
-          <span>Chia sẻ</span>
+          <span class="ui-lbl">Chia sẻ</span>
         </button>
-        <button id="btn-teacher-account" class="ctrl-btn teacher-only" type="button" title="Xem hồ sơ, thời hạn tài khoản, gia hạn, Kho tài nguyên cấp cao và Đổi câu 1:1">
+        <button id="btn-teacher-account" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_account" title="Xem hồ sơ, thời hạn tài khoản, gia hạn, Kho tài nguyên cấp cao và Đổi câu 1:1">
           <span class="btn-icon">👤</span>
-          <span>Thông tin tài khoản</span>
+          <span class="ui-lbl">Thông tin tài khoản</span>
         </button>
         <button id="btn-admin" class="ctrl-btn teacher-only admin-only" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
           <span class="btn-icon">🔐</span>
           <span>Quản trị</span>
         </button>
-        <button id="btn-tour" class="ctrl-btn" type="button" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
+        <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
+          <span class="btn-icon">✏️</span>
+          <span>Sửa tên trực tiếp</span>
+        </button>
+        <button id="btn-tour" class="ctrl-btn" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
           <span class="btn-icon">🧭</span>
-          <span>Hướng dẫn</span>
+          <span class="ui-lbl">Hướng dẫn</span>
         </button>
-        <button id="btn-guide" class="ctrl-btn" type="button" title="Xem quy ước ký hiệu & công thức chuẩn">
+        <button id="btn-guide" class="ctrl-btn" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
           <span class="btn-icon">📖</span>
-          <span>Quy ước</span>
+          <span class="ui-lbl">Quy ước</span>
         </button>
-        <button id="btn-leaderboard" class="ctrl-btn" type="button" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
+        <button id="btn-leaderboard" class="ctrl-btn" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
           <span class="btn-icon">🏆</span>
-          <span>Top 10</span>
+          <span class="ui-lbl">Top 10</span>
         </button>
-        <button id="btn-share" class="ctrl-btn student-only" type="button" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
+        <button id="btn-share" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_share" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
           <span class="btn-icon">📤</span>
-          <span>Chia sẻ</span>
+          <span class="ui-lbl">Chia sẻ</span>
         </button>
         <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển đổi giữa giao diện Học sinh và Giáo viên">
           <span class="btn-icon">👩‍🏫</span>
@@ -4568,6 +4645,7 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
           <button type="button" class="admin-tab" data-admintab="controls">🛡️ Quyền quản trị</button>
           <button type="button" class="admin-tab" data-admintab="teachers">👨‍🏫 Quản lý Giáo viên (500 GV)</button>
           <button type="button" class="admin-tab" data-admintab="cloud">🌐 Thống kê Toàn hệ thống</button>
+          <button type="button" class="admin-tab" data-admintab="labels">🏷️ Tên tính năng</button>
         </div>
 
         <!-- Tab 1: Statistics -->
@@ -4863,6 +4941,11 @@ service cloud.firestore {
               <span id="adm-cloud-saved" class="pill sync-pill hidden">✅ Đã lưu cấu hình!</span>
             </div>
           </div>
+        </div>
+
+        <!-- Tab 5: Admin UI Feature Label Editor (Sync across all users via Cloud) -->
+        <div id="admin-tab-labels" class="admin-panel">
+          <div id="admin-labels-content"></div>
         </div>
       </div>
     </div>
@@ -5203,6 +5286,27 @@ window.APP_TOPICS = (function () {
   ];
 
   const modules = new Map();
+  let labelOverrides = {};
+
+  function applyTopicOverride(item) {
+    if (!item || !item.id) return item;
+    const ovTitle = labelOverrides[`topic_${item.id}_title`];
+    const ovShort = labelOverrides[`topic_${item.id}_short`];
+    if (!ovTitle && !ovShort) return item;
+    return {
+      ...item,
+      ...(ovTitle ? { title: ovTitle } : {}),
+      ...(ovShort ? { shortTitle: ovShort } : {})
+    };
+  }
+
+  function setLabelOverrides(map) {
+    labelOverrides = (map && typeof map === 'object') ? { ...map } : {};
+  }
+
+  function getDefaultRoadmap() {
+    return ROADMAP.map(item => ({ ...item })).sort((a, b) => (a.order || 99) - (b.order || 99));
+  }
 
   function register(spec) {
     if (!spec || !spec.id) throw new Error('Topic module requires an id');
@@ -5217,11 +5321,11 @@ window.APP_TOPICS = (function () {
   }
 
   function listRoadmap() {
-    return ROADMAP.map(item => modules.get(item.id) || item).sort((a, b) => (a.order || 99) - (b.order || 99));
+    return ROADMAP.map(item => applyTopicOverride(modules.get(item.id) || item)).sort((a, b) => (a.order || 99) - (b.order || 99));
   }
 
   function get(topicId) {
-    return modules.get(topicId) || ROADMAP.find(t => t.id === topicId) || null;
+    return applyTopicOverride(modules.get(topicId) || ROADMAP.find(t => t.id === topicId) || null);
   }
 
   function isReady(topicId) {
@@ -5237,6 +5341,8 @@ window.APP_TOPICS = (function () {
     ROADMAP,
     register,
     listRoadmap,
+    getDefaultRoadmap,
+    setLabelOverrides,
     get,
     isReady,
     getReadyTopics
@@ -6275,6 +6381,7 @@ window.APP_CLOUD = (function () {
         let resolved = false;
         fbAuth.onAuthStateChanged(user => {
           notifyAuthChange(user);
+          if (user) fetchPlatformSettings().catch(() => {});
           logVisitAndProfile(user);
           if (!resolved) {
             resolved = true;
@@ -6700,6 +6807,9 @@ window.APP_CLOUD = (function () {
       if (snap.exists) {
         cachedPlatformSettings = { ...cachedPlatformSettings, ...snap.data() };
         try { localStorage.setItem(PLATFORM_SETTINGS_CACHE_KEY, JSON.stringify(cachedPlatformSettings)); } catch (e) {}
+        if (window.APP_SHELL && typeof window.APP_SHELL.applyPlatformLabels === 'function') {
+          window.APP_SHELL.applyPlatformLabels();
+        }
       }
     } catch (e) {}
     return cachedPlatformSettings;
@@ -6713,14 +6823,28 @@ window.APP_CLOUD = (function () {
     if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase.' };
     if (!isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới được chỉnh thông tin hệ thống.' };
     const clean = {
-      renewalContact: String(settingsObj.renewalContact || '').trim().slice(0, 300),
       updatedMs: Date.now(),
       updatedIso: new Date().toISOString()
     };
+    if (settingsObj && settingsObj.renewalContact !== undefined) {
+      clean.renewalContact = String(settingsObj.renewalContact || '').trim().slice(0, 300);
+    }
+    if (settingsObj && settingsObj.uiLabels && typeof settingsObj.uiLabels === 'object') {
+      const safeLabels = {};
+      Object.entries(settingsObj.uiLabels).forEach(([k, v]) => {
+        const cleanK = String(k || '').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 64);
+        const cleanV = String(v || '').trim().slice(0, 180);
+        if (cleanK && cleanV) safeLabels[cleanK] = cleanV;
+      });
+      clean.uiLabels = safeLabels;
+    }
     try {
       await fbDb.collection(COLLECTIONS.settings).doc('platform').set(clean, { merge: true });
       cachedPlatformSettings = { ...cachedPlatformSettings, ...clean };
       try { localStorage.setItem(PLATFORM_SETTINGS_CACHE_KEY, JSON.stringify(cachedPlatformSettings)); } catch (e) {}
+      if (window.APP_SHELL && typeof window.APP_SHELL.applyPlatformLabels === 'function') {
+        window.APP_SHELL.applyPlatformLabels();
+      }
       return { ok: true, settings: cachedPlatformSettings };
     } catch (e) {
       return { ok: false, isPermissionError: isPermissionErr(e), error: e.message };
@@ -36491,6 +36615,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
   function setStudioStatus(msg, kind = 'info') {
     state.studio.statusMsg = msg;
     state.studio.statusKind = kind;
+    if (kind === 'error' && window.APP_FUN_FX && typeof window.APP_FUN_FX.playAlert === 'function') {
+      window.APP_FUN_FX.playAlert('error');
+    }
   }
 
   function runStudioDuplicateCheck() {
@@ -36646,7 +36773,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ` : ''}
         </div>
         ${(st.gradeMismatch && !st.gradeMismatch.acknowledged) ? `
-          <div class="feedback-box ${st.gradeMismatch.isNonBiology ? 'error' : ''}" style="margin-top:10px;text-align:left;border:2px solid ${st.gradeMismatch.isNonBiology ? '#dc2626' : '#f59e0b'};background:${st.gradeMismatch.isNonBiology ? '#fef2f2' : '#fffbeb'};color:${st.gradeMismatch.isNonBiology ? '#7f1d1d' : '#78350f'}">
+          <div data-fx-alert="${st.gradeMismatch.isNonBiology ? 'error' : 'warn'}" class="feedback-box fx-alert-box ${st.gradeMismatch.isNonBiology ? 'error' : ''}" style="margin-top:10px;text-align:left;border:2px solid ${st.gradeMismatch.isNonBiology ? '#dc2626' : '#f59e0b'};background:${st.gradeMismatch.isNonBiology ? '#fef2f2' : '#fffbeb'};color:${st.gradeMismatch.isNonBiology ? '#7f1d1d' : '#78350f'}">
             <div style="font-weight:800;font-size:0.92rem;margin-bottom:4px">
               ${st.gradeMismatch.isNonBiology
                 ? `🚨 Cảnh báo nhầm môn học (${escapeHtml(st.gradeMismatch.nonBiologySubject)})!`
@@ -36654,7 +36781,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             </div>
             <div style="font-size:0.86rem;margin-bottom:8px">${escapeHtml(st.gradeMismatch.reason)}. Hãy xác nhận trước khi phân tích để tránh trộn sai kho câu hỏi!</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${!st.gradeMismatch.isNonBiology ? `<button type="button" id="btn-hk1-mismatch-switch" class="ctrl-btn export-primary">🔄 Chuyển ngay sang Sinh học ${st.gradeMismatch.detectedGrade}</button>` : ''}
+              ${!st.gradeMismatch.isNonBiology ? `<button type="button" id="btn-hk1-mismatch-switch" class="ctrl-btn fx-alert-btn">🔄 Chuyển ngay sang Sinh học ${st.gradeMismatch.detectedGrade}</button>` : ''}
               <button type="button" id="btn-hk1-mismatch-keep" class="small-btn">✅ Vẫn giữ ${escapeHtml(gm.short)} &amp; tiếp tục</button>
             </div>
           </div>
@@ -36668,7 +36795,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
         ${st.offerTempKeyLease && !leaseInfo.active ? `
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <button type="button" id="btn-hk1-req-tempkey-inline" class="small-btn accent-outline">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>
+            <button type="button" id="btn-hk1-req-tempkey-inline" class="small-btn accent-outline fx-alert-btn">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>
             <button type="button" id="btn-hk1-check-tempkey-inline" class="small-btn">🔄 Kiểm tra duyệt cấp Key tạm</button>
           </div>
         ` : ''}
@@ -36677,7 +36804,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       ${st.draftQuestions.length ? `
         <div class="section-box">
           ${(() => {
-            const visReHdr = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+            const visReHdr = QUESTION_VISUAL_HINT_RE;
             let issueCnt = 0;
             let visCnt = 0;
             st.draftQuestions.forEach(q => {
@@ -36694,7 +36821,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
                 ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
               </div>
               <div class="subtabs" role="tablist" style="margin:6px 0 10px">
-                <button type="button" class="subtab ${sm === 'issues_first' ? 'active' : ''}" data-draft-sort-btn="issues_first">⚠️ Cần xử lý trước (${issueCnt})</button>
+                <button type="button" class="subtab ${sm === 'issues_first' ? 'active' : ''} ${issueCnt > 0 ? 'fx-alert-btn' : ''}" data-draft-sort-btn="issues_first">⚠️ Cần xử lý trước (${issueCnt})</button>
                 <button type="button" class="subtab ${sm === 'visual_only' ? 'active' : ''}" data-draft-sort-btn="visual_only">🖼️ Câu có ảnh / bảng (${visCnt})</button>
                 <button type="button" class="subtab ${sm === 'original' ? 'active' : ''}" data-draft-sort-btn="original">📄 Thứ tự tài liệu (${st.draftQuestions.length})</button>
               </div>
@@ -36708,7 +36835,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             ${missingCount > 0 ? `<button type="button" id="btn-hk1-ai-solve-missing" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${st.busy ? 'disabled' : ''}>🤖 Nhờ AI giải ${missingCount} câu còn thiếu</button>` : ''}
-            ${dupSum.totalDupCount > 0 ? `<button type="button" id="btn-hk1-clean-dups" class="small-btn danger-outline">🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</button>` : ''}
+            ${dupSum.totalDupCount > 0 ? `<button type="button" id="btn-hk1-clean-dups" class="small-btn danger-outline fx-alert-btn">🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</button>` : ''}
             <button type="button" id="btn-hk1-recheck-dups" class="small-btn">🔍 Kiểm tra trùng lặp</button>
             <button type="button" id="btn-hk1-save-local" class="small-btn primary-outline">💾 Lưu trên máy</button>
             <button type="button" id="btn-hk1-save-cloud" class="small-btn primary-outline">☁️ Lưu Cloud</button>
@@ -36728,7 +36855,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             ${(() => {
               const sortMode = st.draftSortMode || 'issues_first';
               let idxs = st.draftQuestions.map((_, i) => i);
-              const visRe = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+              const visRe = QUESTION_VISUAL_HINT_RE;
               const checkVisual = q => {
                 const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
                 const missVis = visRe.test(q.question || '') && !hasVis;
@@ -37715,8 +37842,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             ${(needsVisual || hasVisual) ? `
-              <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
-              <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
+              <button type="button" class="small-btn accent-outline ${needsVisual ? 'fx-alert-btn' : ''}" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
+              <button type="button" class="small-btn primary-outline ${needsVisual ? 'fx-alert-btn' : ''}" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
             ` : ''}
             ${imgsList.length ? `<button type="button" class="small-btn danger-outline" data-draft-del-img="${idx}" title="Xóa hình ảnh đính kèm khỏi câu này">🗑️ Xóa ảnh</button>` : ''}
             <button type="button" class="small-btn primary-outline" data-draft-edit="${idx}">${isEditing ? '✖️ Đóng sửa' : '✏️ Sửa'}</button>
@@ -38723,11 +38850,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
 
           <div class="subtabs hk1-subtabs" role="tablist">
-            <button class="subtab active" data-tab="exam" role="tab">1. Thi thử</button>
-            <button class="subtab" data-tab="practice" role="tab">2. Luyện theo dạng</button>
-            <button class="subtab" data-tab="curated" role="tab">3. Đề sưu tầm</button>
-            <button class="subtab teacher-only" data-tab="studio" role="tab">4. Tạo đề AI (Word/PDF)</button>
-            <button class="subtab teacher-only" data-tab="library" role="tab">5. Kho đề &amp; Nguồn chung</button>
+            ${(() => {
+              const getLbl = (k, def) => escapeHtml((window.APP_SHELL && typeof window.APP_SHELL.getUiLabel === 'function') ? window.APP_SHELL.getUiLabel(k, def) : def);
+              return `
+                <button class="subtab active" data-tab="exam" role="tab" data-ui-label-key="hk1_exam">${getLbl('hk1_exam', '1. Thi thử')}</button>
+                <button class="subtab" data-tab="practice" role="tab" data-ui-label-key="hk1_practice">${getLbl('hk1_practice', '2. Luyện theo dạng')}</button>
+                <button class="subtab" data-tab="curated" role="tab" data-ui-label-key="hk1_curated">${getLbl('hk1_curated', '3. Đề sưu tầm')}</button>
+                <button class="subtab teacher-only" data-tab="studio" role="tab" data-ui-label-key="hk1_studio">${getLbl('hk1_studio', '4. Tạo đề AI (Word/PDF)')}</button>
+                <button class="subtab teacher-only" data-tab="library" role="tab" data-ui-label-key="hk1_library">${getLbl('hk1_library', '5. Kho đề & Nguồn chung')}</button>
+              `;
+            })()}
           </div>
 
           <div id="hk1-exam-panel" class="hk1-tab-panel active"></div>
@@ -39095,6 +39227,68 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     });
   }
 
+  let lastAlertMs = 0;
+  const alertedNodes = new WeakMap();
+
+  function playAlert(kind = 'error') {
+    const now = Date.now();
+    if (now - lastAlertMs < 650) return;
+    lastAlertMs = now;
+    if (kind === 'warn') {
+      playTone(698.46, 0.11, 'triangle', 0.12, 0);
+      playTone(523.25, 0.16, 'triangle', 0.12, 0.11);
+      return;
+    }
+    playTone(783.99, 0.1, 'triangle', 0.13, 0);
+    playTone(622.25, 0.11, 'triangle', 0.13, 0.09);
+    playTone(440.0, 0.18, 'sine', 0.12, 0.19);
+  }
+
+  function notifyAlert(kind = 'error', mascotMsg = '') {
+    playAlert(kind);
+    if (mascotMsg) say(mascotMsg, 'startle', 2400);
+  }
+
+  function inspectVisibleAlertElement(el) {
+    if (!el || el.nodeType !== 1) return;
+    const targets = [];
+    if (el.matches && el.matches('.feedback-box.error, .feedback-box.warn, .fx-alert-box, [data-fx-alert]')) {
+      targets.push(el);
+    }
+    if (el.querySelectorAll) {
+      el.querySelectorAll('.feedback-box.error, .feedback-box.warn, .fx-alert-box, [data-fx-alert]').forEach(ch => targets.push(ch));
+    }
+    const now = Date.now();
+    for (const node of targets) {
+      if (node.classList.contains('hidden') || node.offsetParent === null) continue;
+      const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      const prev = alertedNodes.get(node);
+      if (prev && prev.txt === txt && (now - prev.ts) < 1800) continue;
+      alertedNodes.set(node, { txt, ts: now });
+      const kind = (node.dataset && node.dataset.fxAlert) || (node.classList.contains('warn') ? 'warn' : 'error');
+      playAlert(kind);
+      break;
+    }
+  }
+
+  function startAlertObserver() {
+    if (window.__SH12_ALERT_OBSERVER_ACTIVE__ || typeof MutationObserver === 'undefined' || !document.body) return;
+    window.__SH12_ALERT_OBSERVER_ACTIVE__ = true;
+    const obs = new MutationObserver(mutations => {
+      for (const m of mutations) {
+        if (m.type === 'attributes') {
+          inspectVisibleAlertElement(m.target);
+        } else if (m.addedNodes && m.addedNodes.length) {
+          m.addedNodes.forEach(n => {
+            if (n.nodeType === 1) inspectVisibleAlertElement(n);
+          });
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+
   function injectStyles() {
     if (document.getElementById('fun-fx-styles')) return;
     const st = document.createElement('style');
@@ -39390,9 +39584,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureMascot, 600));
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(ensureMascot, 600);
+      startAlertObserver();
+    });
   } else {
     setTimeout(ensureMascot, 600);
+    startAlertObserver();
   }
 
   window.APP_FUN_FX = {
@@ -39403,7 +39601,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     say,
     playCorrect,
     playWrong,
-    playFanfare
+    playFanfare,
+    playAlert,
+    notifyAlert
   };
 })();
 
@@ -39669,7 +39869,7 @@ window.APP_SHELL = (function () {
         const ready = TOPICS.isReady(t.id);
         const isActive = state.activeTopicId === t.id;
         return `
-          <button type="button" class="topic-tab ${isActive ? 'active' : ''} ${ready ? '' : 'is-upcoming'}" data-topic-nav="${escapeHtml(t.id)}">
+          <button type="button" class="topic-tab ${isActive ? 'active' : ''} ${ready ? '' : 'is-upcoming'}" data-topic-nav="${escapeHtml(t.id)}" data-ui-label-key="topic_${escapeHtml(t.id)}_short">
             <span>${t.icon} ${escapeHtml(t.shortTitle || t.title)}</span>
             <span class="topic-dot ${ready ? 'ready' : 'soon'}" title="${ready ? 'Sẵn sàng' : 'Sắp ra mắt'}"></span>
           </button>
@@ -39891,7 +40091,7 @@ window.APP_SHELL = (function () {
                   <span class="badge ${ready ? 'green' : 'amber'}">${ready ? '🟢 Sẵn sàng' : '🚧 Sắp ra mắt'}</span>
                 </div>
                 <div class="hub-topic-unit">${escapeHtml(t.sgkUnit || '')}</div>
-                <h4 class="hub-topic-title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
+                <h4 class="hub-topic-title" data-ui-label-key="topic_${escapeHtml(t.id)}_title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
                 <p class="hub-topic-desc">${escapeHtml(t.summary || '')}</p>
                 ${progInfo ? `
                   <div class="hub-topic-progress">
@@ -41936,12 +42136,12 @@ window.APP_SHELL = (function () {
           </div>
 
           ${!tState.isAdmin ? `
-            <div class="feedback-box ${tState.showRenewalWarning ? 'error' : 'info'}" style="margin:10px 0">
+            <div class="feedback-box ${tState.showRenewalWarning ? 'error fx-alert-box' : 'info'}" style="margin:10px 0">
               <div><strong>⏳ Thời hạn tài khoản GV:</strong> Còn <strong>${tState.daysRemaining} ngày</strong> (hết hạn ngày <strong>${escapeHtml(expDateStr)}</strong>).</div>
               <div style="margin-top:4px"><strong>👑 Kho tài nguyên cấp cao:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
               <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / mở Kho tài nguyên cấp cao (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
               <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-                <button type="button" id="btn-ta-req-renew" class="small-btn primary-outline" ${rec && rec.renewalRequested ? 'disabled' : ''}>
+                <button type="button" id="btn-ta-req-renew" class="small-btn primary-outline ${tState.showRenewalWarning && !(rec && rec.renewalRequested) ? 'fx-alert-btn' : ''}" ${rec && rec.renewalRequested ? 'disabled' : ''}>
                   ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn thêm 1 năm'}
                 </button>
                 <button type="button" id="btn-ta-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>
@@ -42009,6 +42209,7 @@ window.APP_SHELL = (function () {
   function openAdminModal() {
     renderAdminStats();
     loadAdminForms();
+    renderAdminLabelsTab();
     $('admin-modal').classList.remove('hidden');
   }
 
@@ -42342,8 +42543,11 @@ window.APP_SHELL = (function () {
         btn.classList.add('active');
         $(`admin-tab-${btn.dataset.admintab}`).classList.add('active');
         if (btn.dataset.admintab === 'stats') renderAdminStats();
+        if (btn.dataset.admintab === 'labels') renderAdminLabelsTab();
       });
     });
+
+    initAdminLabelManager();
 
     $('adm-pin-enabled').addEventListener('change', async () => {
       const cfg = ANALYTICS.getAdminConfig();
@@ -43276,6 +43480,9 @@ window.APP_SHELL = (function () {
     if ($('btn-admin')) {
       $('btn-admin').addEventListener('click', () => ensureAdminGate(openAdminModal));
     }
+    if ($('btn-admin-edit-labels')) {
+      $('btn-admin-edit-labels').addEventListener('click', () => ensureAdminGate(() => toggleLabelEditMode()));
+    }
 
     if ($('btn-export')) {
       $('btn-export').addEventListener('click', () => {
@@ -43335,6 +43542,7 @@ window.APP_SHELL = (function () {
           }
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        applyPlatformLabels();
         if (state.activeTopicId === 'home') renderHubDashboard();
         renderTeacherRefBanner();
       });
@@ -43350,6 +43558,7 @@ window.APP_SHELL = (function () {
     bindTopControls();
     bindStudentModal();
     bindAdminAndPinModals();
+    applyPlatformLabels();
     if (EXPORT) EXPORT.bindEvents(() => ({ activeTopicId: state.activeTopicId }));
     setUserRole('student');
     openHomeDashboard();
@@ -43359,15 +43568,312 @@ window.APP_SHELL = (function () {
     openEntryModal();
   }
 
+  /* ================= ADMIN UI FEATURE LABEL CUSTOMIZER ================= */
+  const BASE_UI_LABELS = {
+    brand_title: 'Sinhhocthuvi-KNTT',
+    brand_subtitle: 'Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề',
+    mode_practice: 'Luyện tập',
+    mode_challenge: 'Thử thách',
+    ctrl_sound: 'Âm thanh',
+    ctrl_fullscreen: 'Toàn màn hình',
+    ctrl_projector: 'Trình chiếu',
+    ctrl_teacher: 'Chế độ Giáo viên',
+    ctrl_export: 'Xuất Word/PDF',
+    ctrl_portal: 'Chia sẻ',
+    ctrl_account: 'Thông tin tài khoản',
+    ctrl_tour: 'Hướng dẫn',
+    ctrl_guide: 'Quy ước',
+    ctrl_leaderboard: 'Top 10',
+    ctrl_share: 'Chia sẻ',
+    hk1_exam: '1. Thi thử',
+    hk1_practice: '2. Luyện theo dạng',
+    hk1_curated: '3. Đề sưu tầm',
+    hk1_studio: '4. Tạo đề AI (Word/PDF)',
+    hk1_library: '5. Kho đề & Nguồn chung'
+  };
+
+  let labelEditMode = false;
+  let editBannerEl = null;
+
+  function getLabelDefaultCatalog() {
+    const map = { ...BASE_UI_LABELS };
+    const baseRoad = TOPICS && TOPICS.getDefaultRoadmap ? TOPICS.getDefaultRoadmap() : [];
+    baseRoad.forEach(t => {
+      map[`topic_${t.id}_title`] = t.title || '';
+      map[`topic_${t.id}_short`] = t.shortTitle || t.title || '';
+    });
+    return map;
+  }
+
+  function getPlatformUiLabels() {
+    const pSet = CLOUD && CLOUD.getCachedPlatformSettings ? CLOUD.getCachedPlatformSettings() : {};
+    return (pSet && pSet.uiLabels && typeof pSet.uiLabels === 'object') ? pSet.uiLabels : {};
+  }
+
+  function getUiLabel(key, fallback = '') {
+    const ov = getPlatformUiLabels();
+    if (ov[key]) return ov[key];
+    const defaults = getLabelDefaultCatalog();
+    return defaults[key] || fallback || '';
+  }
+
+  function applyPlatformLabels() {
+    const ov = getPlatformUiLabels();
+    if (TOPICS && typeof TOPICS.setLabelOverrides === 'function') {
+      TOPICS.setLabelOverrides(ov);
+    }
+    document.querySelectorAll('[data-ui-label-key]').forEach(el => {
+      const k = el.getAttribute('data-ui-label-key');
+      if (!k || k.startsWith('topic_')) return;
+      const val = getUiLabel(k);
+      if (!val) return;
+      const lblSpan = el.querySelector('.ui-lbl');
+      if (lblSpan) lblSpan.textContent = val;
+      else el.textContent = val;
+    });
+    renderTopicBar();
+    if (state.activeTopicId === 'home') renderHubDashboard();
+  }
+
+  async function savePlatformUiLabels(newMap) {
+    const defaults = getLabelDefaultCatalog();
+    const clean = {};
+    Object.entries(newMap || {}).forEach(([k, v]) => {
+      const val = String(v || '').trim().slice(0, 180);
+      if (val && val !== defaults[k]) clean[k] = val;
+    });
+    if (CLOUD && CLOUD.isReady() && CLOUD.isSuperAdmin()) {
+      const res = await CLOUD.savePlatformSettings({ uiLabels: clean });
+      if (!res.ok) return res;
+      applyPlatformLabels();
+      return { ok: true, syncedCloud: true };
+    }
+    try {
+      const raw = localStorage.getItem('sh12_hub_platform_settings_v1');
+      const cur = raw ? JSON.parse(raw) : {};
+      cur.uiLabels = clean;
+      localStorage.setItem('sh12_hub_platform_settings_v1', JSON.stringify(cur));
+    } catch (e) {}
+    applyPlatformLabels();
+    return { ok: true, syncedCloud: false };
+  }
+
+  function openSingleLabelEditModal(key) {
+    const defaults = getLabelDefaultCatalog();
+    const isTopic = key.startsWith('topic_');
+    const topicId = isTopic ? key.replace(/^topic_/, '').replace(/_(short|title)$/, '') : '';
+    const titleKey = isTopic ? `topic_${topicId}_title` : key;
+    const shortKey = isTopic ? `topic_${topicId}_short` : '';
+
+    let modal = $('sh12-label-rename-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'sh12-label-rename-modal';
+      modal.className = 'modal hidden';
+      modal.innerHTML = '<div class="modal-card" style="max-width:460px"><div class="modal-header"><h3 style="margin:0">✏️ Đổi tên tính năng</h3><button type="button" id="btn-close-lbl-rename" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="sh12-lbl-rename-body"></div></div>';
+      document.body.appendChild(modal);
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+    }
+    const body = $('sh12-lbl-rename-body');
+    body.innerHTML = `
+      <div style="display:grid;gap:10px">
+        ${isTopic ? `
+          <label class="export-field">
+            <span>Tên ngắn trên thanh menu (mặc định: <code>${escapeHtml(defaults[shortKey] || '')}</code>):</span>
+            <input type="text" id="inp-lbl-short" class="practice-input" value="${escapeHtml(getUiLabel(shortKey))}" />
+          </label>
+          <label class="export-field">
+            <span>Tên đầy đủ chuyên đề (mặc định: <code>${escapeHtml(defaults[titleKey] || '')}</code>):</span>
+            <input type="text" id="inp-lbl-main" class="practice-input" value="${escapeHtml(getUiLabel(titleKey))}" />
+          </label>
+        ` : `
+          <label class="export-field">
+            <span>Tên hiển thị mới (mặc định: <code>${escapeHtml(defaults[key] || '')}</code>):</span>
+            <input type="text" id="inp-lbl-main" class="practice-input" value="${escapeHtml(getUiLabel(key))}" />
+          </label>
+        `}
+        <div id="lbl-rename-fb" class="feedback-box hidden"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+          <button type="button" id="btn-lbl-reset-one" class="small-btn">↺ Mặc định</button>
+          <button type="button" id="btn-lbl-save-one" class="ctrl-btn export-primary">💾 Lưu &amp; Đồng bộ</button>
+        </div>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+    $('btn-close-lbl-rename').onclick = () => modal.classList.add('hidden');
+
+    const saveHandler = async isReset => {
+      const next = { ...getPlatformUiLabels() };
+      if (isReset) {
+        delete next[titleKey];
+        if (shortKey) delete next[shortKey];
+      } else {
+        const vMain = ($('inp-lbl-main') ? $('inp-lbl-main').value : '').trim();
+        if (vMain) next[titleKey] = vMain;
+        else delete next[titleKey];
+        if (shortKey) {
+          const vShort = ($('inp-lbl-short') ? $('inp-lbl-short').value : '').trim();
+          if (vShort) next[shortKey] = vShort;
+          else delete next[shortKey];
+        }
+      }
+      const res = await savePlatformUiLabels(next);
+      const fb = $('lbl-rename-fb');
+      if (!res.ok) {
+        fb.className = 'feedback-box error';
+        fb.textContent = `❌ ${res.error || 'Lỗi lưu Cloud'}`;
+        fb.classList.remove('hidden');
+        return;
+      }
+      modal.classList.add('hidden');
+      if ($('admin-tab-labels') && $('admin-tab-labels').classList.contains('active')) renderAdminLabelsTab();
+    };
+    $('btn-lbl-save-one').onclick = () => saveHandler(false);
+    $('btn-lbl-reset-one').onclick = () => saveHandler(true);
+    setTimeout(() => { if ($('inp-lbl-short')) $('inp-lbl-short').focus(); else if ($('inp-lbl-main')) $('inp-lbl-main').focus(); }, 30);
+  }
+
+  function toggleLabelEditMode(force) {
+    if (!CLOUD || !CLOUD.isSuperAdmin()) return;
+    labelEditMode = typeof force === 'boolean' ? force : !labelEditMode;
+    document.body.classList.toggle('admin-label-edit-mode', labelEditMode);
+    if ($('btn-admin-edit-labels')) $('btn-admin-edit-labels').classList.toggle('active', labelEditMode);
+    if (labelEditMode) {
+      if (!editBannerEl) {
+        editBannerEl = document.createElement('div');
+        editBannerEl.className = 'fx-admin-edit-banner';
+        editBannerEl.innerHTML = '<span>✏️ Chạm vào nút, chuyên đề hoặc tab có viền xanh để đổi tên</span><button type="button" id="btn-fx-stop-edit-lbl" class="small-btn" style="background:#ef4444;color:#fff;border-color:#dc2626">✖️ Xong</button>';
+        document.body.appendChild(editBannerEl);
+        $('btn-fx-stop-edit-lbl').onclick = () => toggleLabelEditMode(false);
+      }
+      editBannerEl.classList.remove('hidden');
+    } else if (editBannerEl) {
+      editBannerEl.classList.add('hidden');
+    }
+  }
+
+  function initAdminLabelManager() {
+    document.addEventListener('click', e => {
+      if (!labelEditMode) return;
+      if (e.target.closest('#btn-admin-edit-labels') || e.target.closest('.fx-admin-edit-banner') || e.target.closest('#sh12-label-rename-modal') || e.target.closest('#admin-modal')) return;
+      const target = e.target.closest('[data-ui-label-key]');
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openSingleLabelEditModal(target.getAttribute('data-ui-label-key'));
+    }, true);
+  }
+
+  function renderAdminLabelsTab() {
+    const wrap = $('admin-labels-content');
+    if (!wrap) return;
+    const defaults = getLabelDefaultCatalog();
+    const baseRoad = TOPICS && TOPICS.getDefaultRoadmap ? TOPICS.getDefaultRoadmap() : [];
+    const fieldsGroup = (title, items) => `
+      <div class="section-box" style="margin-bottom:10px">
+        <h4 style="margin:0 0 8px">${title}</h4>
+        <div class="admin-form-grid">
+          ${items.map(([k, desc]) => `
+            <label class="export-field">
+              <span>${escapeHtml(desc)} <em style="color:#64748b;font-weight:400">(Mặc định: ${escapeHtml(defaults[k] || '')})</em></span>
+              <input type="text" class="practice-input" data-adm-lbl-inp="${escapeHtml(k)}" value="${escapeHtml(getUiLabel(k))}" placeholder="${escapeHtml(defaults[k] || '')}" />
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    wrap.innerHTML = `
+      <div class="section-box" style="border-color:#0284c7;background:#f0f9ff;margin-bottom:10px">
+        <div class="section-title-row">
+          <div>
+            <h3 style="margin:0">🏷️ Quản lý Tên tính năng &amp; Đồng bộ giao diện toàn hệ thống</h3>
+            <p class="helper-text" style="margin:4px 0 0">Khi Admin lưu, tên mới sẽ đồng bộ qua Firebase <code>hub_settings/platform</code> và tự động cập nhật cho mọi Giáo viên / Học sinh khi mở web hoặc đăng nhập lại.</p>
+          </div>
+          <button type="button" id="btn-adm-toggle-direct-lbl" class="ctrl-btn export-primary">✏️ ${labelEditMode ? 'Đang bật sửa trực tiếp (Bấm tắt)' : 'Bật Sửa tên trực tiếp ngoài giao diện'}</button>
+        </div>
+      </div>
+      ${fieldsGroup('🧬 Thương hiệu & Chế độ học', [
+        ['brand_title', 'Tên ứng dụng chính'],
+        ['brand_subtitle', 'Phụ đề dưới tên ứng dụng'],
+        ['mode_practice', 'Nút chế độ Luyện tập'],
+        ['mode_challenge', 'Nút chế độ Thử thách']
+      ])}
+      ${fieldsGroup('🗺️ 7 Chuyên đề Sinh học', baseRoad.flatMap(t => [
+        [`topic_${t.id}_short`, `Tên ngắn menu CĐ ${t.order}`],
+        [`topic_${t.id}_title`, `Tên đầy đủ CĐ ${t.order}`]
+      ]))}
+      ${fieldsGroup('🧰 Các nút trên Thanh công cụ', [
+        ['ctrl_sound', 'Nút Âm thanh'],
+        ['ctrl_fullscreen', 'Nút Toàn màn hình'],
+        ['ctrl_projector', 'Nút Trình chiếu'],
+        ['ctrl_teacher', 'Nút Chế độ Giáo viên'],
+        ['ctrl_export', 'Nút Xuất Word/PDF'],
+        ['ctrl_portal', 'Nút Chia sẻ (Giáo viên)'],
+        ['ctrl_account', 'Nút Thông tin tài khoản'],
+        ['ctrl_tour', 'Nút Hướng dẫn'],
+        ['ctrl_guide', 'Nút Quy ước'],
+        ['ctrl_leaderboard', 'Nút Top 10'],
+        ['ctrl_share', 'Nút Chia sẻ (Học sinh)']
+      ])}
+      ${fieldsGroup('📝 5 Tab trong Ôn tập Cuối kỳ I', [
+        ['hk1_exam', 'Tab 1 (Thi thử)'],
+        ['hk1_practice', 'Tab 2 (Luyện theo dạng)'],
+        ['hk1_curated', 'Tab 3 (Đề sưu tầm)'],
+        ['hk1_studio', 'Tab 4 (Tạo đề AI)'],
+        ['hk1_library', 'Tab 5 (Kho đề & Nguồn chung)']
+      ])}
+      <div id="adm-lbl-fb" class="feedback-box hidden" style="margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" id="btn-adm-lbl-reset-all" class="small-btn danger-outline">↺ Khôi phục toàn bộ mặc định</button>
+        <button type="button" id="btn-adm-lbl-save-all" class="ctrl-btn export-primary">💾 Lưu &amp; Đồng bộ cho mọi người dùng</button>
+      </div>
+    `;
+
+    $('btn-adm-toggle-direct-lbl').onclick = () => {
+      toggleLabelEditMode();
+      $('admin-modal').classList.add('hidden');
+    };
+    $('btn-adm-lbl-save-all').onclick = async () => {
+      const next = {};
+      wrap.querySelectorAll('[data-adm-lbl-inp]').forEach(inp => {
+        const k = inp.dataset.admLblInp;
+        const v = inp.value.trim();
+        if (v) next[k] = v;
+      });
+      const res = await savePlatformUiLabels(next);
+      const fb = $('adm-lbl-fb');
+      fb.className = `feedback-box ${res.ok ? 'success' : 'error'}`;
+      fb.textContent = res.ok
+        ? (res.syncedCloud ? '✅ Đã lưu và đồng bộ tên tính năng lên Cloud cho mọi người dùng!' : '✅ Đã lưu tạm trên máy này (chưa kết nối Firebase Admin).')
+        : `❌ ${res.error || 'Lỗi lưu Cloud'}`;
+      fb.classList.remove('hidden');
+    };
+    $('btn-adm-lbl-reset-all').onclick = async () => {
+      const res = await savePlatformUiLabels({});
+      if (res.ok) {
+        renderAdminLabelsTab();
+        const fb = $('adm-lbl-fb');
+        fb.className = 'feedback-box success';
+        fb.textContent = '✅ Đã khôi phục toàn bộ tên tính năng về mặc định!';
+        fb.classList.remove('hidden');
+      }
+    };
+  }
+
   document.addEventListener('DOMContentLoaded', init);
 
-  return {
+  window.APP_SHELL = {
     openHomeDashboard,
     openTopic,
     setAppMode,
     openShareModal,
-    openLeaderboardModal
+    openLeaderboardModal,
+    applyPlatformLabels,
+    getUiLabel,
+    toggleLabelEditMode
   };
+
+  return window.APP_SHELL;
 })();
 
 </script>

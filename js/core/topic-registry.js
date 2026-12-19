@@ -84,6 +84,27 @@ window.APP_TOPICS = (function () {
   ];
 
   const modules = new Map();
+  let labelOverrides = {};
+
+  function applyTopicOverride(item) {
+    if (!item || !item.id) return item;
+    const ovTitle = labelOverrides[`topic_${item.id}_title`];
+    const ovShort = labelOverrides[`topic_${item.id}_short`];
+    if (!ovTitle && !ovShort) return item;
+    return {
+      ...item,
+      ...(ovTitle ? { title: ovTitle } : {}),
+      ...(ovShort ? { shortTitle: ovShort } : {})
+    };
+  }
+
+  function setLabelOverrides(map) {
+    labelOverrides = (map && typeof map === 'object') ? { ...map } : {};
+  }
+
+  function getDefaultRoadmap() {
+    return ROADMAP.map(item => ({ ...item })).sort((a, b) => (a.order || 99) - (b.order || 99));
+  }
 
   function register(spec) {
     if (!spec || !spec.id) throw new Error('Topic module requires an id');
@@ -98,11 +119,11 @@ window.APP_TOPICS = (function () {
   }
 
   function listRoadmap() {
-    return ROADMAP.map(item => modules.get(item.id) || item).sort((a, b) => (a.order || 99) - (b.order || 99));
+    return ROADMAP.map(item => applyTopicOverride(modules.get(item.id) || item)).sort((a, b) => (a.order || 99) - (b.order || 99));
   }
 
   function get(topicId) {
-    return modules.get(topicId) || ROADMAP.find(t => t.id === topicId) || null;
+    return applyTopicOverride(modules.get(topicId) || ROADMAP.find(t => t.id === topicId) || null);
   }
 
   function isReady(topicId) {
@@ -118,6 +139,8 @@ window.APP_TOPICS = (function () {
     ROADMAP,
     register,
     listRoadmap,
+    getDefaultRoadmap,
+    setLabelOverrides,
     get,
     isReady,
     getReadyTopics

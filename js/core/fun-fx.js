@@ -67,6 +67,68 @@
     });
   }
 
+  let lastAlertMs = 0;
+  const alertedNodes = new WeakMap();
+
+  function playAlert(kind = 'error') {
+    const now = Date.now();
+    if (now - lastAlertMs < 650) return;
+    lastAlertMs = now;
+    if (kind === 'warn') {
+      playTone(698.46, 0.11, 'triangle', 0.12, 0);
+      playTone(523.25, 0.16, 'triangle', 0.12, 0.11);
+      return;
+    }
+    playTone(783.99, 0.1, 'triangle', 0.13, 0);
+    playTone(622.25, 0.11, 'triangle', 0.13, 0.09);
+    playTone(440.0, 0.18, 'sine', 0.12, 0.19);
+  }
+
+  function notifyAlert(kind = 'error', mascotMsg = '') {
+    playAlert(kind);
+    if (mascotMsg) say(mascotMsg, 'startle', 2400);
+  }
+
+  function inspectVisibleAlertElement(el) {
+    if (!el || el.nodeType !== 1) return;
+    const targets = [];
+    if (el.matches && el.matches('.feedback-box.error, .feedback-box.warn, .fx-alert-box, [data-fx-alert]')) {
+      targets.push(el);
+    }
+    if (el.querySelectorAll) {
+      el.querySelectorAll('.feedback-box.error, .feedback-box.warn, .fx-alert-box, [data-fx-alert]').forEach(ch => targets.push(ch));
+    }
+    const now = Date.now();
+    for (const node of targets) {
+      if (node.classList.contains('hidden') || node.offsetParent === null) continue;
+      const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      const prev = alertedNodes.get(node);
+      if (prev && prev.txt === txt && (now - prev.ts) < 1800) continue;
+      alertedNodes.set(node, { txt, ts: now });
+      const kind = (node.dataset && node.dataset.fxAlert) || (node.classList.contains('warn') ? 'warn' : 'error');
+      playAlert(kind);
+      break;
+    }
+  }
+
+  function startAlertObserver() {
+    if (window.__SH12_ALERT_OBSERVER_ACTIVE__ || typeof MutationObserver === 'undefined' || !document.body) return;
+    window.__SH12_ALERT_OBSERVER_ACTIVE__ = true;
+    const obs = new MutationObserver(mutations => {
+      for (const m of mutations) {
+        if (m.type === 'attributes') {
+          inspectVisibleAlertElement(m.target);
+        } else if (m.addedNodes && m.addedNodes.length) {
+          m.addedNodes.forEach(n => {
+            if (n.nodeType === 1) inspectVisibleAlertElement(n);
+          });
+        }
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+
   function injectStyles() {
     if (document.getElementById('fun-fx-styles')) return;
     const st = document.createElement('style');
@@ -362,9 +424,13 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureMascot, 600));
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(ensureMascot, 600);
+      startAlertObserver();
+    });
   } else {
     setTimeout(ensureMascot, 600);
+    startAlertObserver();
   }
 
   window.APP_FUN_FX = {
@@ -375,6 +441,8 @@
     say,
     playCorrect,
     playWrong,
-    playFanfare
+    playFanfare,
+    playAlert,
+    notifyAlert
   };
 })();

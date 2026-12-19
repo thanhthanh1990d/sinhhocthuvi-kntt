@@ -257,7 +257,7 @@ window.APP_SHELL = (function () {
         const ready = TOPICS.isReady(t.id);
         const isActive = state.activeTopicId === t.id;
         return `
-          <button type="button" class="topic-tab ${isActive ? 'active' : ''} ${ready ? '' : 'is-upcoming'}" data-topic-nav="${escapeHtml(t.id)}">
+          <button type="button" class="topic-tab ${isActive ? 'active' : ''} ${ready ? '' : 'is-upcoming'}" data-topic-nav="${escapeHtml(t.id)}" data-ui-label-key="topic_${escapeHtml(t.id)}_short">
             <span>${t.icon} ${escapeHtml(t.shortTitle || t.title)}</span>
             <span class="topic-dot ${ready ? 'ready' : 'soon'}" title="${ready ? 'Sẵn sàng' : 'Sắp ra mắt'}"></span>
           </button>
@@ -479,7 +479,7 @@ window.APP_SHELL = (function () {
                   <span class="badge ${ready ? 'green' : 'amber'}">${ready ? '🟢 Sẵn sàng' : '🚧 Sắp ra mắt'}</span>
                 </div>
                 <div class="hub-topic-unit">${escapeHtml(t.sgkUnit || '')}</div>
-                <h4 class="hub-topic-title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
+                <h4 class="hub-topic-title" data-ui-label-key="topic_${escapeHtml(t.id)}_title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
                 <p class="hub-topic-desc">${escapeHtml(t.summary || '')}</p>
                 ${progInfo ? `
                   <div class="hub-topic-progress">
@@ -2524,12 +2524,12 @@ window.APP_SHELL = (function () {
           </div>
 
           ${!tState.isAdmin ? `
-            <div class="feedback-box ${tState.showRenewalWarning ? 'error' : 'info'}" style="margin:10px 0">
+            <div class="feedback-box ${tState.showRenewalWarning ? 'error fx-alert-box' : 'info'}" style="margin:10px 0">
               <div><strong>⏳ Thời hạn tài khoản GV:</strong> Còn <strong>${tState.daysRemaining} ngày</strong> (hết hạn ngày <strong>${escapeHtml(expDateStr)}</strong>).</div>
               <div style="margin-top:4px"><strong>👑 Kho tài nguyên cấp cao:</strong> ${escapeHtml(tState.vipStatusLabel || 'Chưa kích hoạt')}${tState.isVipActive && tState.vipExpiresAtMs ? ` (Hết hạn: ${escapeHtml(new Date(tState.vipExpiresAtMs).toLocaleDateString('vi-VN'))})` : ''}</div>
               <div style="font-size:0.82rem;margin-top:3px">📞 Liên hệ gia hạn / mở Kho tài nguyên cấp cao (Admin): <strong>${escapeHtml(adminContact)}</strong></div>
               <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-                <button type="button" id="btn-ta-req-renew" class="small-btn primary-outline" ${rec && rec.renewalRequested ? 'disabled' : ''}>
+                <button type="button" id="btn-ta-req-renew" class="small-btn primary-outline ${tState.showRenewalWarning && !(rec && rec.renewalRequested) ? 'fx-alert-btn' : ''}" ${rec && rec.renewalRequested ? 'disabled' : ''}>
                   ${rec && rec.renewalRequested ? '✅ Đã gửi yêu cầu gia hạn lên Admin' : '📩 Gửi yêu cầu gia hạn thêm 1 năm'}
                 </button>
                 <button type="button" id="btn-ta-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>
@@ -2597,6 +2597,7 @@ window.APP_SHELL = (function () {
   function openAdminModal() {
     renderAdminStats();
     loadAdminForms();
+    renderAdminLabelsTab();
     $('admin-modal').classList.remove('hidden');
   }
 
@@ -2930,8 +2931,11 @@ window.APP_SHELL = (function () {
         btn.classList.add('active');
         $(`admin-tab-${btn.dataset.admintab}`).classList.add('active');
         if (btn.dataset.admintab === 'stats') renderAdminStats();
+        if (btn.dataset.admintab === 'labels') renderAdminLabelsTab();
       });
     });
+
+    initAdminLabelManager();
 
     $('adm-pin-enabled').addEventListener('change', async () => {
       const cfg = ANALYTICS.getAdminConfig();
@@ -3864,6 +3868,9 @@ window.APP_SHELL = (function () {
     if ($('btn-admin')) {
       $('btn-admin').addEventListener('click', () => ensureAdminGate(openAdminModal));
     }
+    if ($('btn-admin-edit-labels')) {
+      $('btn-admin-edit-labels').addEventListener('click', () => ensureAdminGate(() => toggleLabelEditMode()));
+    }
 
     if ($('btn-export')) {
       $('btn-export').addEventListener('click', () => {
@@ -3923,6 +3930,7 @@ window.APP_SHELL = (function () {
           }
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        applyPlatformLabels();
         if (state.activeTopicId === 'home') renderHubDashboard();
         renderTeacherRefBanner();
       });
@@ -3938,6 +3946,7 @@ window.APP_SHELL = (function () {
     bindTopControls();
     bindStudentModal();
     bindAdminAndPinModals();
+    applyPlatformLabels();
     if (EXPORT) EXPORT.bindEvents(() => ({ activeTopicId: state.activeTopicId }));
     setUserRole('student');
     openHomeDashboard();
@@ -3947,13 +3956,310 @@ window.APP_SHELL = (function () {
     openEntryModal();
   }
 
+  /* ================= ADMIN UI FEATURE LABEL CUSTOMIZER ================= */
+  const BASE_UI_LABELS = {
+    brand_title: 'Sinhhocthuvi-KNTT',
+    brand_subtitle: 'Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề',
+    mode_practice: 'Luyện tập',
+    mode_challenge: 'Thử thách',
+    ctrl_sound: 'Âm thanh',
+    ctrl_fullscreen: 'Toàn màn hình',
+    ctrl_projector: 'Trình chiếu',
+    ctrl_teacher: 'Chế độ Giáo viên',
+    ctrl_export: 'Xuất Word/PDF',
+    ctrl_portal: 'Chia sẻ',
+    ctrl_account: 'Thông tin tài khoản',
+    ctrl_tour: 'Hướng dẫn',
+    ctrl_guide: 'Quy ước',
+    ctrl_leaderboard: 'Top 10',
+    ctrl_share: 'Chia sẻ',
+    hk1_exam: '1. Thi thử',
+    hk1_practice: '2. Luyện theo dạng',
+    hk1_curated: '3. Đề sưu tầm',
+    hk1_studio: '4. Tạo đề AI (Word/PDF)',
+    hk1_library: '5. Kho đề & Nguồn chung'
+  };
+
+  let labelEditMode = false;
+  let editBannerEl = null;
+
+  function getLabelDefaultCatalog() {
+    const map = { ...BASE_UI_LABELS };
+    const baseRoad = TOPICS && TOPICS.getDefaultRoadmap ? TOPICS.getDefaultRoadmap() : [];
+    baseRoad.forEach(t => {
+      map[`topic_${t.id}_title`] = t.title || '';
+      map[`topic_${t.id}_short`] = t.shortTitle || t.title || '';
+    });
+    return map;
+  }
+
+  function getPlatformUiLabels() {
+    const pSet = CLOUD && CLOUD.getCachedPlatformSettings ? CLOUD.getCachedPlatformSettings() : {};
+    return (pSet && pSet.uiLabels && typeof pSet.uiLabels === 'object') ? pSet.uiLabels : {};
+  }
+
+  function getUiLabel(key, fallback = '') {
+    const ov = getPlatformUiLabels();
+    if (ov[key]) return ov[key];
+    const defaults = getLabelDefaultCatalog();
+    return defaults[key] || fallback || '';
+  }
+
+  function applyPlatformLabels() {
+    const ov = getPlatformUiLabels();
+    if (TOPICS && typeof TOPICS.setLabelOverrides === 'function') {
+      TOPICS.setLabelOverrides(ov);
+    }
+    document.querySelectorAll('[data-ui-label-key]').forEach(el => {
+      const k = el.getAttribute('data-ui-label-key');
+      if (!k || k.startsWith('topic_')) return;
+      const val = getUiLabel(k);
+      if (!val) return;
+      const lblSpan = el.querySelector('.ui-lbl');
+      if (lblSpan) lblSpan.textContent = val;
+      else el.textContent = val;
+    });
+    renderTopicBar();
+    if (state.activeTopicId === 'home') renderHubDashboard();
+  }
+
+  async function savePlatformUiLabels(newMap) {
+    const defaults = getLabelDefaultCatalog();
+    const clean = {};
+    Object.entries(newMap || {}).forEach(([k, v]) => {
+      const val = String(v || '').trim().slice(0, 180);
+      if (val && val !== defaults[k]) clean[k] = val;
+    });
+    if (CLOUD && CLOUD.isReady() && CLOUD.isSuperAdmin()) {
+      const res = await CLOUD.savePlatformSettings({ uiLabels: clean });
+      if (!res.ok) return res;
+      applyPlatformLabels();
+      return { ok: true, syncedCloud: true };
+    }
+    try {
+      const raw = localStorage.getItem('sh12_hub_platform_settings_v1');
+      const cur = raw ? JSON.parse(raw) : {};
+      cur.uiLabels = clean;
+      localStorage.setItem('sh12_hub_platform_settings_v1', JSON.stringify(cur));
+    } catch (e) {}
+    applyPlatformLabels();
+    return { ok: true, syncedCloud: false };
+  }
+
+  function openSingleLabelEditModal(key) {
+    const defaults = getLabelDefaultCatalog();
+    const isTopic = key.startsWith('topic_');
+    const topicId = isTopic ? key.replace(/^topic_/, '').replace(/_(short|title)$/, '') : '';
+    const titleKey = isTopic ? `topic_${topicId}_title` : key;
+    const shortKey = isTopic ? `topic_${topicId}_short` : '';
+
+    let modal = $('sh12-label-rename-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'sh12-label-rename-modal';
+      modal.className = 'modal hidden';
+      modal.innerHTML = '<div class="modal-card" style="max-width:460px"><div class="modal-header"><h3 style="margin:0">✏️ Đổi tên tính năng</h3><button type="button" id="btn-close-lbl-rename" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="sh12-lbl-rename-body"></div></div>';
+      document.body.appendChild(modal);
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+    }
+    const body = $('sh12-lbl-rename-body');
+    body.innerHTML = `
+      <div style="display:grid;gap:10px">
+        ${isTopic ? `
+          <label class="export-field">
+            <span>Tên ngắn trên thanh menu (mặc định: <code>${escapeHtml(defaults[shortKey] || '')}</code>):</span>
+            <input type="text" id="inp-lbl-short" class="practice-input" value="${escapeHtml(getUiLabel(shortKey))}" />
+          </label>
+          <label class="export-field">
+            <span>Tên đầy đủ chuyên đề (mặc định: <code>${escapeHtml(defaults[titleKey] || '')}</code>):</span>
+            <input type="text" id="inp-lbl-main" class="practice-input" value="${escapeHtml(getUiLabel(titleKey))}" />
+          </label>
+        ` : `
+          <label class="export-field">
+            <span>Tên hiển thị mới (mặc định: <code>${escapeHtml(defaults[key] || '')}</code>):</span>
+            <input type="text" id="inp-lbl-main" class="practice-input" value="${escapeHtml(getUiLabel(key))}" />
+          </label>
+        `}
+        <div id="lbl-rename-fb" class="feedback-box hidden"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+          <button type="button" id="btn-lbl-reset-one" class="small-btn">↺ Mặc định</button>
+          <button type="button" id="btn-lbl-save-one" class="ctrl-btn export-primary">💾 Lưu &amp; Đồng bộ</button>
+        </div>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+    $('btn-close-lbl-rename').onclick = () => modal.classList.add('hidden');
+
+    const saveHandler = async isReset => {
+      const next = { ...getPlatformUiLabels() };
+      if (isReset) {
+        delete next[titleKey];
+        if (shortKey) delete next[shortKey];
+      } else {
+        const vMain = ($('inp-lbl-main') ? $('inp-lbl-main').value : '').trim();
+        if (vMain) next[titleKey] = vMain;
+        else delete next[titleKey];
+        if (shortKey) {
+          const vShort = ($('inp-lbl-short') ? $('inp-lbl-short').value : '').trim();
+          if (vShort) next[shortKey] = vShort;
+          else delete next[shortKey];
+        }
+      }
+      const res = await savePlatformUiLabels(next);
+      const fb = $('lbl-rename-fb');
+      if (!res.ok) {
+        fb.className = 'feedback-box error';
+        fb.textContent = `❌ ${res.error || 'Lỗi lưu Cloud'}`;
+        fb.classList.remove('hidden');
+        return;
+      }
+      modal.classList.add('hidden');
+      if ($('admin-tab-labels') && $('admin-tab-labels').classList.contains('active')) renderAdminLabelsTab();
+    };
+    $('btn-lbl-save-one').onclick = () => saveHandler(false);
+    $('btn-lbl-reset-one').onclick = () => saveHandler(true);
+    setTimeout(() => { if ($('inp-lbl-short')) $('inp-lbl-short').focus(); else if ($('inp-lbl-main')) $('inp-lbl-main').focus(); }, 30);
+  }
+
+  function toggleLabelEditMode(force) {
+    if (!CLOUD || !CLOUD.isSuperAdmin()) return;
+    labelEditMode = typeof force === 'boolean' ? force : !labelEditMode;
+    document.body.classList.toggle('admin-label-edit-mode', labelEditMode);
+    if ($('btn-admin-edit-labels')) $('btn-admin-edit-labels').classList.toggle('active', labelEditMode);
+    if (labelEditMode) {
+      if (!editBannerEl) {
+        editBannerEl = document.createElement('div');
+        editBannerEl.className = 'fx-admin-edit-banner';
+        editBannerEl.innerHTML = '<span>✏️ Chạm vào nút, chuyên đề hoặc tab có viền xanh để đổi tên</span><button type="button" id="btn-fx-stop-edit-lbl" class="small-btn" style="background:#ef4444;color:#fff;border-color:#dc2626">✖️ Xong</button>';
+        document.body.appendChild(editBannerEl);
+        $('btn-fx-stop-edit-lbl').onclick = () => toggleLabelEditMode(false);
+      }
+      editBannerEl.classList.remove('hidden');
+    } else if (editBannerEl) {
+      editBannerEl.classList.add('hidden');
+    }
+  }
+
+  function initAdminLabelManager() {
+    document.addEventListener('click', e => {
+      if (!labelEditMode) return;
+      if (e.target.closest('#btn-admin-edit-labels') || e.target.closest('.fx-admin-edit-banner') || e.target.closest('#sh12-label-rename-modal') || e.target.closest('#admin-modal')) return;
+      const target = e.target.closest('[data-ui-label-key]');
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openSingleLabelEditModal(target.getAttribute('data-ui-label-key'));
+    }, true);
+  }
+
+  function renderAdminLabelsTab() {
+    const wrap = $('admin-labels-content');
+    if (!wrap) return;
+    const defaults = getLabelDefaultCatalog();
+    const baseRoad = TOPICS && TOPICS.getDefaultRoadmap ? TOPICS.getDefaultRoadmap() : [];
+    const fieldsGroup = (title, items) => `
+      <div class="section-box" style="margin-bottom:10px">
+        <h4 style="margin:0 0 8px">${title}</h4>
+        <div class="admin-form-grid">
+          ${items.map(([k, desc]) => `
+            <label class="export-field">
+              <span>${escapeHtml(desc)} <em style="color:#64748b;font-weight:400">(Mặc định: ${escapeHtml(defaults[k] || '')})</em></span>
+              <input type="text" class="practice-input" data-adm-lbl-inp="${escapeHtml(k)}" value="${escapeHtml(getUiLabel(k))}" placeholder="${escapeHtml(defaults[k] || '')}" />
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    wrap.innerHTML = `
+      <div class="section-box" style="border-color:#0284c7;background:#f0f9ff;margin-bottom:10px">
+        <div class="section-title-row">
+          <div>
+            <h3 style="margin:0">🏷️ Quản lý Tên tính năng &amp; Đồng bộ giao diện toàn hệ thống</h3>
+            <p class="helper-text" style="margin:4px 0 0">Khi Admin lưu, tên mới sẽ đồng bộ qua Firebase <code>hub_settings/platform</code> và tự động cập nhật cho mọi Giáo viên / Học sinh khi mở web hoặc đăng nhập lại.</p>
+          </div>
+          <button type="button" id="btn-adm-toggle-direct-lbl" class="ctrl-btn export-primary">✏️ ${labelEditMode ? 'Đang bật sửa trực tiếp (Bấm tắt)' : 'Bật Sửa tên trực tiếp ngoài giao diện'}</button>
+        </div>
+      </div>
+      ${fieldsGroup('🧬 Thương hiệu & Chế độ học', [
+        ['brand_title', 'Tên ứng dụng chính'],
+        ['brand_subtitle', 'Phụ đề dưới tên ứng dụng'],
+        ['mode_practice', 'Nút chế độ Luyện tập'],
+        ['mode_challenge', 'Nút chế độ Thử thách']
+      ])}
+      ${fieldsGroup('🗺️ 7 Chuyên đề Sinh học', baseRoad.flatMap(t => [
+        [`topic_${t.id}_short`, `Tên ngắn menu CĐ ${t.order}`],
+        [`topic_${t.id}_title`, `Tên đầy đủ CĐ ${t.order}`]
+      ]))}
+      ${fieldsGroup('🧰 Các nút trên Thanh công cụ', [
+        ['ctrl_sound', 'Nút Âm thanh'],
+        ['ctrl_fullscreen', 'Nút Toàn màn hình'],
+        ['ctrl_projector', 'Nút Trình chiếu'],
+        ['ctrl_teacher', 'Nút Chế độ Giáo viên'],
+        ['ctrl_export', 'Nút Xuất Word/PDF'],
+        ['ctrl_portal', 'Nút Chia sẻ (Giáo viên)'],
+        ['ctrl_account', 'Nút Thông tin tài khoản'],
+        ['ctrl_tour', 'Nút Hướng dẫn'],
+        ['ctrl_guide', 'Nút Quy ước'],
+        ['ctrl_leaderboard', 'Nút Top 10'],
+        ['ctrl_share', 'Nút Chia sẻ (Học sinh)']
+      ])}
+      ${fieldsGroup('📝 5 Tab trong Ôn tập Cuối kỳ I', [
+        ['hk1_exam', 'Tab 1 (Thi thử)'],
+        ['hk1_practice', 'Tab 2 (Luyện theo dạng)'],
+        ['hk1_curated', 'Tab 3 (Đề sưu tầm)'],
+        ['hk1_studio', 'Tab 4 (Tạo đề AI)'],
+        ['hk1_library', 'Tab 5 (Kho đề & Nguồn chung)']
+      ])}
+      <div id="adm-lbl-fb" class="feedback-box hidden" style="margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" id="btn-adm-lbl-reset-all" class="small-btn danger-outline">↺ Khôi phục toàn bộ mặc định</button>
+        <button type="button" id="btn-adm-lbl-save-all" class="ctrl-btn export-primary">💾 Lưu &amp; Đồng bộ cho mọi người dùng</button>
+      </div>
+    `;
+
+    $('btn-adm-toggle-direct-lbl').onclick = () => {
+      toggleLabelEditMode();
+      $('admin-modal').classList.add('hidden');
+    };
+    $('btn-adm-lbl-save-all').onclick = async () => {
+      const next = {};
+      wrap.querySelectorAll('[data-adm-lbl-inp]').forEach(inp => {
+        const k = inp.dataset.admLblInp;
+        const v = inp.value.trim();
+        if (v) next[k] = v;
+      });
+      const res = await savePlatformUiLabels(next);
+      const fb = $('adm-lbl-fb');
+      fb.className = `feedback-box ${res.ok ? 'success' : 'error'}`;
+      fb.textContent = res.ok
+        ? (res.syncedCloud ? '✅ Đã lưu và đồng bộ tên tính năng lên Cloud cho mọi người dùng!' : '✅ Đã lưu tạm trên máy này (chưa kết nối Firebase Admin).')
+        : `❌ ${res.error || 'Lỗi lưu Cloud'}`;
+      fb.classList.remove('hidden');
+    };
+    $('btn-adm-lbl-reset-all').onclick = async () => {
+      const res = await savePlatformUiLabels({});
+      if (res.ok) {
+        renderAdminLabelsTab();
+        const fb = $('adm-lbl-fb');
+        fb.className = 'feedback-box success';
+        fb.textContent = '✅ Đã khôi phục toàn bộ tên tính năng về mặc định!';
+        fb.classList.remove('hidden');
+      }
+    };
+  }
+
   document.addEventListener('DOMContentLoaded', init);
 
-  return {
+  window.APP_SHELL = {
     openHomeDashboard,
     openTopic,
     setAppMode,
     openShareModal,
-    openLeaderboardModal
+    openLeaderboardModal,
+    applyPlatformLabels,
+    getUiLabel,
+    toggleLabelEditMode
   };
+
+  return window.APP_SHELL;
 })();

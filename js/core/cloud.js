@@ -316,6 +316,7 @@ window.APP_CLOUD = (function () {
         let resolved = false;
         fbAuth.onAuthStateChanged(user => {
           notifyAuthChange(user);
+          if (user) fetchPlatformSettings().catch(() => {});
           logVisitAndProfile(user);
           if (!resolved) {
             resolved = true;
@@ -741,6 +742,9 @@ window.APP_CLOUD = (function () {
       if (snap.exists) {
         cachedPlatformSettings = { ...cachedPlatformSettings, ...snap.data() };
         try { localStorage.setItem(PLATFORM_SETTINGS_CACHE_KEY, JSON.stringify(cachedPlatformSettings)); } catch (e) {}
+        if (window.APP_SHELL && typeof window.APP_SHELL.applyPlatformLabels === 'function') {
+          window.APP_SHELL.applyPlatformLabels();
+        }
       }
     } catch (e) {}
     return cachedPlatformSettings;
@@ -754,14 +758,28 @@ window.APP_CLOUD = (function () {
     if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase.' };
     if (!isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới được chỉnh thông tin hệ thống.' };
     const clean = {
-      renewalContact: String(settingsObj.renewalContact || '').trim().slice(0, 300),
       updatedMs: Date.now(),
       updatedIso: new Date().toISOString()
     };
+    if (settingsObj && settingsObj.renewalContact !== undefined) {
+      clean.renewalContact = String(settingsObj.renewalContact || '').trim().slice(0, 300);
+    }
+    if (settingsObj && settingsObj.uiLabels && typeof settingsObj.uiLabels === 'object') {
+      const safeLabels = {};
+      Object.entries(settingsObj.uiLabels).forEach(([k, v]) => {
+        const cleanK = String(k || '').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 64);
+        const cleanV = String(v || '').trim().slice(0, 180);
+        if (cleanK && cleanV) safeLabels[cleanK] = cleanV;
+      });
+      clean.uiLabels = safeLabels;
+    }
     try {
       await fbDb.collection(COLLECTIONS.settings).doc('platform').set(clean, { merge: true });
       cachedPlatformSettings = { ...cachedPlatformSettings, ...clean };
       try { localStorage.setItem(PLATFORM_SETTINGS_CACHE_KEY, JSON.stringify(cachedPlatformSettings)); } catch (e) {}
+      if (window.APP_SHELL && typeof window.APP_SHELL.applyPlatformLabels === 'function') {
+        window.APP_SHELL.applyPlatformLabels();
+      }
       return { ok: true, settings: cachedPlatformSettings };
     } catch (e) {
       return { ok: false, isPermissionError: isPermissionErr(e), error: e.message };

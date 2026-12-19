@@ -3163,6 +3163,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
   function setStudioStatus(msg, kind = 'info') {
     state.studio.statusMsg = msg;
     state.studio.statusKind = kind;
+    if (kind === 'error' && window.APP_FUN_FX && typeof window.APP_FUN_FX.playAlert === 'function') {
+      window.APP_FUN_FX.playAlert('error');
+    }
   }
 
   function runStudioDuplicateCheck() {
@@ -3318,7 +3321,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ` : ''}
         </div>
         ${(st.gradeMismatch && !st.gradeMismatch.acknowledged) ? `
-          <div class="feedback-box ${st.gradeMismatch.isNonBiology ? 'error' : ''}" style="margin-top:10px;text-align:left;border:2px solid ${st.gradeMismatch.isNonBiology ? '#dc2626' : '#f59e0b'};background:${st.gradeMismatch.isNonBiology ? '#fef2f2' : '#fffbeb'};color:${st.gradeMismatch.isNonBiology ? '#7f1d1d' : '#78350f'}">
+          <div data-fx-alert="${st.gradeMismatch.isNonBiology ? 'error' : 'warn'}" class="feedback-box fx-alert-box ${st.gradeMismatch.isNonBiology ? 'error' : ''}" style="margin-top:10px;text-align:left;border:2px solid ${st.gradeMismatch.isNonBiology ? '#dc2626' : '#f59e0b'};background:${st.gradeMismatch.isNonBiology ? '#fef2f2' : '#fffbeb'};color:${st.gradeMismatch.isNonBiology ? '#7f1d1d' : '#78350f'}">
             <div style="font-weight:800;font-size:0.92rem;margin-bottom:4px">
               ${st.gradeMismatch.isNonBiology
                 ? `🚨 Cảnh báo nhầm môn học (${escapeHtml(st.gradeMismatch.nonBiologySubject)})!`
@@ -3326,7 +3329,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             </div>
             <div style="font-size:0.86rem;margin-bottom:8px">${escapeHtml(st.gradeMismatch.reason)}. Hãy xác nhận trước khi phân tích để tránh trộn sai kho câu hỏi!</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${!st.gradeMismatch.isNonBiology ? `<button type="button" id="btn-hk1-mismatch-switch" class="ctrl-btn export-primary">🔄 Chuyển ngay sang Sinh học ${st.gradeMismatch.detectedGrade}</button>` : ''}
+              ${!st.gradeMismatch.isNonBiology ? `<button type="button" id="btn-hk1-mismatch-switch" class="ctrl-btn fx-alert-btn">🔄 Chuyển ngay sang Sinh học ${st.gradeMismatch.detectedGrade}</button>` : ''}
               <button type="button" id="btn-hk1-mismatch-keep" class="small-btn">✅ Vẫn giữ ${escapeHtml(gm.short)} &amp; tiếp tục</button>
             </div>
           </div>
@@ -3340,7 +3343,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         ${st.statusMsg ? `<div class="feedback-box ${st.statusKind}" style="margin-top:10px">${escapeHtml(st.statusMsg)}</div>` : ''}
         ${st.offerTempKeyLease && !leaseInfo.active ? `
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <button type="button" id="btn-hk1-req-tempkey-inline" class="small-btn accent-outline">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>
+            <button type="button" id="btn-hk1-req-tempkey-inline" class="small-btn accent-outline fx-alert-btn">🆘 Đề nghị Admin cấp Key hỗ trợ tạm (20 phút/ngày)</button>
             <button type="button" id="btn-hk1-check-tempkey-inline" class="small-btn">🔄 Kiểm tra duyệt cấp Key tạm</button>
           </div>
         ` : ''}
@@ -3349,7 +3352,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       ${st.draftQuestions.length ? `
         <div class="section-box">
           ${(() => {
-            const visReHdr = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+            const visReHdr = QUESTION_VISUAL_HINT_RE;
             let issueCnt = 0;
             let visCnt = 0;
             st.draftQuestions.forEach(q => {
@@ -3366,7 +3369,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
                 ${missingCount > 0 ? `<span class="badge amber">⚠️ ${missingCount} câu thiếu đáp án/lời giải</span>` : '<span class="badge green">✅ Đầy đủ đáp án</span>'}
               </div>
               <div class="subtabs" role="tablist" style="margin:6px 0 10px">
-                <button type="button" class="subtab ${sm === 'issues_first' ? 'active' : ''}" data-draft-sort-btn="issues_first">⚠️ Cần xử lý trước (${issueCnt})</button>
+                <button type="button" class="subtab ${sm === 'issues_first' ? 'active' : ''} ${issueCnt > 0 ? 'fx-alert-btn' : ''}" data-draft-sort-btn="issues_first">⚠️ Cần xử lý trước (${issueCnt})</button>
                 <button type="button" class="subtab ${sm === 'visual_only' ? 'active' : ''}" data-draft-sort-btn="visual_only">🖼️ Câu có ảnh / bảng (${visCnt})</button>
                 <button type="button" class="subtab ${sm === 'original' ? 'active' : ''}" data-draft-sort-btn="original">📄 Thứ tự tài liệu (${st.draftQuestions.length})</button>
               </div>
@@ -3380,7 +3383,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             ${missingCount > 0 ? `<button type="button" id="btn-hk1-ai-solve-missing" class="ctrl-btn" style="background:linear-gradient(135deg,#7e22ce,#0284c7)" ${st.busy ? 'disabled' : ''}>🤖 Nhờ AI giải ${missingCount} câu còn thiếu</button>` : ''}
-            ${dupSum.totalDupCount > 0 ? `<button type="button" id="btn-hk1-clean-dups" class="small-btn danger-outline">🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</button>` : ''}
+            ${dupSum.totalDupCount > 0 ? `<button type="button" id="btn-hk1-clean-dups" class="small-btn danger-outline fx-alert-btn">🧹 Bỏ nhanh ${dupSum.totalDupCount} câu trùng</button>` : ''}
             <button type="button" id="btn-hk1-recheck-dups" class="small-btn">🔍 Kiểm tra trùng lặp</button>
             <button type="button" id="btn-hk1-save-local" class="small-btn primary-outline">💾 Lưu trên máy</button>
             <button type="button" id="btn-hk1-save-cloud" class="small-btn primary-outline">☁️ Lưu Cloud</button>
@@ -3400,7 +3403,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             ${(() => {
               const sortMode = st.draftSortMode || 'issues_first';
               let idxs = st.draftQuestions.map((_, i) => i);
-              const visRe = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+              const visRe = QUESTION_VISUAL_HINT_RE;
               const checkVisual = q => {
                 const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
                 const missVis = visRe.test(q.question || '') && !hasVis;
@@ -4387,8 +4390,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             ${(needsVisual || hasVisual) ? `
-              <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
-              <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
+              <button type="button" class="small-btn accent-outline ${needsVisual ? 'fx-alert-btn' : ''}" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
+              <button type="button" class="small-btn primary-outline ${needsVisual ? 'fx-alert-btn' : ''}" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
             ` : ''}
             ${imgsList.length ? `<button type="button" class="small-btn danger-outline" data-draft-del-img="${idx}" title="Xóa hình ảnh đính kèm khỏi câu này">🗑️ Xóa ảnh</button>` : ''}
             <button type="button" class="small-btn primary-outline" data-draft-edit="${idx}">${isEditing ? '✖️ Đóng sửa' : '✏️ Sửa'}</button>
@@ -5395,11 +5398,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           </div>
 
           <div class="subtabs hk1-subtabs" role="tablist">
-            <button class="subtab active" data-tab="exam" role="tab">1. Thi thử</button>
-            <button class="subtab" data-tab="practice" role="tab">2. Luyện theo dạng</button>
-            <button class="subtab" data-tab="curated" role="tab">3. Đề sưu tầm</button>
-            <button class="subtab teacher-only" data-tab="studio" role="tab">4. Tạo đề AI (Word/PDF)</button>
-            <button class="subtab teacher-only" data-tab="library" role="tab">5. Kho đề &amp; Nguồn chung</button>
+            ${(() => {
+              const getLbl = (k, def) => escapeHtml((window.APP_SHELL && typeof window.APP_SHELL.getUiLabel === 'function') ? window.APP_SHELL.getUiLabel(k, def) : def);
+              return `
+                <button class="subtab active" data-tab="exam" role="tab" data-ui-label-key="hk1_exam">${getLbl('hk1_exam', '1. Thi thử')}</button>
+                <button class="subtab" data-tab="practice" role="tab" data-ui-label-key="hk1_practice">${getLbl('hk1_practice', '2. Luyện theo dạng')}</button>
+                <button class="subtab" data-tab="curated" role="tab" data-ui-label-key="hk1_curated">${getLbl('hk1_curated', '3. Đề sưu tầm')}</button>
+                <button class="subtab teacher-only" data-tab="studio" role="tab" data-ui-label-key="hk1_studio">${getLbl('hk1_studio', '4. Tạo đề AI (Word/PDF)')}</button>
+                <button class="subtab teacher-only" data-tab="library" role="tab" data-ui-label-key="hk1_library">${getLbl('hk1_library', '5. Kho đề & Nguồn chung')}</button>
+              `;
+            })()}
           </div>
 
           <div id="hk1-exam-panel" class="hk1-tab-panel active"></div>
