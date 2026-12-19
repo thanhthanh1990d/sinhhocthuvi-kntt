@@ -361,6 +361,92 @@ window.APP_STUDENT = (function () {
     return (p.completedItems || []).filter(tag => tag.startsWith(prefix));
   }
 
+  function exportCloudSnapshot() {
+    const p = ensureActiveProfile();
+    return {
+      nickname: p.nickname || '',
+      xp: Math.max(0, Number(p.xp) || 0),
+      dailyXp: p.dailyDate === todayDateKey() ? (Number(p.dailyXp) || 0) : 0,
+      dailyDate: p.dailyDate || todayDateKey(),
+      streak: Math.max(0, Number(p.streak) || 0),
+      bestStreak: Math.max(0, Number(p.bestStreak) || 0),
+      correctActions: Math.max(0, Number(p.correctActions) || 0),
+      totalActions: Math.max(0, Number(p.totalActions) || 0),
+      challengesCompleted: Math.max(0, Number(p.challengesCompleted) || 0),
+      duelWins: Math.max(0, Number(p.duelWins) || 0),
+      bestChallengePct: typeof p.bestChallengePct === 'number' ? p.bestChallengePct : null,
+      bestChallengeScore: typeof p.bestChallengeScore === 'number' ? p.bestChallengeScore : null,
+      bestChallengeTotal: typeof p.bestChallengeTotal === 'number' ? p.bestChallengeTotal : null,
+      bestChallengeSec: typeof p.bestChallengeSec === 'number' ? p.bestChallengeSec : null,
+      completedItems: (p.completedItems || []).slice(-2000),
+      awardedKeys: (p.awardedKeys || []).slice(-2000),
+      updatedAt: p.updatedAt || new Date().toISOString()
+    };
+  }
+
+  function importAndMergeCloudSnapshot(uid, snap, fallbackName) {
+    if (!uid && !snap) return getActiveProfile();
+    const cur = ensureActiveProfile();
+    const profileKey = uid ? `stu_cloud_${String(uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 28)}` : cur.id;
+    let target = store.profiles[profileKey];
+    const cleanName = String((snap && snap.nickname) || fallbackName || cur.nickname || 'Học sinh').trim().slice(0, 32);
+
+    if (!target) {
+      target = createProfileObject(profileKey, cleanName, false);
+      if (cur && (cur.isGuest || cur.xp > 0) && cur.id !== profileKey) {
+        target.xp = Math.max(0, Number(cur.xp) || 0);
+        if (cur.dailyDate === todayDateKey()) target.dailyXp = Math.max(0, Number(cur.dailyXp) || 0);
+        target.streak = Math.max(0, Number(cur.streak) || 0);
+        target.bestStreak = Math.max(0, Number(cur.bestStreak) || 0);
+        target.correctActions = Math.max(0, Number(cur.correctActions) || 0);
+        target.totalActions = Math.max(0, Number(cur.totalActions) || 0);
+        target.challengesCompleted = Math.max(0, Number(cur.challengesCompleted) || 0);
+        target.duelWins = Math.max(0, Number(cur.duelWins) || 0);
+        target.completedItems = [...new Set(cur.completedItems || [])];
+        target.awardedKeys = [...new Set(cur.awardedKeys || [])];
+      }
+      store.profiles[profileKey] = target;
+    }
+
+    normalizeDailyFields(target);
+    if (!target.nickname && cleanName) target.nickname = cleanName;
+    target.isGuest = false;
+    target.cloudUid = uid || target.cloudUid || '';
+
+    if (snap && typeof snap === 'object') {
+      target.xp = Math.max(target.xp || 0, Number(snap.xp) || 0);
+      const today = todayDateKey();
+      if (snap.dailyDate === today) {
+        target.dailyDate = today;
+        target.dailyXp = Math.max(target.dailyXp || 0, Number(snap.dailyXp) || 0);
+      }
+      target.streak = Math.max(target.streak || 0, Number(snap.streak) || 0);
+      target.bestStreak = Math.max(target.bestStreak || 0, Number(snap.bestStreak) || 0);
+      target.correctActions = Math.max(target.correctActions || 0, Number(snap.correctActions) || 0);
+      target.totalActions = Math.max(target.totalActions || 0, Number(snap.totalActions) || 0);
+      target.challengesCompleted = Math.max(target.challengesCompleted || 0, Number(snap.challengesCompleted) || 0);
+      target.duelWins = Math.max(target.duelWins || 0, Number(snap.duelWins) || 0);
+      if (typeof snap.bestChallengePct === 'number') {
+        const curPct = typeof target.bestChallengePct === 'number' ? target.bestChallengePct : -1;
+        if (snap.bestChallengePct > curPct) {
+          target.bestChallengePct = snap.bestChallengePct;
+          target.bestChallengeScore = snap.bestChallengeScore;
+          target.bestChallengeTotal = snap.bestChallengeTotal;
+          target.bestChallengeSec = snap.bestChallengeSec;
+        }
+      }
+      const compSet = new Set([...(target.completedItems || []), ...(Array.isArray(snap.completedItems) ? snap.completedItems : [])]);
+      target.completedItems = [...compSet].slice(-2500);
+      const keySet = new Set([...(target.awardedKeys || []), ...(Array.isArray(snap.awardedKeys) ? snap.awardedKeys : [])]);
+      target.awardedKeys = [...keySet].slice(-2500);
+    }
+
+    target.updatedAt = new Date().toISOString();
+    store.activeId = target.id;
+    saveStore();
+    return getActiveProfile();
+  }
+
   return {
     RANKS,
     todayDateKey,
@@ -375,6 +461,8 @@ window.APP_STUDENT = (function () {
     recordProgress,
     recordChallengeBonus,
     getAllProfiles,
-    getCompletedByTopic
+    getCompletedByTopic,
+    exportCloudSnapshot,
+    importAndMergeCloudSnapshot
   };
 })();

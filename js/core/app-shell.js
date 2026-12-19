@@ -23,6 +23,7 @@ window.APP_SHELL = (function () {
     userRole: 'student',   // 'student' | 'teacher'
     appMode: 'practice',   // 'practice' | 'challenge'
     teacherMode: false,
+    isVerifiedTeacherSession: false,
     projectorMode: false,
     fullscreenActive: false,
     soundEnabled: true,
@@ -130,14 +131,41 @@ window.APP_SHELL = (function () {
     }
   }
 
+  function isManualStudentPreview() {
+    try { return sessionStorage.getItem('sh12_manual_stu_preview') === '1'; } catch (e) { return false; }
+  }
+
+  function getTeacherDisplayName(fallbackUser) {
+    const rec = CLOUD && CLOUD.getCachedTeacherState ? (CLOUD.getCachedTeacherState().record || null) : null;
+    const u = fallbackUser || (CLOUD && CLOUD.getCurrentUser ? CLOUD.getCurrentUser() : null);
+    const raw = (rec && (rec.fullName || rec.displayName)) || (u && (u.displayName || (u.email ? u.email.split('@')[0] : ''))) || '';
+    return String(raw || '').trim().slice(0, 28);
+  }
+
   function renderStudentPill() {
-    if (!STUDENT) return;
-    const p = STUDENT.getActiveProfile();
     const btn = $('btn-student-profile');
     const iconEl = $('stu-pill-icon');
     const textEl = $('stu-pill-text');
     if (!btn || !iconEl || !textEl) return;
 
+    const isAdminUser = state.userRole === 'teacher' && Boolean(CLOUD && CLOUD.isSuperAdmin());
+    if (state.userRole === 'teacher') {
+      const nm = getTeacherDisplayName();
+      btn.classList.add('has-name');
+      btn.classList.toggle('is-admin-pill', isAdminUser);
+      btn.classList.toggle('is-teacher-pill', !isAdminUser);
+      iconEl.textContent = isAdminUser ? '🛡️' : '👩‍🏫';
+      textEl.textContent = isAdminUser
+        ? `Admin: ${nm || 'Quản trị viên'}`
+        : `GV: ${nm || 'Giáo viên'}`;
+      btn.title = isAdminUser ? 'Xem hồ sơ Quản trị viên & Kho tài nguyên' : 'Xem hồ sơ Giáo viên, thời hạn & Kho tài nguyên';
+      return;
+    }
+
+    btn.classList.remove('is-admin-pill', 'is-teacher-pill');
+    btn.title = 'Lưu Nickname, đăng nhập Google đồng bộ XP và xem 12 Danh hiệu';
+    if (!STUDENT) return;
+    const p = STUDENT.getActiveProfile();
     iconEl.textContent = p.rank.icon;
     btn.classList.toggle('has-name', !p.isGuest);
     if (p.isGuest) {
@@ -537,22 +565,37 @@ window.APP_SHELL = (function () {
     });
   }
 
-  function setUserRole(role) {
+  function setUserRole(role, opts = {}) {
     state.userRole = role === 'teacher' ? 'teacher' : 'student';
     const isAdminUser = state.userRole === 'teacher' && Boolean(CLOUD && CLOUD.isSuperAdmin());
+    if (state.userRole === 'teacher') state.isVerifiedTeacherSession = true;
+    const isTeacherPreview = state.userRole === 'student' && Boolean(state.isVerifiedTeacherSession && isManualStudentPreview());
+
     document.body.classList.toggle('role-student', state.userRole === 'student');
     document.body.classList.toggle('role-teacher', state.userRole === 'teacher');
     document.body.classList.toggle('role-admin', isAdminUser);
+    document.body.classList.toggle('teacher-preview-active', isTeacherPreview);
+
     const lbl = $('role-switch-label');
-    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Giao diện HS' : 'Giáo viên';
+    const icon = $('role-switch-icon');
+    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Xem đề' : 'Về giao diện GV';
+    if (icon) icon.textContent = state.userRole === 'teacher' ? '👁️' : '↩️';
 
     if (state.userRole === 'student') {
       state.teacherMode = false;
       if ($('btn-teacher')) $('btn-teacher').classList.remove('active');
     } else {
+      const blockedByLocalPin = Boolean(
+        CLOUD && !CLOUD.isSuperAdmin() && ANALYTICS && ANALYTICS.hasTeacherLocalPin() && !ANALYTICS.isTeacherLocalPinAuthorized()
+      );
+      if (opts.autoActivateTeacherMode !== false && !blockedByLocalPin) {
+        state.teacherMode = true;
+      }
+      if ($('btn-teacher')) $('btn-teacher').classList.toggle('active', state.teacherMode);
       setAppMode('practice');
     }
 
+    renderStudentPill();
     if (mountedTopicId && TOPICS) {
       const mod = TOPICS.get(mountedTopicId);
       if (mod && typeof mod.onShellStateChange === 'function') {
@@ -2774,6 +2817,84 @@ window.APP_SHELL = (function () {
       ? `Còn <strong>${r.xpToNext} XP</strong> nữa lên <strong>Lv.${r.next.level} — ${r.next.icon} ${escapeHtml(r.next.title)}</strong>`
       : '🏆 Bạn đã đạt cấp độ cao nhất!';
 
+    const syncCard = $('stu-cloud-sync-card');
+    if (syncCard) {
+      const cloudReady = Boolean(CLOUD && CLOUD.isReady());
+      const curUser = cloudReady ? CLOUD.getCurrentUser() : null;
+      if (!cloudReady) {
+        syncCard.innerHTML = `<p class="helper-text" style="margin:0">☁️ Chưa kết nối Firebase Cloud — dữ liệu hiện chỉ lưu trên trình duyệt máy này.</p>`;
+      } else if (curUser) {
+        syncCard.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <strong style="color:#15803d">☁️ Đã bật Đồng bộ Google Cloud</strong>
+              <div class="helper-text" style="margin:2px 0 0">${escapeHtml(curUser.displayName || '')} (${escapeHtml(curUser.email || '')}) — XP &amp; tiến độ ôn luyện được tự động sao lưu để dùng trên mọi máy.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="btn-stu-sync-now" class="small-btn primary-outline">☁️ Đồng bộ ngay</button>
+              <button type="button" id="btn-stu-google-logout" class="small-btn">🚪 Đăng xuất</button>
+            </div>
+          </div>
+          <div id="stu-cloud-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+        `;
+      } else {
+        syncCard.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <strong>☁️ Đăng nhập Google để không mất dữ liệu ôn luyện</strong>
+              <div class="helper-text" style="margin:2px 0 0">Lưu XP, 12 danh hiệu và lịch sử câu đã làm lên Cloud để đăng nhập tiếp trên điện thoại / máy tính khác.</div>
+            </div>
+            <button type="button" id="btn-stu-google-login" class="ctrl-btn export-primary">🔵 Đăng nhập Google</button>
+          </div>
+          <div id="stu-cloud-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+        `;
+      }
+
+      if ($('btn-stu-google-login')) {
+        $('btn-stu-google-login').onclick = async () => {
+          const fb = $('stu-cloud-fb');
+          const res = await CLOUD.signInWithGoogle();
+          if (res.ok && res.user) {
+            const rec = await CLOUD.getTeacherAccountRecord(res.user, true);
+            const tState = CLOUD.evaluateTeacherAccountState(rec, res.user);
+            if (tState.exists && tState.canUseTeacherTools) {
+              try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+              $('student-modal').classList.add('hidden');
+              setUserRole('teacher', { autoActivateTeacherMode: true });
+              return;
+            }
+            await CLOUD.restoreStudentProgressForUser(res.user);
+            renderStudentPill();
+            renderStudentModal();
+            if (state.activeTopicId === 'home') renderHubDashboard();
+          } else if (fb && !res.ok) {
+            fb.className = 'feedback-box error';
+            fb.textContent = `❌ ${res.error || 'Không đăng nhập được Google.'}`;
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-stu-sync-now')) {
+        $('btn-stu-sync-now').onclick = async () => {
+          await CLOUD.syncUserSnapshot();
+          await CLOUD.syncLeaderboardEntry({ skipIfZero: false });
+          const fb = $('stu-cloud-fb');
+          if (fb) {
+            fb.className = 'feedback-box success';
+            fb.textContent = '✅ Đã đồng bộ XP và tiến độ lên Cloud thành công!';
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-stu-google-logout')) {
+        $('btn-stu-google-logout').onclick = async () => {
+          await CLOUD.signOut();
+          renderStudentPill();
+          renderStudentModal();
+        };
+      }
+    }
+
     $('student-rank-hero').innerHTML = `
       <div class="student-hero-top">
         <div class="student-hero-identity">
@@ -2842,11 +2963,23 @@ window.APP_SHELL = (function () {
     if (!btnOpen || !modal) return;
 
     btnOpen.addEventListener('click', () => {
+      if (state.userRole === 'teacher') {
+        ensureTeacherGate(openTeacherAccountModal);
+        return;
+      }
       $('stu-name-feedback').classList.add('hidden');
       renderStudentModal();
       modal.classList.remove('hidden');
       setTimeout(() => $('stu-nickname-input').focus(), 40);
     });
+
+    if ($('btn-stu-switch-teacher')) {
+      $('btn-stu-switch-teacher').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+        ensureTeacherGate(() => setUserRole('teacher', { autoActivateTeacherMode: true }));
+      });
+    }
 
     $('btn-close-student').addEventListener('click', () => modal.classList.add('hidden'));
     modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
@@ -3521,12 +3654,28 @@ window.APP_SHELL = (function () {
         }
       };
 
+      const handleEntrySignedInUser = async (user, fallbackName) => {
+        if (CLOUD && user) {
+          const rec = await CLOUD.getTeacherAccountRecord(user, true);
+          const tState = CLOUD.evaluateTeacherAccountState(rec, user);
+          if (tState.exists && tState.canUseTeacherTools) {
+            try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+            state.isVerifiedTeacherSession = true;
+            setUserRole('teacher', { autoActivateTeacherMode: true });
+            modal.classList.add('hidden');
+            return;
+          }
+          await CLOUD.restoreStudentProgressForUser(user);
+        }
+        STUDENT.saveNickname(fallbackName || user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh'));
+        finishAsStudent();
+      };
+
       if ($('btn-entry-google') && CLOUD) {
         $('btn-entry-google').onclick = async () => {
           const res = await CLOUD.signInWithGoogle();
           if (res.ok && res.user) {
-            STUDENT.saveNickname(res.user.displayName || res.user.email.split('@')[0]);
-            finishAsStudent();
+            await handleEntrySignedInUser(res.user, res.user.displayName || res.user.email.split('@')[0]);
           } else if (!res.ok) {
             const err = $('entry-cloud-err');
             err.textContent = `❌ ${res.error}`;
@@ -3541,8 +3690,7 @@ window.APP_SHELL = (function () {
           const pw = $('entry-auth-pass').value;
           const res = await CLOUD.registerWithEmail(em, pw, nm);
           if (res.ok && res.user) {
-            STUDENT.saveNickname(nm || em.split('@')[0]);
-            finishAsStudent();
+            await handleEntrySignedInUser(res.user, nm || em.split('@')[0]);
           } else {
             const err = $('entry-cloud-err');
             err.textContent = `❌ ${res.error}`;
@@ -3556,8 +3704,7 @@ window.APP_SHELL = (function () {
           const pw = $('entry-auth-pass').value;
           const res = await CLOUD.signInWithEmail(em, pw);
           if (res.ok && res.user) {
-            STUDENT.saveNickname(res.user.displayName || em.split('@')[0]);
-            finishAsStudent();
+            await handleEntrySignedInUser(res.user, res.user.displayName || em.split('@')[0]);
           } else {
             const err = $('entry-cloud-err');
             err.textContent = `❌ ${res.error}`;
@@ -3616,7 +3763,8 @@ window.APP_SHELL = (function () {
 
       $('btn-entry-teacher').onclick = () => {
         modal.classList.add('hidden');
-        ensureTeacherGate(() => setUserRole('teacher'));
+        try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+        ensureTeacherGate(() => setUserRole('teacher', { autoActivateTeacherMode: true }));
       };
     };
 
@@ -3786,8 +3934,32 @@ window.APP_SHELL = (function () {
           setUserRole('student');
         } else {
           try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
-          ensureTeacherGate(() => setUserRole('teacher'));
+          ensureTeacherGate(() => setUserRole('teacher', { autoActivateTeacherMode: true }));
         }
+      });
+    }
+
+    if ($('btn-admin-more') && $('admin-more-menu')) {
+      const moreBtn = $('btn-admin-more');
+      const moreMenu = $('admin-more-menu');
+      const closeMoreMenu = () => {
+        moreMenu.classList.add('hidden');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      };
+      moreBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const isOpen = !moreMenu.classList.contains('hidden');
+        moreMenu.classList.toggle('hidden', isOpen);
+        moreBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      });
+      if ($('btn-admin-more-tour')) {
+        $('btn-admin-more-tour').addEventListener('click', () => { closeMoreMenu(); openOnboardingTour(); });
+      }
+      if ($('btn-admin-more-guide')) {
+        $('btn-admin-more-guide').addEventListener('click', () => { closeMoreMenu(); openGuideModal(); });
+      }
+      document.addEventListener('click', e => {
+        if (!$('admin-more-wrap') || !e.target.closest('#admin-more-wrap')) closeMoreMenu();
       });
     }
 
@@ -3915,21 +4087,30 @@ window.APP_SHELL = (function () {
   function init() {
     if (CLOUD) {
       CLOUD.onAuthChange(async user => {
-        if (user && STUDENT) {
-          const nm = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
-          STUDENT.saveNickname(nm);
-          renderStudentPill();
-        }
         if (user) {
           const rec = await CLOUD.getTeacherAccountRecord(user, true);
           const tState = CLOUD.evaluateTeacherAccountState(rec, user);
-          let manualPreview = false;
-          try { manualPreview = sessionStorage.getItem('sh12_manual_stu_preview') === '1'; } catch (e) {}
-          if (tState.exists && tState.canUseTeacherTools && !manualPreview && !state.pendingDuel && !state.pendingSetId) {
-            if (state.userRole !== 'teacher') setUserRole('teacher');
+          const manualPreview = isManualStudentPreview();
+          if (tState.exists && tState.canUseTeacherTools) {
+            state.isVerifiedTeacherSession = true;
+            if (!manualPreview && !state.pendingDuel && !state.pendingSetId) {
+              setUserRole('teacher', { autoActivateTeacherMode: true });
+              const em = $('entry-modal');
+              if (em && !em.classList.contains('hidden')) em.classList.add('hidden');
+            } else {
+              document.body.classList.toggle('teacher-preview-active', state.userRole === 'student' && manualPreview);
+            }
+          } else {
+            state.isVerifiedTeacherSession = false;
+            await CLOUD.restoreStudentProgressForUser(user);
+            if (STUDENT) renderStudentPill();
           }
+        } else {
+          state.isVerifiedTeacherSession = false;
+          document.body.classList.remove('teacher-preview-active');
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        renderStudentPill();
         applyPlatformLabels();
         if (state.activeTopicId === 'home') renderHubDashboard();
         renderTeacherRefBanner();
@@ -3965,7 +4146,7 @@ window.APP_SHELL = (function () {
     ctrl_sound: 'Âm thanh',
     ctrl_fullscreen: 'Toàn màn hình',
     ctrl_projector: 'Trình chiếu',
-    ctrl_teacher: 'Chế độ Giáo viên',
+    ctrl_teacher: 'Hiện/Ẩn đáp án',
     ctrl_export: 'Xuất Word/PDF',
     ctrl_portal: 'Chia sẻ',
     ctrl_account: 'Thông tin tài khoản',

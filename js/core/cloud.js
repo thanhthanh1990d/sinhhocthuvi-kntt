@@ -212,10 +212,98 @@ window.APP_CLOUD = (function () {
     } catch (e) {}
   }
 
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
+  }
+
   function clearActiveTeacherRef() {
     try {
       localStorage.removeItem(ACTIVE_TEACHER_REF_KEY);
     } catch (e) {}
+  }
+
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
   }
 
   function parseTeacherCodeFromUrl(searchStr) {
@@ -458,13 +546,18 @@ window.APP_CLOUD = (function () {
       return { ok: false, error: 'zero_xp' };
     }
     const clientId = getOrCreateClientId();
-    const docId = stu.id ? `${clientId}_${stu.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : clientId;
+    const uidPart = (currentUser && currentUser.uid) ? `uid_${currentUser.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : '';
+    const docId = uidPart || (stu.id ? `${clientId}_${stu.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : clientId);
     const today = todayDateKey();
     const dailyXp = stu.dailyDate === today ? (Number(stu.dailyXp) || 0) : 0;
+    const progressSnapshot = window.APP_STUDENT && typeof window.APP_STUDENT.exportCloudSnapshot === 'function'
+      ? window.APP_STUDENT.exportCloudSnapshot()
+      : null;
 
     const payload = {
       docId,
       clientId,
+      uid: (currentUser && currentUser.uid) || '',
       nickname: String(stu.nickname).slice(0, 28),
       xp: Math.max(0, Math.min(500000, Number(stu.xp) || 0)),
       dailyXp: Math.max(0, Math.min(50000, dailyXp)),
@@ -478,6 +571,7 @@ window.APP_CLOUD = (function () {
       updatedMs: Date.now(),
       updatedIso: new Date().toISOString()
     };
+    if (progressSnapshot) payload.studentProgress = progressSnapshot;
     if (typeof extraStats.duelWins === 'number') payload.duelWins = extraStats.duelWins;
     if (typeof extraStats.bestChallengeScore === 'number') payload.bestChallengeScore = extraStats.bestChallengeScore;
     if (typeof extraStats.bestChallengeTotal === 'number') payload.bestChallengeTotal = extraStats.bestChallengeTotal;
@@ -663,9 +757,12 @@ window.APP_CLOUD = (function () {
     const st = window.APP_ANALYTICS ? window.APP_ANALYTICS.getStats() : null;
     const tRef = getActiveTeacherRef();
     const today = todayDateKey();
+    const studentProgress = (window.APP_STUDENT && typeof window.APP_STUDENT.exportCloudSnapshot === 'function')
+      ? window.APP_STUDENT.exportCloudSnapshot()
+      : null;
 
     try {
-      await fbDb.collection(COLLECTIONS.users).doc(docId).set({
+      const userDocPayload = {
         docId,
         clientId,
         uid: (user && user.uid) || '',
@@ -685,7 +782,34 @@ window.APP_CLOUD = (function () {
         lastDevice: dev.deviceLabel,
         lastSeenMs: Date.now(),
         lastSeenIso: new Date().toISOString()
-      }, { merge: true });
+      };
+      if (user && user.uid && studentProgress) {
+        userDocPayload.studentProgress = studentProgress;
+      }
+      await fbDb.collection(COLLECTIONS.users).doc(docId).set(userDocPayload, { merge: true });
+
+      // Nếu học sinh đã đăng nhập Google/Email: lưu thêm bản sao tiến độ vào hub_leaderboard/uid_{uid} để tự khôi phục đa thiết bị
+      if (user && user.uid && studentProgress) {
+        const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+        await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).set({
+          docId: lbDocId,
+          clientId,
+          uid: user.uid,
+          nickname: String(studentProgress.nickname || user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh')).slice(0, 28),
+          xp: Math.max(0, Math.min(500000, Number(studentProgress.xp) || 0)),
+          dailyXp: Math.max(0, Math.min(50000, Number(studentProgress.dailyXp) || 0)),
+          level: stu && stu.rank ? stu.rank.level : 1,
+          rankTitle: String((stu && stu.rank && stu.rank.title) || 'Tập sự Sinh học').slice(0, 60),
+          rankBadge: String((stu && stu.rank && stu.rank.icon) || '🌱').slice(0, 8),
+          completedCount: (studentProgress.completedItems || []).length,
+          correctActions: Number(studentProgress.correctActions) || 0,
+          totalActions: Number(studentProgress.totalActions) || 0,
+          studentProgress,
+          updatedDate: today,
+          updatedMs: Date.now(),
+          updatedIso: new Date().toISOString()
+        }, { merge: true });
+      }
 
       // Ghi tách riêng vào hub_class_stats theo cặp (teacherUid + clientId + profileId) để không chồng chéo giữa các GV
       if (tRef.teacherUid && tRef.teacherUid !== 'organic' && !String(tRef.teacherUid).startsWith('code:')) {
@@ -713,6 +837,50 @@ window.APP_CLOUD = (function () {
         }, { merge: true });
       }
     } catch (e) {}
+  }
+
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
   }
 
   function scheduleUserSync(delayMs = 20000) {
@@ -937,6 +1105,50 @@ window.APP_CLOUD = (function () {
     try {
       localStorage.setItem(`sh12_hub_teacher_profile_${uid}`, JSON.stringify(profile));
     } catch (e) {}
+  }
+
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
   }
 
   async function getTeacherAccountRecord(userOverride, forceRefresh = false) {
@@ -2094,6 +2306,7 @@ window.APP_CLOUD = (function () {
     resolveTeacherFromUrl,
     appendTeacherParam,
     syncUserSnapshot,
+    restoreStudentProgressForUser,
     scheduleUserSync,
     flushSyncNow,
     syncLeaderboardEntry,

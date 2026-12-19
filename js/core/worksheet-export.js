@@ -4,6 +4,7 @@
  */
 window.APP_EXPORT = (function () {
   const $ = id => document.getElementById(id);
+  const MAX_EXPORT_QUESTIONS = 150;
 
   const exportState = {
     mode: 'multi', // 'multi' | 'direct'
@@ -11,7 +12,8 @@ window.APP_EXPORT = (function () {
     topicFilter: 'all', // 'all' | topicId
     selectedKeys: [], // ["pedigree:albinism", ...]
     variantsPerItem: 1,
-    variantOrders: {} // "topicId:itemId" -> [0, 1, ...]
+    variantOrders: {}, // "topicId:itemId" -> [0, 1, ...]
+    lastLimitNote: ''
   };
 
   function isTeacherRole() {
@@ -193,6 +195,7 @@ window.APP_EXPORT = (function () {
 
   function buildWorksheetInnerHtml() {
     pendingExportedMap = {};
+    exportState.lastLimitNote = '';
     const titleEl = $('exp-title');
     const title = (titleEl && titleEl.value.trim()) || 'ĐỀ KIỂM TRA / PHIẾU LUYỆN TẬP SINH HỌC';
     const roleEl = document.querySelector('input[name="exp-role"]:checked');
@@ -208,8 +211,13 @@ window.APP_EXPORT = (function () {
 
     if (exportState.mode === 'direct' && exportState.directSpec) {
       const spec = exportState.directSpec;
-      if (spec.topicId && Array.isArray(spec.questions)) {
-        collectExportedQuestions(spec.topicId, spec.questions);
+      const rawQs = Array.isArray(spec.questions) ? spec.questions : [];
+      const cappedQs = rawQs.length > MAX_EXPORT_QUESTIONS ? rawQs.slice(0, MAX_EXPORT_QUESTIONS) : rawQs;
+      if (rawQs.length > MAX_EXPORT_QUESTIONS) {
+        exportState.lastLimitNote = `⚠️ Nguồn gốc có ${rawQs.length} câu — hệ thống tự động giới hạn xuất tối đa ${MAX_EXPORT_QUESTIONS} câu/lần (tương đương 1 tệp đề cương).`;
+      }
+      if (spec.topicId && cappedQs.length) {
+        collectExportedQuestions(spec.topicId, cappedQs);
       }
       const varCount = spec.allowVariants
         ? Math.max(1, Math.min(4, Number(($('exp-variants-count') && $('exp-variants-count').value) || spec.variantsCount || 1)))
@@ -218,7 +226,9 @@ window.APP_EXPORT = (function () {
       let combined = '';
       for (let vi = 0; vi < varCount; vi++) {
         const curCode = Number.isFinite(baseCodeNum) ? String(baseCodeNum + vi) : `${($('exp-code') && $('exp-code').value.trim()) || '101'}${vi > 0 ? `-${vi + 1}` : ''}`;
-        const bodyHtml = typeof spec.renderBody === 'function' ? spec.renderBody(isTeacherKey, { variantIdx: vi, code: curCode, totalVariants: varCount }) : '';
+        const bodyHtml = typeof spec.renderBody === 'function'
+          ? spec.renderBody(isTeacherKey, { variantIdx: vi, code: curCode, totalVariants: varCount, maxQuestions: MAX_EXPORT_QUESTIONS, cappedQuestions: cappedQs })
+          : '';
         if (vi > 0) combined += '<div class="ws-page-break" style="page-break-before:always;border-top:2px dashed #cbd5e1;margin:18px 0"></div>';
         combined += `
           ${buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: spec.subtitle || title, codeOverride: curCode, hideStudentMeta: Boolean(spec.hideStudentMeta) })}
@@ -236,7 +246,7 @@ window.APP_EXPORT = (function () {
 
     const summaryPill = $('exp-summary-pill');
     if (summaryPill) {
-      summaryPill.textContent = `${exportState.selectedKeys.length} chủ đề con • Tổng ${exercises.length} bài tập`;
+      summaryPill.textContent = `${exportState.selectedKeys.length} chủ đề con • Tổng ${exercises.length} bài (tối đa ${MAX_EXPORT_QUESTIONS} câu/lần)`;
     }
 
     if (!exercises.length) {
@@ -250,19 +260,46 @@ window.APP_EXPORT = (function () {
 
     let html = buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: topicText });
 
+    let remainingQuestions = MAX_EXPORT_QUESTIONS;
+    let totalRenderedQuestions = 0;
+    let truncatedByCap = false;
+
     exercises.forEach((ex, idx) => {
+      if (remainingQuestions <= 0) {
+        truncatedByCap = true;
+        return;
+      }
       const topicMod = window.APP_TOPICS ? window.APP_TOPICS.get(ex.topicId) : null;
       if (topicMod && typeof topicMod.renderWorksheetExercise === 'function') {
-        html += topicMod.renderWorksheetExercise(ex, {
+        const metaOut = { addedQuestions: 0, rawQuestions: 0 };
+        const blockHtml = topicMod.renderWorksheetExercise(ex, {
           exerciseNumber: idx + 1,
           totalExercises: exercises.length,
           isTeacherKey,
           incPractice,
           incQuiz,
-          incInfo
+          incInfo,
+          maxQuestions: remainingQuestions,
+          metaOut
         });
+        let added = Number(metaOut.addedQuestions) || 0;
+        if (!added && blockHtml) {
+          const m = blockHtml.match(/ws-quiz-block/g);
+          added = m ? m.length : 1;
+        }
+        if (metaOut.rawQuestions > remainingQuestions) truncatedByCap = true;
+        remainingQuestions = Math.max(0, remainingQuestions - added);
+        totalRenderedQuestions += added;
+        html += blockHtml;
       }
     });
+
+    if (summaryPill) {
+      summaryPill.textContent = `${exportState.selectedKeys.length} mục • ${totalRenderedQuestions}/${MAX_EXPORT_QUESTIONS} câu tối đa`;
+    }
+    if (truncatedByCap) {
+      exportState.lastLimitNote = `⚠️ Tổng số câu vượt giới hạn ${MAX_EXPORT_QUESTIONS} câu/lần xuất — đã tự động lấy ${totalRenderedQuestions} câu đầu tiên (tương đương 1 tệp đề cương).`;
+    }
 
     html += footerHtml;
     return html;
@@ -327,6 +364,22 @@ window.APP_EXPORT = (function () {
   function refreshPreview() {
     const prev = $('export-preview');
     if (prev) prev.innerHTML = buildWorksheetInnerHtml();
+    let notice = $('export-limit-notice');
+    if (!notice && prev && prev.parentElement) {
+      notice = document.createElement('div');
+      notice.id = 'export-limit-notice';
+      prev.parentElement.insertBefore(notice, prev);
+    }
+    if (notice) {
+      if (exportState.lastLimitNote) {
+        notice.className = 'feedback-box fx-alert-box';
+        notice.style.marginBottom = '8px';
+        notice.textContent = exportState.lastLimitNote;
+      } else {
+        notice.className = 'hidden';
+        notice.textContent = '';
+      }
+    }
   }
 
   async function downloadWorksheetDocx() {
@@ -608,6 +661,7 @@ window.APP_EXPORT = (function () {
   }
 
   return {
+    MAX_QUESTIONS: MAX_EXPORT_QUESTIONS,
     openModal,
     openDirectSheet,
     bindEvents,

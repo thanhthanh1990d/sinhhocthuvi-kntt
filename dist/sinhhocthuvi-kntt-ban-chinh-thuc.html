@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261219-e9fa2fdb";
+      window.__APP_BUILD_VERSION__ = "20261219-5b1c9f78";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -1745,8 +1745,68 @@ body.role-student .teacher-only {
   display: none !important;
 }
 
+body.role-student:not(.teacher-preview-active) #btn-switch-role {
+  display: none !important;
+}
+
 body.role-teacher .student-only {
   display: none !important;
+}
+
+.ctrl-btn.admin-accent {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.34));
+  border-color: rgba(252, 211, 77, 0.72);
+  color: #fef3c7;
+}
+.ctrl-btn.admin-accent:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.44), rgba(217, 119, 6, 0.5));
+  color: #ffffff;
+}
+
+.student-pill-btn.is-teacher-pill {
+  background: rgba(14, 165, 233, 0.24);
+  border-color: rgba(125, 211, 252, 0.55);
+}
+.student-pill-btn.is-admin-pill {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(253, 224, 71, 0.65);
+}
+
+.topbar-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.topbar-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 175px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
+  padding: 5px;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.topbar-more-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+.topbar-more-item:hover {
+  background: #f1f5f9;
 }
 
 /* Collapsible Exam/Practice Structure Accordion */
@@ -4312,7 +4372,7 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
         <span id="stu-pill-text">Đặt Nickname • Lv.1 (0 XP)</span>
       </button>
 
-      <div id="student-mode-switch" class="mode-switch-group" role="group" aria-label="Chọn chế độ học tập">
+      <div id="student-mode-switch" class="mode-switch-group student-only" role="group" aria-label="Chọn chế độ học tập">
         <button type="button" class="mode-switch-btn active" data-appmode="practice" data-ui-label-key="mode_practice"><span class="btn-icon">📘</span> <span class="ui-lbl">Luyện tập</span></button>
         <button type="button" class="mode-switch-btn" data-appmode="challenge" data-ui-label-key="mode_challenge"><span class="btn-icon">⏱️</span> <span class="ui-lbl">Thử thách</span></button>
       </div>
@@ -4331,9 +4391,9 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
           <span class="btn-icon">📽️</span>
           <span class="ui-lbl">Trình chiếu</span>
         </button>
-        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật công cụ giáo viên: hiện đáp án, gợi ý, giải thích từng bước">
-          <span class="btn-icon">👩‍🏫</span>
-          <span class="ui-lbl">Chế độ Giáo viên</span>
+        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật/tắt chế độ hiện đáp án, gợi ý và giải thích từng bước khi giảng dạy">
+          <span class="btn-icon">👁️</span>
+          <span class="ui-lbl">Hiện/Ẩn đáp án</span>
         </button>
         <button id="btn-export" class="ctrl-btn" type="button" data-ui-label-key="ctrl_export" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
           <span class="btn-icon">🖨️</span>
@@ -4351,23 +4411,33 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
           <span class="btn-icon">👤</span>
           <span class="ui-lbl">Thông tin tài khoản</span>
         </button>
-        <button id="btn-admin" class="ctrl-btn teacher-only admin-only" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
+        <button id="btn-admin" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
           <span class="btn-icon">🔐</span>
           <span>Quản trị</span>
         </button>
-        <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
+        <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
           <span class="btn-icon">✏️</span>
           <span>Sửa tên trực tiếp</span>
         </button>
-        <button id="btn-tour" class="ctrl-btn" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
+        <div id="admin-more-wrap" class="topbar-more-wrap teacher-only admin-only">
+          <button id="btn-admin-more" class="ctrl-btn" type="button" aria-expanded="false" aria-haspopup="true" title="Công cụ phụ: Hướng dẫn & Quy ước">
+            <span class="btn-icon">⚙️</span>
+            <span>Khác ▾</span>
+          </button>
+          <div id="admin-more-menu" class="topbar-more-menu hidden" role="menu">
+            <button id="btn-admin-more-tour" type="button" class="topbar-more-item" role="menuitem">🧭 Hướng dẫn</button>
+            <button id="btn-admin-more-guide" type="button" class="topbar-more-item" role="menuitem">📖 Quy ước</button>
+          </div>
+        </div>
+        <button id="btn-tour" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
           <span class="btn-icon">🧭</span>
           <span class="ui-lbl">Hướng dẫn</span>
         </button>
-        <button id="btn-guide" class="ctrl-btn" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
+        <button id="btn-guide" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
           <span class="btn-icon">📖</span>
           <span class="ui-lbl">Quy ước</span>
         </button>
-        <button id="btn-leaderboard" class="ctrl-btn" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
+        <button id="btn-leaderboard" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
           <span class="btn-icon">🏆</span>
           <span class="ui-lbl">Top 10</span>
         </button>
@@ -4375,9 +4445,9 @@ body.fullscreen-active .topbar { padding: 8px 18px; }
           <span class="btn-icon">📤</span>
           <span class="ui-lbl">Chia sẻ</span>
         </button>
-        <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển đổi giữa giao diện Học sinh và Giáo viên">
-          <span class="btn-icon">👩‍🏫</span>
-          <span id="role-switch-label">Giáo viên</span>
+        <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển giữa giao diện Giáo viên và Xem đề như Học sinh">
+          <span id="role-switch-icon" class="btn-icon">👁️</span>
+          <span id="role-switch-label">Xem đề</span>
         </button>
       </div>
     </div>
@@ -4874,7 +4944,7 @@ service cloud.firestore {
     }
     match /hub_users/{docId} {
       allow create, update: if request.resource.data.keys().hasAll(['clientId', 'lastDevice', 'lastSeenMs']) &amp;&amp; (request.auth == null || request.auth.uid == docId || docId == request.resource.data.clientId);
-      allow read: if isAdmin();
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; request.auth.uid == docId);
     }
     match /hub_visits/{visitId} {
       allow create: if request.resource.data.keys().hasAll(['clientId', 'deviceLabel', 'tsMs']);
@@ -4961,6 +5031,8 @@ service cloud.firestore {
       <div class="modal-body">
         <div id="student-rank-hero" class="student-rank-hero"></div>
 
+        <div id="stu-cloud-sync-card" class="section-box"></div>
+
         <div class="section-box">
           <h3>🏷️ Lưu Nickname tích lũy điểm</h3>
           <p class="helper-text" style="margin-top:0">Nhập tên hoặc Nickname (VD: <em>Minh Anh 12A1</em>) để lưu điểm XP, chuỗi đúng và mở khóa 12 danh hiệu trên thiết bị này.</p>
@@ -4984,6 +5056,10 @@ service cloud.firestore {
             <span id="stu-count-pill" class="pill">0 hồ sơ</span>
           </div>
           <div id="student-leaderboard-wrap"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);margin-top:8px">
+          <button type="button" id="btn-stu-switch-teacher" class="small-btn accent-outline">👩‍🏫 Tôi là Giáo viên / Đăng nhập GV</button>
         </div>
       </div>
     </div>
@@ -5715,6 +5791,92 @@ window.APP_STUDENT = (function () {
     return (p.completedItems || []).filter(tag => tag.startsWith(prefix));
   }
 
+  function exportCloudSnapshot() {
+    const p = ensureActiveProfile();
+    return {
+      nickname: p.nickname || '',
+      xp: Math.max(0, Number(p.xp) || 0),
+      dailyXp: p.dailyDate === todayDateKey() ? (Number(p.dailyXp) || 0) : 0,
+      dailyDate: p.dailyDate || todayDateKey(),
+      streak: Math.max(0, Number(p.streak) || 0),
+      bestStreak: Math.max(0, Number(p.bestStreak) || 0),
+      correctActions: Math.max(0, Number(p.correctActions) || 0),
+      totalActions: Math.max(0, Number(p.totalActions) || 0),
+      challengesCompleted: Math.max(0, Number(p.challengesCompleted) || 0),
+      duelWins: Math.max(0, Number(p.duelWins) || 0),
+      bestChallengePct: typeof p.bestChallengePct === 'number' ? p.bestChallengePct : null,
+      bestChallengeScore: typeof p.bestChallengeScore === 'number' ? p.bestChallengeScore : null,
+      bestChallengeTotal: typeof p.bestChallengeTotal === 'number' ? p.bestChallengeTotal : null,
+      bestChallengeSec: typeof p.bestChallengeSec === 'number' ? p.bestChallengeSec : null,
+      completedItems: (p.completedItems || []).slice(-2000),
+      awardedKeys: (p.awardedKeys || []).slice(-2000),
+      updatedAt: p.updatedAt || new Date().toISOString()
+    };
+  }
+
+  function importAndMergeCloudSnapshot(uid, snap, fallbackName) {
+    if (!uid && !snap) return getActiveProfile();
+    const cur = ensureActiveProfile();
+    const profileKey = uid ? `stu_cloud_${String(uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 28)}` : cur.id;
+    let target = store.profiles[profileKey];
+    const cleanName = String((snap && snap.nickname) || fallbackName || cur.nickname || 'Học sinh').trim().slice(0, 32);
+
+    if (!target) {
+      target = createProfileObject(profileKey, cleanName, false);
+      if (cur && (cur.isGuest || cur.xp > 0) && cur.id !== profileKey) {
+        target.xp = Math.max(0, Number(cur.xp) || 0);
+        if (cur.dailyDate === todayDateKey()) target.dailyXp = Math.max(0, Number(cur.dailyXp) || 0);
+        target.streak = Math.max(0, Number(cur.streak) || 0);
+        target.bestStreak = Math.max(0, Number(cur.bestStreak) || 0);
+        target.correctActions = Math.max(0, Number(cur.correctActions) || 0);
+        target.totalActions = Math.max(0, Number(cur.totalActions) || 0);
+        target.challengesCompleted = Math.max(0, Number(cur.challengesCompleted) || 0);
+        target.duelWins = Math.max(0, Number(cur.duelWins) || 0);
+        target.completedItems = [...new Set(cur.completedItems || [])];
+        target.awardedKeys = [...new Set(cur.awardedKeys || [])];
+      }
+      store.profiles[profileKey] = target;
+    }
+
+    normalizeDailyFields(target);
+    if (!target.nickname && cleanName) target.nickname = cleanName;
+    target.isGuest = false;
+    target.cloudUid = uid || target.cloudUid || '';
+
+    if (snap && typeof snap === 'object') {
+      target.xp = Math.max(target.xp || 0, Number(snap.xp) || 0);
+      const today = todayDateKey();
+      if (snap.dailyDate === today) {
+        target.dailyDate = today;
+        target.dailyXp = Math.max(target.dailyXp || 0, Number(snap.dailyXp) || 0);
+      }
+      target.streak = Math.max(target.streak || 0, Number(snap.streak) || 0);
+      target.bestStreak = Math.max(target.bestStreak || 0, Number(snap.bestStreak) || 0);
+      target.correctActions = Math.max(target.correctActions || 0, Number(snap.correctActions) || 0);
+      target.totalActions = Math.max(target.totalActions || 0, Number(snap.totalActions) || 0);
+      target.challengesCompleted = Math.max(target.challengesCompleted || 0, Number(snap.challengesCompleted) || 0);
+      target.duelWins = Math.max(target.duelWins || 0, Number(snap.duelWins) || 0);
+      if (typeof snap.bestChallengePct === 'number') {
+        const curPct = typeof target.bestChallengePct === 'number' ? target.bestChallengePct : -1;
+        if (snap.bestChallengePct > curPct) {
+          target.bestChallengePct = snap.bestChallengePct;
+          target.bestChallengeScore = snap.bestChallengeScore;
+          target.bestChallengeTotal = snap.bestChallengeTotal;
+          target.bestChallengeSec = snap.bestChallengeSec;
+        }
+      }
+      const compSet = new Set([...(target.completedItems || []), ...(Array.isArray(snap.completedItems) ? snap.completedItems : [])]);
+      target.completedItems = [...compSet].slice(-2500);
+      const keySet = new Set([...(target.awardedKeys || []), ...(Array.isArray(snap.awardedKeys) ? snap.awardedKeys : [])]);
+      target.awardedKeys = [...keySet].slice(-2500);
+    }
+
+    target.updatedAt = new Date().toISOString();
+    store.activeId = target.id;
+    saveStore();
+    return getActiveProfile();
+  }
+
   return {
     RANKS,
     todayDateKey,
@@ -5729,7 +5891,9 @@ window.APP_STUDENT = (function () {
     recordProgress,
     recordChallengeBonus,
     getAllProfiles,
-    getCompletedByTopic
+    getCompletedByTopic,
+    exportCloudSnapshot,
+    importAndMergeCloudSnapshot
   };
 })();
 
@@ -6277,10 +6441,98 @@ window.APP_CLOUD = (function () {
     } catch (e) {}
   }
 
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
+  }
+
   function clearActiveTeacherRef() {
     try {
       localStorage.removeItem(ACTIVE_TEACHER_REF_KEY);
     } catch (e) {}
+  }
+
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
   }
 
   function parseTeacherCodeFromUrl(searchStr) {
@@ -6523,13 +6775,18 @@ window.APP_CLOUD = (function () {
       return { ok: false, error: 'zero_xp' };
     }
     const clientId = getOrCreateClientId();
-    const docId = stu.id ? `${clientId}_${stu.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : clientId;
+    const uidPart = (currentUser && currentUser.uid) ? `uid_${currentUser.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : '';
+    const docId = uidPart || (stu.id ? `${clientId}_${stu.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) : clientId);
     const today = todayDateKey();
     const dailyXp = stu.dailyDate === today ? (Number(stu.dailyXp) || 0) : 0;
+    const progressSnapshot = window.APP_STUDENT && typeof window.APP_STUDENT.exportCloudSnapshot === 'function'
+      ? window.APP_STUDENT.exportCloudSnapshot()
+      : null;
 
     const payload = {
       docId,
       clientId,
+      uid: (currentUser && currentUser.uid) || '',
       nickname: String(stu.nickname).slice(0, 28),
       xp: Math.max(0, Math.min(500000, Number(stu.xp) || 0)),
       dailyXp: Math.max(0, Math.min(50000, dailyXp)),
@@ -6543,6 +6800,7 @@ window.APP_CLOUD = (function () {
       updatedMs: Date.now(),
       updatedIso: new Date().toISOString()
     };
+    if (progressSnapshot) payload.studentProgress = progressSnapshot;
     if (typeof extraStats.duelWins === 'number') payload.duelWins = extraStats.duelWins;
     if (typeof extraStats.bestChallengeScore === 'number') payload.bestChallengeScore = extraStats.bestChallengeScore;
     if (typeof extraStats.bestChallengeTotal === 'number') payload.bestChallengeTotal = extraStats.bestChallengeTotal;
@@ -6728,9 +6986,12 @@ window.APP_CLOUD = (function () {
     const st = window.APP_ANALYTICS ? window.APP_ANALYTICS.getStats() : null;
     const tRef = getActiveTeacherRef();
     const today = todayDateKey();
+    const studentProgress = (window.APP_STUDENT && typeof window.APP_STUDENT.exportCloudSnapshot === 'function')
+      ? window.APP_STUDENT.exportCloudSnapshot()
+      : null;
 
     try {
-      await fbDb.collection(COLLECTIONS.users).doc(docId).set({
+      const userDocPayload = {
         docId,
         clientId,
         uid: (user && user.uid) || '',
@@ -6750,7 +7011,34 @@ window.APP_CLOUD = (function () {
         lastDevice: dev.deviceLabel,
         lastSeenMs: Date.now(),
         lastSeenIso: new Date().toISOString()
-      }, { merge: true });
+      };
+      if (user && user.uid && studentProgress) {
+        userDocPayload.studentProgress = studentProgress;
+      }
+      await fbDb.collection(COLLECTIONS.users).doc(docId).set(userDocPayload, { merge: true });
+
+      // Nếu học sinh đã đăng nhập Google/Email: lưu thêm bản sao tiến độ vào hub_leaderboard/uid_{uid} để tự khôi phục đa thiết bị
+      if (user && user.uid && studentProgress) {
+        const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+        await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).set({
+          docId: lbDocId,
+          clientId,
+          uid: user.uid,
+          nickname: String(studentProgress.nickname || user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh')).slice(0, 28),
+          xp: Math.max(0, Math.min(500000, Number(studentProgress.xp) || 0)),
+          dailyXp: Math.max(0, Math.min(50000, Number(studentProgress.dailyXp) || 0)),
+          level: stu && stu.rank ? stu.rank.level : 1,
+          rankTitle: String((stu && stu.rank && stu.rank.title) || 'Tập sự Sinh học').slice(0, 60),
+          rankBadge: String((stu && stu.rank && stu.rank.icon) || '🌱').slice(0, 8),
+          completedCount: (studentProgress.completedItems || []).length,
+          correctActions: Number(studentProgress.correctActions) || 0,
+          totalActions: Number(studentProgress.totalActions) || 0,
+          studentProgress,
+          updatedDate: today,
+          updatedMs: Date.now(),
+          updatedIso: new Date().toISOString()
+        }, { merge: true });
+      }
 
       // Ghi tách riêng vào hub_class_stats theo cặp (teacherUid + clientId + profileId) để không chồng chéo giữa các GV
       if (tRef.teacherUid && tRef.teacherUid !== 'organic' && !String(tRef.teacherUid).startsWith('code:')) {
@@ -6778,6 +7066,50 @@ window.APP_CLOUD = (function () {
         }, { merge: true });
       }
     } catch (e) {}
+  }
+
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
   }
 
   function scheduleUserSync(delayMs = 20000) {
@@ -7002,6 +7334,50 @@ window.APP_CLOUD = (function () {
     try {
       localStorage.setItem(`sh12_hub_teacher_profile_${uid}`, JSON.stringify(profile));
     } catch (e) {}
+  }
+
+  async function restoreStudentProgressForUser(userOverride) {
+    const user = userOverride || currentUser;
+    if (!fbDb || !user || !user.uid || !window.APP_STUDENT || typeof window.APP_STUDENT.importAndMergeCloudSnapshot !== 'function') {
+      return { ok: false, restored: false };
+    }
+    let bestSnap = null;
+    try {
+      const lbDocId = `uid_${user.uid}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const lbSnap = await fbDb.collection(COLLECTIONS.leaderboard).doc(lbDocId).get();
+      if (lbSnap.exists) {
+        const d = lbSnap.data() || {};
+        if (d.studentProgress && typeof d.studentProgress === 'object') {
+          bestSnap = d.studentProgress;
+        } else if (typeof d.xp === 'number') {
+          bestSnap = {
+            nickname: d.nickname || '',
+            xp: d.xp || 0,
+            dailyXp: d.dailyXp || 0,
+            dailyDate: d.updatedDate || todayDateKey(),
+            correctActions: d.correctActions || 0,
+            totalActions: d.totalActions || 0,
+            completedItems: [],
+            awardedKeys: []
+          };
+        }
+      }
+    } catch (e) {}
+    try {
+      const uSnap = await fbDb.collection(COLLECTIONS.users).doc(user.uid).get();
+      if (uSnap.exists) {
+        const uData = uSnap.data() || {};
+        if (uData.studentProgress && typeof uData.studentProgress === 'object') {
+          if (!bestSnap || (Number(uData.studentProgress.xp) || 0) > (Number(bestSnap.xp) || 0)) {
+            bestSnap = uData.studentProgress;
+          }
+        }
+      }
+    } catch (e) {}
+    const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
+    const merged = window.APP_STUDENT.importAndMergeCloudSnapshot(user.uid, bestSnap, fallbackName);
+    try { await syncUserSnapshot(user); } catch (e) {}
+    return { ok: true, restored: Boolean(bestSnap), profile: merged };
   }
 
   async function getTeacherAccountRecord(userOverride, forceRefresh = false) {
@@ -8159,6 +8535,7 @@ window.APP_CLOUD = (function () {
     resolveTeacherFromUrl,
     appendTeacherParam,
     syncUserSnapshot,
+    restoreStudentProgressForUser,
     scheduleUserSync,
     flushSyncNow,
     syncLeaderboardEntry,
@@ -13278,6 +13655,7 @@ window.APP_TEACHER_BANK = (function () {
  */
 window.APP_EXPORT = (function () {
   const $ = id => document.getElementById(id);
+  const MAX_EXPORT_QUESTIONS = 150;
 
   const exportState = {
     mode: 'multi', // 'multi' | 'direct'
@@ -13285,7 +13663,8 @@ window.APP_EXPORT = (function () {
     topicFilter: 'all', // 'all' | topicId
     selectedKeys: [], // ["pedigree:albinism", ...]
     variantsPerItem: 1,
-    variantOrders: {} // "topicId:itemId" -> [0, 1, ...]
+    variantOrders: {}, // "topicId:itemId" -> [0, 1, ...]
+    lastLimitNote: ''
   };
 
   function isTeacherRole() {
@@ -13467,6 +13846,7 @@ window.APP_EXPORT = (function () {
 
   function buildWorksheetInnerHtml() {
     pendingExportedMap = {};
+    exportState.lastLimitNote = '';
     const titleEl = $('exp-title');
     const title = (titleEl && titleEl.value.trim()) || 'ĐỀ KIỂM TRA / PHIẾU LUYỆN TẬP SINH HỌC';
     const roleEl = document.querySelector('input[name="exp-role"]:checked');
@@ -13482,8 +13862,13 @@ window.APP_EXPORT = (function () {
 
     if (exportState.mode === 'direct' && exportState.directSpec) {
       const spec = exportState.directSpec;
-      if (spec.topicId && Array.isArray(spec.questions)) {
-        collectExportedQuestions(spec.topicId, spec.questions);
+      const rawQs = Array.isArray(spec.questions) ? spec.questions : [];
+      const cappedQs = rawQs.length > MAX_EXPORT_QUESTIONS ? rawQs.slice(0, MAX_EXPORT_QUESTIONS) : rawQs;
+      if (rawQs.length > MAX_EXPORT_QUESTIONS) {
+        exportState.lastLimitNote = `⚠️ Nguồn gốc có ${rawQs.length} câu — hệ thống tự động giới hạn xuất tối đa ${MAX_EXPORT_QUESTIONS} câu/lần (tương đương 1 tệp đề cương).`;
+      }
+      if (spec.topicId && cappedQs.length) {
+        collectExportedQuestions(spec.topicId, cappedQs);
       }
       const varCount = spec.allowVariants
         ? Math.max(1, Math.min(4, Number(($('exp-variants-count') && $('exp-variants-count').value) || spec.variantsCount || 1)))
@@ -13492,7 +13877,9 @@ window.APP_EXPORT = (function () {
       let combined = '';
       for (let vi = 0; vi < varCount; vi++) {
         const curCode = Number.isFinite(baseCodeNum) ? String(baseCodeNum + vi) : `${($('exp-code') && $('exp-code').value.trim()) || '101'}${vi > 0 ? `-${vi + 1}` : ''}`;
-        const bodyHtml = typeof spec.renderBody === 'function' ? spec.renderBody(isTeacherKey, { variantIdx: vi, code: curCode, totalVariants: varCount }) : '';
+        const bodyHtml = typeof spec.renderBody === 'function'
+          ? spec.renderBody(isTeacherKey, { variantIdx: vi, code: curCode, totalVariants: varCount, maxQuestions: MAX_EXPORT_QUESTIONS, cappedQuestions: cappedQs })
+          : '';
         if (vi > 0) combined += '<div class="ws-page-break" style="page-break-before:always;border-top:2px dashed #cbd5e1;margin:18px 0"></div>';
         combined += `
           ${buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: spec.subtitle || title, codeOverride: curCode, hideStudentMeta: Boolean(spec.hideStudentMeta) })}
@@ -13510,7 +13897,7 @@ window.APP_EXPORT = (function () {
 
     const summaryPill = $('exp-summary-pill');
     if (summaryPill) {
-      summaryPill.textContent = `${exportState.selectedKeys.length} chủ đề con • Tổng ${exercises.length} bài tập`;
+      summaryPill.textContent = `${exportState.selectedKeys.length} chủ đề con • Tổng ${exercises.length} bài (tối đa ${MAX_EXPORT_QUESTIONS} câu/lần)`;
     }
 
     if (!exercises.length) {
@@ -13524,19 +13911,46 @@ window.APP_EXPORT = (function () {
 
     let html = buildExamPaperHeaderHtml({ title, isTeacherKey, subtitle: topicText });
 
+    let remainingQuestions = MAX_EXPORT_QUESTIONS;
+    let totalRenderedQuestions = 0;
+    let truncatedByCap = false;
+
     exercises.forEach((ex, idx) => {
+      if (remainingQuestions <= 0) {
+        truncatedByCap = true;
+        return;
+      }
       const topicMod = window.APP_TOPICS ? window.APP_TOPICS.get(ex.topicId) : null;
       if (topicMod && typeof topicMod.renderWorksheetExercise === 'function') {
-        html += topicMod.renderWorksheetExercise(ex, {
+        const metaOut = { addedQuestions: 0, rawQuestions: 0 };
+        const blockHtml = topicMod.renderWorksheetExercise(ex, {
           exerciseNumber: idx + 1,
           totalExercises: exercises.length,
           isTeacherKey,
           incPractice,
           incQuiz,
-          incInfo
+          incInfo,
+          maxQuestions: remainingQuestions,
+          metaOut
         });
+        let added = Number(metaOut.addedQuestions) || 0;
+        if (!added && blockHtml) {
+          const m = blockHtml.match(/ws-quiz-block/g);
+          added = m ? m.length : 1;
+        }
+        if (metaOut.rawQuestions > remainingQuestions) truncatedByCap = true;
+        remainingQuestions = Math.max(0, remainingQuestions - added);
+        totalRenderedQuestions += added;
+        html += blockHtml;
       }
     });
+
+    if (summaryPill) {
+      summaryPill.textContent = `${exportState.selectedKeys.length} mục • ${totalRenderedQuestions}/${MAX_EXPORT_QUESTIONS} câu tối đa`;
+    }
+    if (truncatedByCap) {
+      exportState.lastLimitNote = `⚠️ Tổng số câu vượt giới hạn ${MAX_EXPORT_QUESTIONS} câu/lần xuất — đã tự động lấy ${totalRenderedQuestions} câu đầu tiên (tương đương 1 tệp đề cương).`;
+    }
 
     html += footerHtml;
     return html;
@@ -13601,6 +14015,22 @@ window.APP_EXPORT = (function () {
   function refreshPreview() {
     const prev = $('export-preview');
     if (prev) prev.innerHTML = buildWorksheetInnerHtml();
+    let notice = $('export-limit-notice');
+    if (!notice && prev && prev.parentElement) {
+      notice = document.createElement('div');
+      notice.id = 'export-limit-notice';
+      prev.parentElement.insertBefore(notice, prev);
+    }
+    if (notice) {
+      if (exportState.lastLimitNote) {
+        notice.className = 'feedback-box fx-alert-box';
+        notice.style.marginBottom = '8px';
+        notice.textContent = exportState.lastLimitNote;
+      } else {
+        notice.className = 'hidden';
+        notice.textContent = '';
+      }
+    }
   }
 
   async function downloadWorksheetDocx() {
@@ -13882,6 +14312,7 @@ window.APP_EXPORT = (function () {
   }
 
   return {
+    MAX_QUESTIONS: MAX_EXPORT_QUESTIONS,
     openModal,
     openDirectSheet,
     bindEvents,
@@ -34276,17 +34707,22 @@ window.HK1_CURATED_EXAMS = (function () {
       $('btn-hk1-prac-export').onclick = () => {
         if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
         const srcLabel = activeSet ? activeSet.title : `Ngân hàng chuẩn ${gm.label}`;
+        const maxQ = window.APP_EXPORT.MAX_QUESTIONS || 150;
+        const capped = displayList.slice(0, maxQ);
         window.APP_EXPORT.openDirectSheet({
-          title: `Bộ câu hỏi Ôn tập ${gm.short} (${displayList.length} câu)`,
+          title: `Bộ câu hỏi Ôn tập ${gm.short} (${capped.length}${displayList.length > maxQ ? `/${displayList.length}` : ''} câu)`,
           subtitle: `Nguồn: ${srcLabel}`,
           fileBaseName: `on-tap-sinh-${state.activeGrade}-hk1`,
           topicId: 'review-hk1',
           questions: displayList,
-          renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(displayList, {
-            isTeacherKey,
-            showHeaderMeta: true,
-            subtitle: `${gm.label} — ${srcLabel} (${displayList.length} câu)`
-          })
+          renderBody: (isTeacherKey, opts) => {
+            const listToUse = (opts && Array.isArray(opts.cappedQuestions)) ? opts.cappedQuestions : capped;
+            return window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(listToUse, {
+              isTeacherKey,
+              showHeaderMeta: true,
+              subtitle: `${gm.label} — ${srcLabel} (${listToUse.length} câu)`
+            });
+          }
         });
       };
     }
@@ -38872,7 +39308,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     `;
   }
 
-  function renderWorksheetExercise(ex, { exerciseNumber, totalExercises, isTeacherKey, incQuiz }) {
+  function renderWorksheetExercise(ex, { exerciseNumber, totalExercises, isTeacherKey, incQuiz, maxQuestions = 150, metaOut = null }) {
     let questions = [];
     if (ex.id.startsWith('hk1_exam_g')) {
       const gNum = Number(ex.id.replace('hk1_exam_g', '')) || 12;
@@ -38893,19 +39329,25 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     }
 
     if (!questions.length) return '';
+    const cap = Math.max(0, Number(maxQuestions) || 150);
+    if (metaOut) metaOut.rawQuestions = questions.length;
+    const limitedQuestions = questions.slice(0, cap);
+    if (metaOut) metaOut.addedQuestions = limitedQuestions.length;
+    if (!limitedQuestions.length) return '';
+
     const title = ex.fullName || ex.label;
 
     let html = `
       <div class="ws-exercise-block">
-        ${totalExercises > 1 ? `<div style="font-size:1.02rem;font-weight:800;color:#0369a1;margin-bottom:6px">PHẦN ${exerciseNumber}: ${escapeHtml(title)}</div>` : ''}
+        ${totalExercises > 1 ? `<div style="font-size:1.02rem;font-weight:800;color:#0369a1;margin-bottom:6px">PHẦN ${exerciseNumber}: ${escapeHtml(title)}${questions.length > limitedQuestions.length ? ` (lấy ${limitedQuestions.length}/${questions.length} câu)` : ''}</div>` : ''}
     `;
 
     if (incQuiz !== false) {
       if (window.APP_EXPORT && window.APP_EXPORT.collectExportedQuestions) {
-        window.APP_EXPORT.collectExportedQuestions('review-hk1', questions);
+        window.APP_EXPORT.collectExportedQuestions('review-hk1', limitedQuestions);
       }
       if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml) {
-        html += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(questions, { isTeacherKey });
+        html += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(limitedQuestions, { isTeacherKey });
       }
     }
 
@@ -39635,6 +40077,7 @@ window.APP_SHELL = (function () {
     userRole: 'student',   // 'student' | 'teacher'
     appMode: 'practice',   // 'practice' | 'challenge'
     teacherMode: false,
+    isVerifiedTeacherSession: false,
     projectorMode: false,
     fullscreenActive: false,
     soundEnabled: true,
@@ -39742,14 +40185,41 @@ window.APP_SHELL = (function () {
     }
   }
 
+  function isManualStudentPreview() {
+    try { return sessionStorage.getItem('sh12_manual_stu_preview') === '1'; } catch (e) { return false; }
+  }
+
+  function getTeacherDisplayName(fallbackUser) {
+    const rec = CLOUD && CLOUD.getCachedTeacherState ? (CLOUD.getCachedTeacherState().record || null) : null;
+    const u = fallbackUser || (CLOUD && CLOUD.getCurrentUser ? CLOUD.getCurrentUser() : null);
+    const raw = (rec && (rec.fullName || rec.displayName)) || (u && (u.displayName || (u.email ? u.email.split('@')[0] : ''))) || '';
+    return String(raw || '').trim().slice(0, 28);
+  }
+
   function renderStudentPill() {
-    if (!STUDENT) return;
-    const p = STUDENT.getActiveProfile();
     const btn = $('btn-student-profile');
     const iconEl = $('stu-pill-icon');
     const textEl = $('stu-pill-text');
     if (!btn || !iconEl || !textEl) return;
 
+    const isAdminUser = state.userRole === 'teacher' && Boolean(CLOUD && CLOUD.isSuperAdmin());
+    if (state.userRole === 'teacher') {
+      const nm = getTeacherDisplayName();
+      btn.classList.add('has-name');
+      btn.classList.toggle('is-admin-pill', isAdminUser);
+      btn.classList.toggle('is-teacher-pill', !isAdminUser);
+      iconEl.textContent = isAdminUser ? '🛡️' : '👩‍🏫';
+      textEl.textContent = isAdminUser
+        ? `Admin: ${nm || 'Quản trị viên'}`
+        : `GV: ${nm || 'Giáo viên'}`;
+      btn.title = isAdminUser ? 'Xem hồ sơ Quản trị viên & Kho tài nguyên' : 'Xem hồ sơ Giáo viên, thời hạn & Kho tài nguyên';
+      return;
+    }
+
+    btn.classList.remove('is-admin-pill', 'is-teacher-pill');
+    btn.title = 'Lưu Nickname, đăng nhập Google đồng bộ XP và xem 12 Danh hiệu';
+    if (!STUDENT) return;
+    const p = STUDENT.getActiveProfile();
     iconEl.textContent = p.rank.icon;
     btn.classList.toggle('has-name', !p.isGuest);
     if (p.isGuest) {
@@ -40149,22 +40619,37 @@ window.APP_SHELL = (function () {
     });
   }
 
-  function setUserRole(role) {
+  function setUserRole(role, opts = {}) {
     state.userRole = role === 'teacher' ? 'teacher' : 'student';
     const isAdminUser = state.userRole === 'teacher' && Boolean(CLOUD && CLOUD.isSuperAdmin());
+    if (state.userRole === 'teacher') state.isVerifiedTeacherSession = true;
+    const isTeacherPreview = state.userRole === 'student' && Boolean(state.isVerifiedTeacherSession && isManualStudentPreview());
+
     document.body.classList.toggle('role-student', state.userRole === 'student');
     document.body.classList.toggle('role-teacher', state.userRole === 'teacher');
     document.body.classList.toggle('role-admin', isAdminUser);
+    document.body.classList.toggle('teacher-preview-active', isTeacherPreview);
+
     const lbl = $('role-switch-label');
-    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Giao diện HS' : 'Giáo viên';
+    const icon = $('role-switch-icon');
+    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Xem đề' : 'Về giao diện GV';
+    if (icon) icon.textContent = state.userRole === 'teacher' ? '👁️' : '↩️';
 
     if (state.userRole === 'student') {
       state.teacherMode = false;
       if ($('btn-teacher')) $('btn-teacher').classList.remove('active');
     } else {
+      const blockedByLocalPin = Boolean(
+        CLOUD && !CLOUD.isSuperAdmin() && ANALYTICS && ANALYTICS.hasTeacherLocalPin() && !ANALYTICS.isTeacherLocalPinAuthorized()
+      );
+      if (opts.autoActivateTeacherMode !== false && !blockedByLocalPin) {
+        state.teacherMode = true;
+      }
+      if ($('btn-teacher')) $('btn-teacher').classList.toggle('active', state.teacherMode);
       setAppMode('practice');
     }
 
+    renderStudentPill();
     if (mountedTopicId && TOPICS) {
       const mod = TOPICS.get(mountedTopicId);
       if (mod && typeof mod.onShellStateChange === 'function') {
@@ -42386,6 +42871,84 @@ window.APP_SHELL = (function () {
       ? `Còn <strong>${r.xpToNext} XP</strong> nữa lên <strong>Lv.${r.next.level} — ${r.next.icon} ${escapeHtml(r.next.title)}</strong>`
       : '🏆 Bạn đã đạt cấp độ cao nhất!';
 
+    const syncCard = $('stu-cloud-sync-card');
+    if (syncCard) {
+      const cloudReady = Boolean(CLOUD && CLOUD.isReady());
+      const curUser = cloudReady ? CLOUD.getCurrentUser() : null;
+      if (!cloudReady) {
+        syncCard.innerHTML = `<p class="helper-text" style="margin:0">☁️ Chưa kết nối Firebase Cloud — dữ liệu hiện chỉ lưu trên trình duyệt máy này.</p>`;
+      } else if (curUser) {
+        syncCard.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <strong style="color:#15803d">☁️ Đã bật Đồng bộ Google Cloud</strong>
+              <div class="helper-text" style="margin:2px 0 0">${escapeHtml(curUser.displayName || '')} (${escapeHtml(curUser.email || '')}) — XP &amp; tiến độ ôn luyện được tự động sao lưu để dùng trên mọi máy.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="btn-stu-sync-now" class="small-btn primary-outline">☁️ Đồng bộ ngay</button>
+              <button type="button" id="btn-stu-google-logout" class="small-btn">🚪 Đăng xuất</button>
+            </div>
+          </div>
+          <div id="stu-cloud-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+        `;
+      } else {
+        syncCard.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <strong>☁️ Đăng nhập Google để không mất dữ liệu ôn luyện</strong>
+              <div class="helper-text" style="margin:2px 0 0">Lưu XP, 12 danh hiệu và lịch sử câu đã làm lên Cloud để đăng nhập tiếp trên điện thoại / máy tính khác.</div>
+            </div>
+            <button type="button" id="btn-stu-google-login" class="ctrl-btn export-primary">🔵 Đăng nhập Google</button>
+          </div>
+          <div id="stu-cloud-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+        `;
+      }
+
+      if ($('btn-stu-google-login')) {
+        $('btn-stu-google-login').onclick = async () => {
+          const fb = $('stu-cloud-fb');
+          const res = await CLOUD.signInWithGoogle();
+          if (res.ok && res.user) {
+            const rec = await CLOUD.getTeacherAccountRecord(res.user, true);
+            const tState = CLOUD.evaluateTeacherAccountState(rec, res.user);
+            if (tState.exists && tState.canUseTeacherTools) {
+              try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+              $('student-modal').classList.add('hidden');
+              setUserRole('teacher', { autoActivateTeacherMode: true });
+              return;
+            }
+            await CLOUD.restoreStudentProgressForUser(res.user);
+            renderStudentPill();
+            renderStudentModal();
+            if (state.activeTopicId === 'home') renderHubDashboard();
+          } else if (fb && !res.ok) {
+            fb.className = 'feedback-box error';
+            fb.textContent = `❌ ${res.error || 'Không đăng nhập được Google.'}`;
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-stu-sync-now')) {
+        $('btn-stu-sync-now').onclick = async () => {
+          await CLOUD.syncUserSnapshot();
+          await CLOUD.syncLeaderboardEntry({ skipIfZero: false });
+          const fb = $('stu-cloud-fb');
+          if (fb) {
+            fb.className = 'feedback-box success';
+            fb.textContent = '✅ Đã đồng bộ XP và tiến độ lên Cloud thành công!';
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-stu-google-logout')) {
+        $('btn-stu-google-logout').onclick = async () => {
+          await CLOUD.signOut();
+          renderStudentPill();
+          renderStudentModal();
+        };
+      }
+    }
+
     $('student-rank-hero').innerHTML = `
       <div class="student-hero-top">
         <div class="student-hero-identity">
@@ -42454,11 +43017,23 @@ window.APP_SHELL = (function () {
     if (!btnOpen || !modal) return;
 
     btnOpen.addEventListener('click', () => {
+      if (state.userRole === 'teacher') {
+        ensureTeacherGate(openTeacherAccountModal);
+        return;
+      }
       $('stu-name-feedback').classList.add('hidden');
       renderStudentModal();
       modal.classList.remove('hidden');
       setTimeout(() => $('stu-nickname-input').focus(), 40);
     });
+
+    if ($('btn-stu-switch-teacher')) {
+      $('btn-stu-switch-teacher').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+        ensureTeacherGate(() => setUserRole('teacher', { autoActivateTeacherMode: true }));
+      });
+    }
 
     $('btn-close-student').addEventListener('click', () => modal.classList.add('hidden'));
     modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
@@ -43133,12 +43708,28 @@ window.APP_SHELL = (function () {
         }
       };
 
+      const handleEntrySignedInUser = async (user, fallbackName) => {
+        if (CLOUD && user) {
+          const rec = await CLOUD.getTeacherAccountRecord(user, true);
+          const tState = CLOUD.evaluateTeacherAccountState(rec, user);
+          if (tState.exists && tState.canUseTeacherTools) {
+            try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+            state.isVerifiedTeacherSession = true;
+            setUserRole('teacher', { autoActivateTeacherMode: true });
+            modal.classList.add('hidden');
+            return;
+          }
+          await CLOUD.restoreStudentProgressForUser(user);
+        }
+        STUDENT.saveNickname(fallbackName || user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh'));
+        finishAsStudent();
+      };
+
       if ($('btn-entry-google') && CLOUD) {
         $('btn-entry-google').onclick = async () => {
           const res = await CLOUD.signInWithGoogle();
           if (res.ok && res.user) {
-            STUDENT.saveNickname(res.user.displayName || res.user.email.split('@')[0]);
-            finishAsStudent();
+            await handleEntrySignedInUser(res.user, res.user.displayName || res.user.email.split('@')[0]);
           } else if (!res.ok) {
             const err = $('entry-cloud-err');
             err.textContent = `❌ ${res.error}`;
@@ -43153,8 +43744,7 @@ window.APP_SHELL = (function () {
           const pw = $('entry-auth-pass').value;
           const res = await CLOUD.registerWithEmail(em, pw, nm);
           if (res.ok && res.user) {
-            STUDENT.saveNickname(nm || em.split('@')[0]);
-            finishAsStudent();
+            await handleEntrySignedInUser(res.user, nm || em.split('@')[0]);
           } else {
             const err = $('entry-cloud-err');
             err.textContent = `❌ ${res.error}`;
@@ -43168,8 +43758,7 @@ window.APP_SHELL = (function () {
           const pw = $('entry-auth-pass').value;
           const res = await CLOUD.signInWithEmail(em, pw);
           if (res.ok && res.user) {
-            STUDENT.saveNickname(res.user.displayName || em.split('@')[0]);
-            finishAsStudent();
+            await handleEntrySignedInUser(res.user, res.user.displayName || em.split('@')[0]);
           } else {
             const err = $('entry-cloud-err');
             err.textContent = `❌ ${res.error}`;
@@ -43228,7 +43817,8 @@ window.APP_SHELL = (function () {
 
       $('btn-entry-teacher').onclick = () => {
         modal.classList.add('hidden');
-        ensureTeacherGate(() => setUserRole('teacher'));
+        try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
+        ensureTeacherGate(() => setUserRole('teacher', { autoActivateTeacherMode: true }));
       };
     };
 
@@ -43398,8 +43988,32 @@ window.APP_SHELL = (function () {
           setUserRole('student');
         } else {
           try { sessionStorage.removeItem('sh12_manual_stu_preview'); } catch (e) {}
-          ensureTeacherGate(() => setUserRole('teacher'));
+          ensureTeacherGate(() => setUserRole('teacher', { autoActivateTeacherMode: true }));
         }
+      });
+    }
+
+    if ($('btn-admin-more') && $('admin-more-menu')) {
+      const moreBtn = $('btn-admin-more');
+      const moreMenu = $('admin-more-menu');
+      const closeMoreMenu = () => {
+        moreMenu.classList.add('hidden');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      };
+      moreBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const isOpen = !moreMenu.classList.contains('hidden');
+        moreMenu.classList.toggle('hidden', isOpen);
+        moreBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      });
+      if ($('btn-admin-more-tour')) {
+        $('btn-admin-more-tour').addEventListener('click', () => { closeMoreMenu(); openOnboardingTour(); });
+      }
+      if ($('btn-admin-more-guide')) {
+        $('btn-admin-more-guide').addEventListener('click', () => { closeMoreMenu(); openGuideModal(); });
+      }
+      document.addEventListener('click', e => {
+        if (!$('admin-more-wrap') || !e.target.closest('#admin-more-wrap')) closeMoreMenu();
       });
     }
 
@@ -43527,21 +44141,30 @@ window.APP_SHELL = (function () {
   function init() {
     if (CLOUD) {
       CLOUD.onAuthChange(async user => {
-        if (user && STUDENT) {
-          const nm = user.displayName || (user.email ? user.email.split('@')[0] : 'Học sinh');
-          STUDENT.saveNickname(nm);
-          renderStudentPill();
-        }
         if (user) {
           const rec = await CLOUD.getTeacherAccountRecord(user, true);
           const tState = CLOUD.evaluateTeacherAccountState(rec, user);
-          let manualPreview = false;
-          try { manualPreview = sessionStorage.getItem('sh12_manual_stu_preview') === '1'; } catch (e) {}
-          if (tState.exists && tState.canUseTeacherTools && !manualPreview && !state.pendingDuel && !state.pendingSetId) {
-            if (state.userRole !== 'teacher') setUserRole('teacher');
+          const manualPreview = isManualStudentPreview();
+          if (tState.exists && tState.canUseTeacherTools) {
+            state.isVerifiedTeacherSession = true;
+            if (!manualPreview && !state.pendingDuel && !state.pendingSetId) {
+              setUserRole('teacher', { autoActivateTeacherMode: true });
+              const em = $('entry-modal');
+              if (em && !em.classList.contains('hidden')) em.classList.add('hidden');
+            } else {
+              document.body.classList.toggle('teacher-preview-active', state.userRole === 'student' && manualPreview);
+            }
+          } else {
+            state.isVerifiedTeacherSession = false;
+            await CLOUD.restoreStudentProgressForUser(user);
+            if (STUDENT) renderStudentPill();
           }
+        } else {
+          state.isVerifiedTeacherSession = false;
+          document.body.classList.remove('teacher-preview-active');
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        renderStudentPill();
         applyPlatformLabels();
         if (state.activeTopicId === 'home') renderHubDashboard();
         renderTeacherRefBanner();
@@ -43577,7 +44200,7 @@ window.APP_SHELL = (function () {
     ctrl_sound: 'Âm thanh',
     ctrl_fullscreen: 'Toàn màn hình',
     ctrl_projector: 'Trình chiếu',
-    ctrl_teacher: 'Chế độ Giáo viên',
+    ctrl_teacher: 'Hiện/Ẩn đáp án',
     ctrl_export: 'Xuất Word/PDF',
     ctrl_portal: 'Chia sẻ',
     ctrl_account: 'Thông tin tài khoản',

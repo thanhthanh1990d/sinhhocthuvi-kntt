@@ -824,17 +824,22 @@
       $('btn-hk1-prac-export').onclick = () => {
         if (!window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
         const srcLabel = activeSet ? activeSet.title : `Ngân hàng chuẩn ${gm.label}`;
+        const maxQ = window.APP_EXPORT.MAX_QUESTIONS || 150;
+        const capped = displayList.slice(0, maxQ);
         window.APP_EXPORT.openDirectSheet({
-          title: `Bộ câu hỏi Ôn tập ${gm.short} (${displayList.length} câu)`,
+          title: `Bộ câu hỏi Ôn tập ${gm.short} (${capped.length}${displayList.length > maxQ ? `/${displayList.length}` : ''} câu)`,
           subtitle: `Nguồn: ${srcLabel}`,
           fileBaseName: `on-tap-sinh-${state.activeGrade}-hk1`,
           topicId: 'review-hk1',
           questions: displayList,
-          renderBody: isTeacherKey => window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(displayList, {
-            isTeacherKey,
-            showHeaderMeta: true,
-            subtitle: `${gm.label} — ${srcLabel} (${displayList.length} câu)`
-          })
+          renderBody: (isTeacherKey, opts) => {
+            const listToUse = (opts && Array.isArray(opts.cappedQuestions)) ? opts.cappedQuestions : capped;
+            return window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(listToUse, {
+              isTeacherKey,
+              showHeaderMeta: true,
+              subtitle: `${gm.label} — ${srcLabel} (${listToUse.length} câu)`
+            });
+          }
         });
       };
     }
@@ -5420,7 +5425,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     `;
   }
 
-  function renderWorksheetExercise(ex, { exerciseNumber, totalExercises, isTeacherKey, incQuiz }) {
+  function renderWorksheetExercise(ex, { exerciseNumber, totalExercises, isTeacherKey, incQuiz, maxQuestions = 150, metaOut = null }) {
     let questions = [];
     if (ex.id.startsWith('hk1_exam_g')) {
       const gNum = Number(ex.id.replace('hk1_exam_g', '')) || 12;
@@ -5441,19 +5446,25 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     }
 
     if (!questions.length) return '';
+    const cap = Math.max(0, Number(maxQuestions) || 150);
+    if (metaOut) metaOut.rawQuestions = questions.length;
+    const limitedQuestions = questions.slice(0, cap);
+    if (metaOut) metaOut.addedQuestions = limitedQuestions.length;
+    if (!limitedQuestions.length) return '';
+
     const title = ex.fullName || ex.label;
 
     let html = `
       <div class="ws-exercise-block">
-        ${totalExercises > 1 ? `<div style="font-size:1.02rem;font-weight:800;color:#0369a1;margin-bottom:6px">PHẦN ${exerciseNumber}: ${escapeHtml(title)}</div>` : ''}
+        ${totalExercises > 1 ? `<div style="font-size:1.02rem;font-weight:800;color:#0369a1;margin-bottom:6px">PHẦN ${exerciseNumber}: ${escapeHtml(title)}${questions.length > limitedQuestions.length ? ` (lấy ${limitedQuestions.length}/${questions.length} câu)` : ''}</div>` : ''}
     `;
 
     if (incQuiz !== false) {
       if (window.APP_EXPORT && window.APP_EXPORT.collectExportedQuestions) {
-        window.APP_EXPORT.collectExportedQuestions('review-hk1', questions);
+        window.APP_EXPORT.collectExportedQuestions('review-hk1', limitedQuestions);
       }
       if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml) {
-        html += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(questions, { isTeacherKey });
+        html += window.APP_TEACHER_BANK.buildQuestionsWorksheetHtml(limitedQuestions, { isTeacherKey });
       }
     }
 

@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261219-e9fa2fdb";
+      window.__APP_BUILD_VERSION__ = "20261219-5b1c9f78";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -52,7 +52,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/core.css?v=bc0cbd41ac" />
+  <link rel="stylesheet" href="css/core.css?v=a760b39265" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -79,7 +79,7 @@
         <span id="stu-pill-text">Đặt Nickname • Lv.1 (0 XP)</span>
       </button>
 
-      <div id="student-mode-switch" class="mode-switch-group" role="group" aria-label="Chọn chế độ học tập">
+      <div id="student-mode-switch" class="mode-switch-group student-only" role="group" aria-label="Chọn chế độ học tập">
         <button type="button" class="mode-switch-btn active" data-appmode="practice" data-ui-label-key="mode_practice"><span class="btn-icon">📘</span> <span class="ui-lbl">Luyện tập</span></button>
         <button type="button" class="mode-switch-btn" data-appmode="challenge" data-ui-label-key="mode_challenge"><span class="btn-icon">⏱️</span> <span class="ui-lbl">Thử thách</span></button>
       </div>
@@ -98,9 +98,9 @@
           <span class="btn-icon">📽️</span>
           <span class="ui-lbl">Trình chiếu</span>
         </button>
-        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật công cụ giáo viên: hiện đáp án, gợi ý, giải thích từng bước">
-          <span class="btn-icon">👩‍🏫</span>
-          <span class="ui-lbl">Chế độ Giáo viên</span>
+        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật/tắt chế độ hiện đáp án, gợi ý và giải thích từng bước khi giảng dạy">
+          <span class="btn-icon">👁️</span>
+          <span class="ui-lbl">Hiện/Ẩn đáp án</span>
         </button>
         <button id="btn-export" class="ctrl-btn" type="button" data-ui-label-key="ctrl_export" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
           <span class="btn-icon">🖨️</span>
@@ -118,23 +118,33 @@
           <span class="btn-icon">👤</span>
           <span class="ui-lbl">Thông tin tài khoản</span>
         </button>
-        <button id="btn-admin" class="ctrl-btn teacher-only admin-only" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
+        <button id="btn-admin" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
           <span class="btn-icon">🔐</span>
           <span>Quản trị</span>
         </button>
-        <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
+        <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
           <span class="btn-icon">✏️</span>
           <span>Sửa tên trực tiếp</span>
         </button>
-        <button id="btn-tour" class="ctrl-btn" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
+        <div id="admin-more-wrap" class="topbar-more-wrap teacher-only admin-only">
+          <button id="btn-admin-more" class="ctrl-btn" type="button" aria-expanded="false" aria-haspopup="true" title="Công cụ phụ: Hướng dẫn & Quy ước">
+            <span class="btn-icon">⚙️</span>
+            <span>Khác ▾</span>
+          </button>
+          <div id="admin-more-menu" class="topbar-more-menu hidden" role="menu">
+            <button id="btn-admin-more-tour" type="button" class="topbar-more-item" role="menuitem">🧭 Hướng dẫn</button>
+            <button id="btn-admin-more-guide" type="button" class="topbar-more-item" role="menuitem">📖 Quy ước</button>
+          </div>
+        </div>
+        <button id="btn-tour" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
           <span class="btn-icon">🧭</span>
           <span class="ui-lbl">Hướng dẫn</span>
         </button>
-        <button id="btn-guide" class="ctrl-btn" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
+        <button id="btn-guide" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
           <span class="btn-icon">📖</span>
           <span class="ui-lbl">Quy ước</span>
         </button>
-        <button id="btn-leaderboard" class="ctrl-btn" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
+        <button id="btn-leaderboard" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
           <span class="btn-icon">🏆</span>
           <span class="ui-lbl">Top 10</span>
         </button>
@@ -142,9 +152,9 @@
           <span class="btn-icon">📤</span>
           <span class="ui-lbl">Chia sẻ</span>
         </button>
-        <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển đổi giữa giao diện Học sinh và Giáo viên">
-          <span class="btn-icon">👩‍🏫</span>
-          <span id="role-switch-label">Giáo viên</span>
+        <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển giữa giao diện Giáo viên và Xem đề như Học sinh">
+          <span id="role-switch-icon" class="btn-icon">👁️</span>
+          <span id="role-switch-label">Xem đề</span>
         </button>
       </div>
     </div>
@@ -641,7 +651,7 @@ service cloud.firestore {
     }
     match /hub_users/{docId} {
       allow create, update: if request.resource.data.keys().hasAll(['clientId', 'lastDevice', 'lastSeenMs']) &amp;&amp; (request.auth == null || request.auth.uid == docId || docId == request.resource.data.clientId);
-      allow read: if isAdmin();
+      allow read: if isAdmin() || (request.auth != null &amp;&amp; request.auth.uid == docId);
     }
     match /hub_visits/{visitId} {
       allow create: if request.resource.data.keys().hasAll(['clientId', 'deviceLabel', 'tsMs']);
@@ -728,6 +738,8 @@ service cloud.firestore {
       <div class="modal-body">
         <div id="student-rank-hero" class="student-rank-hero"></div>
 
+        <div id="stu-cloud-sync-card" class="section-box"></div>
+
         <div class="section-box">
           <h3>🏷️ Lưu Nickname tích lũy điểm</h3>
           <p class="helper-text" style="margin-top:0">Nhập tên hoặc Nickname (VD: <em>Minh Anh 12A1</em>) để lưu điểm XP, chuỗi đúng và mở khóa 12 danh hiệu trên thiết bị này.</p>
@@ -751,6 +763,10 @@ service cloud.firestore {
             <span id="stu-count-pill" class="pill">0 hồ sơ</span>
           </div>
           <div id="student-leaderboard-wrap"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);margin-top:8px">
+          <button type="button" id="btn-stu-switch-teacher" class="small-btn accent-outline">👩‍🏫 Tôi là Giáo viên / Đăng nhập GV</button>
         </div>
       </div>
     </div>
@@ -787,16 +803,16 @@ service cloud.firestore {
   <!-- Core Platform Scripts -->
   <script src="js/core/version-guard.js?v=fe368ccba0"></script>
   <script src="js/core/topic-registry.js?v=d0744913aa"></script>
-  <script src="js/core/student.js?v=4d9c5c0e04"></script>
+  <script src="js/core/student.js?v=8e6afbf4c2"></script>
   <script src="js/core/qr.js?v=4bab917df2"></script>
-  <script src="js/core/cloud.js?v=ba7e1efce4"></script>
+  <script src="js/core/cloud.js?v=7eb3d344c3"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
   <script src="js/core/curated-curator.js?v=3f75f65d28"></script>
   <script src="js/core/practice-session.js?v=1d0c05c441"></script>
   <script src="js/core/teacher-bank.js?v=9469509e25"></script>
-  <script src="js/core/worksheet-export.js?v=706d27944c"></script>
+  <script src="js/core/worksheet-export.js?v=f629431e6d"></script>
 
   <!-- Chuyên đề 1: Di truyền phân tử -->
   <script src="js/modules/molecular/molecular-data.js?v=2018591f06"></script>
@@ -837,10 +853,10 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
   <script src="js/modules/review-hk1/hk1-parser.js?v=c81f470625"></script>
   <script src="js/modules/review-hk1/hk1-curated-exams.js?v=74f6407555"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=c1cf257291"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=b3b1e30319"></script>
 
   <!-- App Shell Bootstrap -->
   <script src="js/core/fun-fx.js?v=8a1c78ee19"></script>
-  <script src="js/core/app-shell.js?v=5c1153cc15"></script>
+  <script src="js/core/app-shell.js?v=4b613e402f"></script>
 </body>
 </html>

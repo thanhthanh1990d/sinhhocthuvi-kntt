@@ -1689,8 +1689,68 @@ body.role-student .teacher-only {
   display: none !important;
 }
 
+body.role-student:not(.teacher-preview-active) #btn-switch-role {
+  display: none !important;
+}
+
 body.role-teacher .student-only {
   display: none !important;
+}
+
+.ctrl-btn.admin-accent {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.34));
+  border-color: rgba(252, 211, 77, 0.72);
+  color: #fef3c7;
+}
+.ctrl-btn.admin-accent:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.44), rgba(217, 119, 6, 0.5));
+  color: #ffffff;
+}
+
+.student-pill-btn.is-teacher-pill {
+  background: rgba(14, 165, 233, 0.24);
+  border-color: rgba(125, 211, 252, 0.55);
+}
+.student-pill-btn.is-admin-pill {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(253, 224, 71, 0.65);
+}
+
+.topbar-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.topbar-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 175px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
+  padding: 5px;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.topbar-more-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+.topbar-more-item:hover {
+  background: #f1f5f9;
 }
 
 /* Collapsible Exam/Practice Structure Accordion */
