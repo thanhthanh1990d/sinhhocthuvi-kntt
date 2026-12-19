@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261218-4a6a4906` |
+| **Phiên bản mới nhất đã đóng gói** | `20261219-5b1c9f78` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261218-4a6a4906`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261219-5b1c9f78`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -67,8 +67,18 @@
     - Chuyển sang kiến trúc **Hybrid Local-First theo lô 20 câu** (`solveQuestionBatchesWithGemini`, giãn nhịp `850ms`, giữ phần đã giải nếu lỗi quota, thanh tiến trình trực tiếp & **`➕ Nạp nối tiếp`** `st.appendMode`); thêm `analyzeSourceGradeAndSubject` cảnh báo lệch Khối 10/11/12 hoặc lệch Môn không phải Sinh học.
     - Giải mã **Word MathType OLE (`Equation.DSMT4` MTEF v5 & `Equation.3` MTEF v3) + fallback `.wmf`** (`readDocxZipEntries`, `readOleEquationNativeStream`, `decodeMtefEquationStream`, `decodeWmfMathText`) ngay trên trình duyệt để đọc công thức kiểu gene liên kết (`AB/ab`, `Ab/aB`, dấu `×`, `|`) trong cả đoạn văn lẫn ô bảng.
     - Hoàn thiện bóc tách đa phần/đa chủ đề (`detectDocumentSectionPart`, `isShortTopicHeadingLine`): bỏ qua tiêu đề bài học ngắn, tách chuẩn `I/II/III/IV`, Đúng/Sai dùng `I. II. III. IV.` hoặc 3–4 ý, đáp án `Đáp án là: ...`, chống trùng & xóa ảnh (`🗑️ Xóa ảnh`), ghép ảnh/bảng theo **đúng vị trí khối câu** (`st.docxMedia.blocks` trong `attachStudioMediaToDraft`) để không dán chéo giữa các phần; hỗ trợ đầy đủ **`type: 'essay'` (Phần IV Tự luận)** ở Studio, Luyện theo dạng, Thi thử online (HS gõ dàn ý + xem hướng dẫn chấm, không tính điểm tự động) và Xuất Word/PDF.
+  - **Gộp bộ đề trùng, Lọc tiêu đề & Dán ảnh trong Sửa nhanh (`20261219-b5570dd5`):**
+    - Thêm công cụ **`🧩 Gộp bộ đề`** (`mergeOwnQuestionSets`) trong `5. Kho đề & Nguồn chung` (lọc theo khối 10/11/12, chọn nhiều bộ Cloud/Local để hợp nhất, tự khử trùng câu ưu tiên giữ bản có ảnh/bảng/giải thích, tùy chọn xóa bộ cũ) + nút **`📥 Mở vào Studio`** trên từng thẻ bộ đề.
+    - Mở rộng `isStandaloneSubheadingLine` lọc bỏ tiêu đề 2 dòng dạng `"Miễn dịch ở động vật\nB. MỘT SỐ CÂU HỎI THAM KHẢO"`; đồng bộ `QUESTION_VISUAL_HINT_RE` & gắn nút **`📋 Dán ảnh/bảng`**, **`🖼️ Chọn ảnh`**, **`🗑️ Xóa ảnh`** ngay trong hộp `✏️ Sửa` (giữ nguyên dữ liệu đang gõ nhờ `syncActiveEditBox`).
+  - **Admin đổi tên tính năng trực tiếp, Âm thanh & Nút cảnh báo nhấp nháy (`20261219-e9fa2fdb`):**
+    - Bổ sung chế độ **`✏️ Sửa tên trực tiếp`** (`#btn-admin-edit-labels`, chạm/click trực tiếp lên `[data-ui-label-key]` trên PC/Mobile qua `#sh12-label-rename-modal`) và tab Admin **`🏷️ Tên tính năng`** (`#admin-tab-labels`), lưu lên `hub_settings/platform` (`uiLabels`) & tự đồng bộ sang mọi người dùng qua `APP_SHELL.applyPlatformLabels()` + `APP_TOPICS.setLabelOverrides()`.
+    - Bổ sung âm thanh cảnh báo riêng (`APP_FUN_FX.playAlert`, `startAlertObserver`) kèm hiệu ứng đổi màu nhấp nháy (`.fx-alert-btn`, `.fx-alert-box`, `.feedback-box.error`) cho các cảnh báo lỗi thao tác.
+  - **Phân tách thanh công cụ 3 vai trò, Tự đăng nhập GV/Admin, Giới hạn xuất 150 câu & Đồng bộ Google Học sinh (`20261219-5b1c9f78`):**
+    - Sửa `handleEntrySignedInUser` & `onAuthChange` để khi **Giáo viên / Quản trị** đăng nhập Google/Email sẽ tự nhận đúng vai trò (`role-teacher`/`role-admin`), đóng popup chào mừng và tự bật sẵn `teacherMode = true`.
+    - **Học sinh:** ẩn nút `Giáo viên` khỏi thanh công cụ chính (chuyển vào `#student-modal` & màn hình chào mừng), giữ `Xuất Word/PDF` ở chế độ Phiếu Học sinh (không đáp án) kèm **giới hạn tối đa `150` câu/lần xuất** (`MAX_EXPORT_QUESTIONS`), bổ sung **đăng nhập & đồng bộ Google Cloud** trong `#student-modal` (`restoreStudentProgressForUser`, `APP_STUDENT.exportCloudSnapshot` / `importAndMergeCloudSnapshot` qua `hub_leaderboard/uid_{uid}` & `hub_users/{uid}`).
+    - **Giáo viên & Quản trị:** ẩn cụm HS (`Luyện tập | Thử thách`, `Top 10`, `Lv.X (XP)`), đổi pill danh tính thành **`👩‍🏫 GV: [Tên]`** / **`🛡️ Admin: [Tên]`**, đổi nút bật/tắt đáp án thành **`👁️ Hiện/Ẩn đáp án`**, nút chuyển góc nhìn thành **`👁️ Xem đề`** (`↩️ Về giao diện GV` khi xem thử), làm nổi bật cụm Admin (`.admin-accent`) & gom `Hướng dẫn`/`Quy ước` vào menu **`⚙️ Khác ▾`** (`#admin-more-wrap`).
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
-  1. Kiểm chứng thực tế: Thầy nạp lại file Word Sinh 11 vào **4. Tạo đề AI** ở phiên sau nếu có thêm mẫu đề cấu trúc mới.
+  1. Kiểm chứng thực tế: Thử đăng nhập bằng tài khoản **Giáo viên** và **Quản trị** trực tiếp trên bản web GitHub Pages để xác nhận luồng tự vào thẳng chế độ GV/Admin & nút **`⚙️ Khác ▾`** / **`👁️ Xem đề`**.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
-  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
+  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
   4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
