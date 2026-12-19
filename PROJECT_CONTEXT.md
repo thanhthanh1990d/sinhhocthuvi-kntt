@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261219-d74b88dc` |
+| **Phiên bản mới nhất đã đóng gói** | `20261219-91a912c5` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261219-d74b88dc`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261219-91a912c5`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -82,6 +82,10 @@
     - Header 3 tầng mỏng (ẩn `#app-version-pill` trên mobile hết đè nút `☰`, chuyển mã phiên bản vào cuối menu `☰` `#mobile-menu-version`), giữ Pill `Lv` + `Luyện tập | Thử thách` cùng 1 hàng cả ở `<= 480px`, dropdown chuyên đề 1 dòng, banner lớp gọn `🏫 Lớp: gv_admin [×]`.
     - Chỉ trên mobile (`<= 768px`): ẩn mô tả dài sau nút **`ℹ️ Mô tả`** (`.mobile-desc-toggle` / `.mobile-collapsible-desc`), Trang Tổng quan 4 nút lưới `2×2`, Chuyên đề 7 đổi 3 nút chọn Khối thành 1 hàng **`Khối 10 | Khối 11 | Khối 12`**.
     - Bỏ hẳn linh vật Chibi (`js/core/fun-fx.js`, ngừng gọi `ensureMascot`), giữ nguyên âm thanh SFX, Confetti, nhãn `+XP` và cảnh báo nhấp nháy.
+  - **Tối ưu không gian tương tác Thi thử, Luyện tập, 7 Chuyên đề & nút `▲` (`20261219-91a912c5`):**
+    - **Thi thử (`review-hk1-module.js`, `review-hk1.css`):** gộp `.hk1-exam-sticky-bar` còn **1 đồng hồ đếm ngược duy nhất** + `Đã làm X/Y` + **`📋 Đáp án`** + `🏁 Nộp` + `✕`; ẩn đồng hồ/nút nộp trùng trong sidebar trên mobile (`<= 860px`); mặc định thu gọn `Bảng đáp án` để `Câu 1` hiện ngay; nâng cấp `getExamQuestionChipInfo()` hiển thị đáp án đã chọn ngay trên ô (`1: A`, `19: ĐSĐ-`, `23: 12`, `2: —`).
+    - **Luyện tập (`practice-session.js`, `core.css`):** thêm thanh `.ps-live-bar` có **đồng hồ đếm lên (`MM:SS`)**, `Đã làm X/Y`, nút **`📋 Đáp án`** (thu gọn mặc định, xem lựa chọn từng câu & bấm nhảy nhanh) và nút **`🏁 Kết thúc`**.
+    - **Dùng chung HS & GV (`app-shell.js`):** thêm nút tròn **`▲` quay về đầu trang** (`#btn-scroll-top`, tự hiện khi `scrollY > 260`) và cơ chế **`enhanceMobileDescriptions()`** dùng `MutationObserver` tự thu gọn mô tả dài (`>= 55` ký tự) thành nút **`ℹ️ Mô tả`** trên mobile (`<= 768px`) cho cả 7 chuyên đề (bao gồm `.title-row + p.helper-text`, `strong + div.helper-text`).
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Kiểm chứng thực tế: Thử đăng nhập bằng tài khoản **Giáo viên** và **Quản trị** trực tiếp trên bản web GitHub Pages để xác nhận luồng tự vào thẳng chế độ GV/Admin & nút **`⚙️ Khác ▾`** / **`👁️ Xem đề`**.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
