@@ -49,6 +49,50 @@
    * ========================================================================== */
   let historyStore = safeLoad(HISTORY_KEY, {});
   const runtimeSessions = {}; // bucketKey -> { limit, mode, pickedIds, finished, startedAt, initialSeenCount }
+  let activePracticeTimerId = null;
+
+  function fmtPracticeClock(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const mm = String(Math.floor(s / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    return `${mm}:${ss}`;
+  }
+
+  function formatPracticeChip(q, idx, st) {
+    const num = idx + 1;
+    if (!st) return { cls: '', label: `${num}: —`, title: `Câu ${num}: Chưa làm` };
+    if (q.type === 'tf') {
+      const total = (q.statements || []).length || 4;
+      let code = '';
+      let done = 0;
+      let right = 0;
+      for (let si = 0; si < total; si++) {
+        const sObj = st[`s_${si}`];
+        if (sObj) {
+          done++;
+          if (sObj.isCorrect) right++;
+          code += sObj.chosen ? 'Đ' : 'S';
+        } else {
+          code += '-';
+        }
+      }
+      if (!done) return { cls: '', label: `${num}: —`, title: `Câu ${num}: Chưa làm` };
+      const cls = done < total ? 'partial' : (right === total ? 'correct' : (right > 0 ? 'partial' : 'wrong'));
+      return { cls, label: `${num}: ${code}`, title: `Câu ${num} (Đ/S): ${code}` };
+    }
+    if (q.type === 'mcq' && typeof st.chosen === 'number') {
+      const ch = String.fromCharCode(65 + st.chosen);
+      const cls = st.checked ? (st.isCorrect ? 'correct' : 'wrong') : 'answered';
+      return { cls, label: `${num}: ${ch}`, title: `Câu ${num}: Chọn ${ch}` };
+    }
+    if (st.checked || st.chosen !== undefined) {
+      const raw = st.chosen !== undefined ? String(st.chosen).trim() : '';
+      const val = raw ? (raw.length > 5 ? `${raw.slice(0, 5)}…` : raw) : '✓';
+      const cls = st.checked ? (st.isCorrect ? 'correct' : 'wrong') : 'answered';
+      return { cls, label: `${num}: ${val}`, title: `Câu ${num}: ${raw || 'Đã làm'}` };
+    }
+    return { cls: '', label: `${num}: —`, title: `Câu ${num}: Chưa làm` };
+  }
 
   function getBucketKey(topicId, scopeKey = 'all') {
     return `${getProfileKey()}::${topicId}::${scopeKey || 'all'}`;
@@ -229,6 +273,24 @@
             </div>
           </div>
         ` : `
+          <div class="ps-live-bar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span id="${pId}-clock" class="ps-clock-pill">⏱️ ${fmtPracticeClock((Date.now() - (sess.startedAt || Date.now())) / 1000)}</span>
+              <span style="font-size:0.8rem;color:#0369a1;font-weight:700">Đã làm ${answeredInBatch}/${items.length}</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <button type="button" id="${pId}-toggle-pal" class="small-btn primary-outline" style="min-height:32px;padding:3px 9px;font-size:0.78rem" aria-expanded="false">📋 Đáp án</button>
+              <button type="button" id="${pId}-finish" class="small-btn danger-outline" style="min-height:32px;padding:3px 9px;font-size:0.78rem">🏁 Kết thúc</button>
+            </div>
+            <div id="${pId}-palette" class="ps-palette-drawer hidden">
+              <div class="ps-palette-grid">
+                ${items.map((q, idx) => {
+                  const ci = formatPracticeChip(q, idx, answerStateMap[q.id]);
+                  return `<button type="button" class="ps-palette-chip ${ci.cls}" data-ps-jump-q="${escapeHtml(q.id)}" data-ps-jump-idx="${idx}" title="${escapeHtml(ci.title)}">${escapeHtml(ci.label)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
           <details class="prac-cfg-details" style="margin:0;border:none;background:transparent;padding:0">
             <summary>
               <span>⚙️ Cấu trúc đề &amp; Số câu (Đang hiện ${items.length}/${totalPool} câu)</span>
@@ -253,9 +315,6 @@
                 </label>
                 <span class="pill">Đã làm: ${info.seenCount}/${totalPool}</span>
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <button type="button" id="${pId}-finish" class="small-btn danger-outline">🏁 Kết thúc luyện tập</button>
-              </div>
             </div>
           </details>
         `}
@@ -276,6 +335,48 @@
   function bindSessionBar({ topicId, scopeKey = 'all', fullList = [], onRerender, onClearAnswers }) {
     const pId = `ps_${topicId}`;
     const sess = getSession(topicId, scopeKey);
+
+    if (activePracticeTimerId) {
+      clearInterval(activePracticeTimerId);
+      activePracticeTimerId = null;
+    }
+    const clockEl = $(`${pId}-clock`);
+    if (clockEl && !sess.finished) {
+      if (!sess.startedAt) sess.startedAt = Date.now();
+      const tick = () => {
+        const el = $(`${pId}-clock`);
+        if (!el || !document.body.contains(el)) {
+          clearInterval(activePracticeTimerId);
+          activePracticeTimerId = null;
+          return;
+        }
+        el.textContent = `⏱️ ${fmtPracticeClock((Date.now() - sess.startedAt) / 1000)}`;
+      };
+      activePracticeTimerId = setInterval(tick, 1000);
+    }
+
+    const palBtn = $(`${pId}-toggle-pal`);
+    const palBox = $(`${pId}-palette`);
+    if (palBtn && palBox) {
+      palBtn.onclick = () => {
+        const closed = palBox.classList.toggle('hidden');
+        palBtn.setAttribute('aria-expanded', closed ? 'false' : 'true');
+      };
+      palBox.querySelectorAll('[data-ps-jump-q]').forEach(btn => {
+        btn.onclick = () => {
+          const qid = btn.dataset.psJumpQ;
+          const idx = Number(btn.dataset.psJumpIdx);
+          const cards = document.querySelectorAll('.hk1-q-card, .prac-q-card, [data-qid]');
+          let target = document.getElementById(`q-${qid}`) || document.querySelector(`[data-qid="${qid}"]`);
+          if (!target && cards[idx]) target = cards[idx];
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            palBox.classList.add('hidden');
+            palBtn.setAttribute('aria-expanded', 'false');
+          }
+        };
+      });
+    }
 
     if ($(`${pId}-limit`)) {
       $(`${pId}-limit`).onchange = e => {

@@ -434,10 +434,37 @@
     position: static;
     max-height: none;
     order: -1;
+    margin-bottom: 10px;
+  }
+  .hk1-exam-sidebar.mobile-collapsed {
+    display: none;
+  }
+  #hk1-exam-side-clock,
+  #btn-hk1-ex-submit-side {
+    display: none !important;
   }
   .hk1-nav-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+.hk1-palette-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #38bdf8;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hk1-palette-toggle-btn.open {
+  background: #0284c7;
+  color: #ffffff;
 }
 
 @media (max-width: 768px) {

@@ -4085,6 +4085,84 @@ window.APP_SHELL = (function () {
     });
   }
 
+  /* ================= SCROLL-TO-TOP & MOBILE AUTO DESCRIPTION COLLAPSER ================= */
+  function initScrollTopButton() {
+    if ($('btn-scroll-top')) return;
+    const btn = document.createElement('button');
+    btn.id = 'btn-scroll-top';
+    btn.type = 'button';
+    btn.className = 'btn-scroll-top';
+    btn.title = 'Quay về đầu trang';
+    btn.setAttribute('aria-label', 'Quay về đầu trang');
+    btn.textContent = '▲';
+    btn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.appendChild(btn);
+    const syncVis = () => btn.classList.toggle('visible', window.scrollY > 260);
+    window.addEventListener('scroll', syncVis, { passive: true });
+    syncVis();
+  }
+
+  function enhanceMobileDescriptions(rootEl) {
+    const scope = rootEl || $('topic-mount');
+    if (!scope || !scope.querySelectorAll) return;
+    const selectors = [
+      '.topic-hero > p',
+      '.title-row + p.helper-text',
+      '.title-row + div.helper-text',
+      '.section-title-row p.helper-text',
+      '.section-title-row div.helper-text',
+      '.card-head p.helper-text',
+      '.card-header p.helper-text',
+      '.hk1-tab-panel .section-box > p.helper-text',
+      '.panel-head p.helper-text',
+      '.section-box > h3 + p.helper-text',
+      'strong + div.helper-text'
+    ];
+    const nodes = scope.querySelectorAll(selectors.join(','));
+    nodes.forEach(p => {
+      if (p.dataset.mobDescInit === '1') return;
+      if (p.classList.contains('mobile-collapsible-desc') || p.classList.contains('keep-visible')) return;
+      if (p.closest('.feedback-box') || p.closest('.modal') || p.closest('.hk1-q-card')) return;
+      const text = (p.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 55) return;
+      p.dataset.mobDescInit = '1';
+      p.classList.add('mobile-collapsible-desc');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mobile-desc-toggle';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = 'ℹ️ Mô tả';
+      btn.style.margin = '2px 0 4px';
+      btn.onclick = e => {
+        e.stopPropagation();
+        const isOpen = p.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        btn.textContent = isOpen ? 'ℹ️ Ẩn mô tả' : 'ℹ️ Mô tả';
+      };
+
+      const prev = p.previousElementSibling;
+      if (prev && /^H[1-5]$/.test(prev.tagName)) {
+        prev.insertAdjacentElement('afterend', btn);
+      } else {
+        p.insertAdjacentElement('beforebegin', btn);
+      }
+    });
+  }
+
+  function initAutoMobileDescriptions() {
+    const mountEl = $('topic-mount');
+    if (!mountEl || typeof MutationObserver === 'undefined') return;
+    let timer = null;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => enhanceMobileDescriptions(mountEl), 60);
+    };
+    const obs = new MutationObserver(schedule);
+    obs.observe(mountEl, { childList: true, subtree: true });
+    schedule();
+  }
+
   function init() {
     if (CLOUD) {
       CLOUD.onAuthChange(async user => {
@@ -4135,6 +4213,8 @@ window.APP_SHELL = (function () {
     updateSoundUI();
     renderStudentPill();
     renderFooter();
+    initScrollTopButton();
+    initAutoMobileDescriptions();
     if ($('mobile-menu-version') && window.__APP_BUILD_VERSION__) {
       $('mobile-menu-version').textContent = `Phiên bản v${window.__APP_BUILD_VERSION__}`;
     }

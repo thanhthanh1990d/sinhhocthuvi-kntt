@@ -561,26 +561,33 @@
     if (q.type === 'mcq') {
       if (typeof ans === 'number') {
         const ch = String.fromCharCode(65 + ans);
-        return { cls: 'answered', label: `${num}·${ch}`, title: `Câu ${num}: Đã chọn ${ch}` };
+        return { cls: 'answered', label: `${num}: ${ch}`, title: `Câu ${num}: Đã chọn ${ch}` };
       }
-      return { cls: '', label: String(num), title: `Câu ${num}: Chưa chọn đáp án` };
+      return { cls: '', label: `${num}: —`, title: `Câu ${num}: Chưa chọn đáp án` };
     }
     if (q.type === 'tf') {
       const stObj = (ans && typeof ans === 'object') ? ans : {};
       const total = (q.statements || []).length || 4;
       const done = Object.keys(stObj).filter(k => typeof stObj[k] === 'boolean').length;
-      if (done === 0) return { cls: '', label: String(num), title: `Câu ${num} (Đ/S): Chưa làm` };
-      if (done < total) return { cls: 'partial', label: `${num} (${done}/${total})`, title: `Câu ${num} (Đ/S): Mới chọn ${done}/${total} ý` };
-      return { cls: 'answered', label: `${num}·ĐS`, title: `Câu ${num} (Đ/S): Đã làm đủ ${total}/${total} ý` };
+      if (done === 0) return { cls: '', label: `${num}: —`, title: `Câu ${num} (Đ/S): Chưa làm` };
+      let tfCode = '';
+      for (let si = 0; si < total; si++) {
+        tfCode += typeof stObj[si] === 'boolean' ? (stObj[si] ? 'Đ' : 'S') : '-';
+      }
+      if (done < total) return { cls: 'partial', label: `${num}: ${tfCode}`, title: `Câu ${num} (Đ/S): ${tfCode} (${done}/${total} ý)` };
+      return { cls: 'answered', label: `${num}: ${tfCode}`, title: `Câu ${num} (Đ/S): ${tfCode}` };
     }
     if (q.type === 'essay') {
       const raw = String(ans ?? '').trim();
-      if (raw) return { cls: 'answered', label: `${num}·TL`, title: `Câu ${num} (Tự luận): Đã nhập ghi chú` };
-      return { cls: '', label: `${num}·TL`, title: `Câu ${num} (Tự luận): Tham khảo / tự gõ` };
+      if (raw) return { cls: 'answered', label: `${num}: ✓`, title: `Câu ${num} (Tự luận): Đã nhập ghi chú` };
+      return { cls: '', label: `${num}: TL`, title: `Câu ${num} (Tự luận): Tham khảo / tự gõ` };
     }
     const raw = String(ans ?? '').trim();
-    if (raw) return { cls: 'answered', label: `${num}·✓`, title: `Câu ${num} (Số): Đã nhập "${raw}"` };
-    return { cls: '', label: String(num), title: `Câu ${num} (Số): Chưa nhập đáp án` };
+    if (raw) {
+      const shortVal = raw.length > 5 ? `${raw.slice(0, 5)}…` : raw;
+      return { cls: 'answered', label: `${num}: ${shortVal}`, title: `Câu ${num} (Số): Đã nhập "${raw}"` };
+    }
+    return { cls: '', label: `${num}: —`, title: `Câu ${num} (Số): Chưa nhập đáp án` };
   }
 
   function isExamQuestionDone(q, ans) {
@@ -2824,14 +2831,14 @@
 
       box.innerHTML = `
         <div class="hk1-exam-sticky-bar">
-          <div>
-            <strong>📝 Đang làm đề ${escapeHtml(gm.short)} (${ex.questions.length} câu)</strong>
-            <div id="hk1-ex-prog-text" style="font-size:0.82rem;color:#0369a1;font-weight:700">Đã làm ${doneCount}/${ex.questions.length} câu</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+            <span id="hk1-exam-clock" class="ch-timer-pill ${ex.timeLeft <= 120 ? 'danger' : ''}" style="font-size:0.86rem;padding:4px 10px">⏱️ ${formatClock(ex.timeLeft)}</span>
+            <span id="hk1-ex-prog-text" style="font-size:0.82rem;color:#0369a1;font-weight:700;white-space:nowrap">Đã làm ${doneCount}/${ex.questions.length}</span>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <span id="hk1-exam-clock" class="ch-timer-pill ${ex.timeLeft <= 120 ? 'danger' : ''}">⏱️ ${formatClock(ex.timeLeft)}</span>
-            <button type="button" id="btn-hk1-ex-submit" class="ctrl-btn export-primary">🏁 Nộp bài & Chấm điểm</button>
-            <button type="button" id="btn-hk1-ex-cancel" class="small-btn danger-outline">✕ Hủy</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <button type="button" id="btn-hk1-toggle-palette" class="hk1-palette-toggle-btn" aria-expanded="false" aria-controls="hk1-exam-sidebar-el">📋 Đáp án</button>
+            <button type="button" id="btn-hk1-ex-submit" class="ctrl-btn export-primary" style="min-height:36px;padding:5px 11px;font-size:0.84rem">🏁 Nộp</button>
+            <button type="button" id="btn-hk1-ex-cancel" class="small-btn danger-outline" style="min-height:36px;padding:4px 9px">✕</button>
           </div>
         </div>
 
@@ -2845,7 +2852,7 @@
             </div>
           </div>
 
-          <aside class="hk1-exam-sidebar" aria-label="Bảng tổng hợp đáp án theo câu">
+          <aside id="hk1-exam-sidebar-el" class="hk1-exam-sidebar mobile-collapsed" aria-label="Bảng tổng hợp đáp án theo câu">
             <div class="hk1-sidebar-head">
               <strong style="font-size:0.92rem">📋 Bảng đáp án</strong>
               <span id="hk1-exam-side-clock" class="ch-timer-pill ${ex.timeLeft <= 120 ? 'danger' : ''}" style="font-size:0.84rem;padding:4px 10px">⏱️ ${formatClock(ex.timeLeft)}</span>
@@ -2878,6 +2885,15 @@
       $('btn-hk1-ex-submit').onclick = finishExamRun;
       if ($('btn-hk1-ex-submit-bottom')) $('btn-hk1-ex-submit-bottom').onclick = finishExamRun;
       if ($('btn-hk1-ex-submit-side')) $('btn-hk1-ex-submit-side').onclick = finishExamRun;
+      if ($('btn-hk1-toggle-palette') && $('hk1-exam-sidebar-el')) {
+        $('btn-hk1-toggle-palette').onclick = () => {
+          const sb = $('hk1-exam-sidebar-el');
+          const collapsed = sb.classList.toggle('mobile-collapsed');
+          $('btn-hk1-toggle-palette').classList.toggle('open', !collapsed);
+          $('btn-hk1-toggle-palette').setAttribute('aria-expanded', !collapsed ? 'true' : 'false');
+          if (!collapsed) sb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+      }
       $('btn-hk1-ex-cancel').onclick = () => {
         stopExamTimer();
         ex.phase = 'setup';
@@ -2885,7 +2901,16 @@
       };
 
       box.querySelectorAll('[data-ex-jump]').forEach(btn => {
-        btn.onclick = () => jumpToQuestionElement(btn.dataset.exJump);
+        btn.onclick = () => {
+          if (window.innerWidth <= 860 && $('hk1-exam-sidebar-el')) {
+            $('hk1-exam-sidebar-el').classList.add('mobile-collapsed');
+            if ($('btn-hk1-toggle-palette')) {
+              $('btn-hk1-toggle-palette').classList.remove('open');
+              $('btn-hk1-toggle-palette').setAttribute('aria-expanded', 'false');
+            }
+          }
+          jumpToQuestionElement(btn.dataset.exJump);
+        };
       });
 
       if ($('btn-hk1-jump-unanswered')) {
