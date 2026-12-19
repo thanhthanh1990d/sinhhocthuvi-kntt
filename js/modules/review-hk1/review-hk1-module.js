@@ -290,9 +290,19 @@
       curatedTitle: 'Bộ Nguồn Chung Cuối Kỳ I — Sinhhocthuvi-KNTT',
       curatedTier: 'basic',
       activeSharedSet: null,
-      cloudLoaded: false
+      cloudLoaded: false,
+      teacherMergeOpen: false,
+      teacherMergeGrade: 12,
+      teacherMergeIds: [],
+      teacherMergeTitle: '',
+      teacherMergeDeleteOld: true,
+      teacherMergeStatus: '',
+      teacherMergeStatusKind: 'info',
+      teacherMergeBusy: false
     }
   };
+
+  const QUESTION_VISUAL_HINT_RE = /(hình\s*(?:\d+[a-z]?|[a-z](?=\s|\.|,|:|\))|vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|(?:dựa\s*(?:vào|trên)|quan\s*sát|theo|ở|trong|từ|xem)\s+(?:hình|ảnh|bảng|sơ\s*đồ|đồ\s*thị|biểu\s*đồ)|đồ\s*thị|biểu\s*đồ|sơ\s*đồ|bảng\s*(?:sau|số\s*liệu|dưới|trên|kết\s*quả|\d+)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -1315,7 +1325,7 @@
   function auditExamQuestions(questions, spec, grade) {
     const all = Array.isArray(questions) ? questions : [];
     const CURATOR = window.APP_CURATOR;
-    const visRe = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+    const visRe = QUESTION_VISUAL_HINT_RE;
     const stemCounts = {};
     all.forEach(q => {
       const k = normExamStemKey(q);
@@ -3792,7 +3802,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             list[0].imageDataUrl = freshImgs[0];
           } else {
             let pIdx = 0;
-            const visReAttach = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i;
+            const visReAttach = QUESTION_VISUAL_HINT_RE;
             list.forEach(q => {
               if (pIdx >= freshImgs.length) return;
               if (!q.imageDataUrl && visReAttach.test(q.question || '')) {
@@ -4026,6 +4036,57 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     }
 
+    const syncActiveEditBox = idx => {
+      if (st.editingIdx !== idx) return;
+      const q = st.draftQuestions[idx];
+      if (!q) return;
+      const editBox = box.querySelector('.hk1-studio-edit-box');
+      if (!editBox) return;
+      const qEl = editBox.querySelector(`[data-edit-q="${idx}"]`);
+      const chEl = editBox.querySelector(`[data-edit-ch="${idx}"]`);
+      const lvEl = editBox.querySelector(`[data-edit-level="${idx}"]`);
+      const expEl = editBox.querySelector(`[data-edit-exp="${idx}"]`);
+      if (qEl && qEl.value.trim()) q.question = qEl.value.trim();
+      if (chEl) q.chapter = Number(chEl.value) || 1;
+      if (lvEl) q.level = lvEl.value || 'NB';
+      if (q.type === 'mcq') {
+        q.options = [0, 1, 2, 3].map(oi => {
+          const inp = editBox.querySelector(`[data-edit-opt="${idx}:${oi}"]`);
+          return inp ? inp.value.trim() : ((q.options && q.options[oi]) || '');
+        });
+        const rSel = editBox.querySelector(`input[name="edit-mcq-ans-${idx}"]:checked`);
+        if (rSel) q.answer = Number(rSel.value) || 0;
+        q.needsAiSolve = !(typeof q.answer === 'number' && q.answer >= 0 && q.answer < 4);
+      } else if (q.type === 'tf') {
+        q.statements = (q.statements || []).map((s, si) => {
+          const tInp = editBox.querySelector(`[data-edit-st-text="${idx}:${si}"]`);
+          const aBtn = editBox.querySelector(`[data-edit-st-ans="${idx}:${si}"]`);
+          const eInp = editBox.querySelector(`[data-edit-st-exp="${idx}:${si}"]`);
+          return {
+            text: tInp ? tInp.value.trim() : (s.text || ''),
+            answer: aBtn ? (aBtn.dataset.val === 'true') : Boolean(s.answer),
+            explain: eInp ? eInp.value.trim() : (s.explain || '')
+          };
+        });
+        q.needsAiSolve = q.statements.some(s => s.answer === null || s.answer === undefined);
+      } else if (q.type === 'short') {
+        const sInp = editBox.querySelector(`[data-edit-short="${idx}"]`);
+        if (sInp) {
+          const val = parseNumericInput(sInp.value);
+          if (Number.isFinite(val)) {
+            q.answer = val;
+            q.needsAiSolve = false;
+          }
+        }
+      } else if (q.type === 'essay') {
+        q.needsAiSolve = false;
+      }
+      if (expEl && q.type !== 'tf') {
+        q.explanation = expEl.value.trim();
+        q.needsAiExplain = !q.explanation;
+      }
+    };
+
     box.querySelectorAll('[data-draft-paste]').forEach(btn => {
       btn.onclick = async () => {
         const idx = Number(btn.dataset.draftPaste);
@@ -4034,6 +4095,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           reader.onload = () => {
             if (st.draftQuestions[idx]) {
               const sy = window.scrollY;
+              syncActiveEditBox(idx);
               const newUrl = String(reader.result || '');
               st.draftQuestions[idx].imageDataUrl = newUrl;
               st.draftQuestions[idx].imageDataUrls = newUrl ? [newUrl] : [];
@@ -4053,6 +4115,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ).filter(r => r.some(Boolean));
           if (!rows.length) return false;
           const sy = window.scrollY;
+          syncActiveEditBox(idx);
           st.draftQuestions[idx].tableHtml = `<table class="ws-geno-table" style="margin:6px 0;width:auto"><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
           renderStudioTab();
           window.scrollTo(0, sy);
@@ -4121,6 +4184,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           reader.onload = () => {
             if (st.draftQuestions[idx]) {
               const sy = window.scrollY;
+              syncActiveEditBox(idx);
               const newUrl = String(reader.result || '');
               st.draftQuestions[idx].imageDataUrl = newUrl;
               st.draftQuestions[idx].imageDataUrls = newUrl ? [newUrl] : [];
@@ -4139,6 +4203,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const q = st.draftQuestions[idx];
         if (!q) return;
         const sy = window.scrollY;
+        syncActiveEditBox(idx);
         delete q.imageDataUrl;
         delete q.imageDataUrls;
         renderStudioTab();
@@ -4192,57 +4257,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const idx = Number(btn.dataset.draftEditSave);
         const q = st.draftQuestions[idx];
         if (!q) return;
-        const card = btn.closest('.hk1-draft-card');
-        if (!card) return;
         const sy = window.scrollY;
-        const qEl = card.querySelector(`[data-edit-q="${idx}"]`);
-        const chEl = card.querySelector(`[data-edit-ch="${idx}"]`);
-        const lvEl = card.querySelector(`[data-edit-level="${idx}"]`);
-        const expEl = card.querySelector(`[data-edit-exp="${idx}"]`);
-
-        if (qEl && qEl.value.trim()) q.question = qEl.value.trim();
-        if (chEl) q.chapter = Number(chEl.value) || 1;
-        if (lvEl) q.level = lvEl.value || 'NB';
-
-        if (q.type === 'mcq') {
-          const newOpts = [0, 1, 2, 3].map(oi => {
-            const inp = card.querySelector(`[data-edit-opt="${idx}:${oi}"]`);
-            return inp ? inp.value.trim() : ((q.options && q.options[oi]) || '');
-          });
-          q.options = newOpts;
-          const rSel = card.querySelector(`input[name="edit-mcq-ans-${idx}"]:checked`);
-          if (rSel) q.answer = Number(rSel.value) || 0;
-          q.needsAiSolve = !(typeof q.answer === 'number' && q.answer >= 0 && q.answer < 4);
-        } else if (q.type === 'tf') {
-          const curStmts = Array.isArray(q.statements) ? q.statements : [];
-          q.statements = curStmts.map((s, si) => {
-            const tInp = card.querySelector(`[data-edit-st-text="${idx}:${si}"]`);
-            const aBtn = card.querySelector(`[data-edit-st-ans="${idx}:${si}"]`);
-            const eInp = card.querySelector(`[data-edit-st-exp="${idx}:${si}"]`);
-            return {
-              text: tInp ? tInp.value.trim() : (s.text || ''),
-              answer: aBtn ? (aBtn.dataset.val === 'true') : Boolean(s.answer),
-              explain: eInp ? eInp.value.trim() : (s.explain || '')
-            };
-          });
-          q.needsAiSolve = q.statements.some(s => s.answer === null || s.answer === undefined);
-        } else if (q.type === 'short') {
-          const sInp = card.querySelector(`[data-edit-short="${idx}"]`);
-          if (sInp) {
-            const val = parseNumericInput(sInp.value);
-            if (Number.isFinite(val)) {
-              q.answer = val;
-              q.needsAiSolve = false;
-            }
-          }
-        } else if (q.type === 'essay') {
-          q.needsAiSolve = false;
-        }
-
-        if (expEl && q.type !== 'tf') {
-          q.explanation = expEl.value.trim();
-          q.needsAiExplain = !q.explanation;
-        }
+        syncActiveEditBox(idx);
         delete q.reviewSuggestion;
         st.editingIdx = null;
         runStudioDuplicateCheck();
@@ -4348,7 +4364,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     }
     const imgsList = (q.imageDataUrls && q.imageDataUrls.length) ? q.imageDataUrls : (q.imageDataUrl ? [q.imageDataUrl] : []);
     const hasVisual = imgsList.length > 0 || Boolean(q.tableHtml) || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || '');
-    const needsVisual = /(hình\s+(?:vẽ|bên|dưới|trên|sau|minh\s*họa|ảnh)|quan\s*sát\s+(?:hình|bảng|sơ\s*đồ)|sơ\s*đồ|bảng\s+(?:sau|số\s*liệu|dưới)|bộ\s*nst\s*(?:bất\s*thường|dưới\s*đây|trên|sau|ở\s*hình)|tế\s*bào\s*trên|cơ\s*thể\s*lai|phả\s*hệ)/i.test(q.question || '') && !hasVisual;
+    const needsVisual = QUESTION_VISUAL_HINT_RE.test(q.question || '') && !hasVisual;
     const isAnsBoxSug = Boolean(q.reviewSuggestion && q.reviewSuggestion.kind === 'answer_box');
     const isEditing = state.studio && state.studio.editingIdx === idx;
     const cogTier = getQuestionCogTier(q);
@@ -4405,6 +4421,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               <span style="font-size:0.82rem;font-weight:700">Nội dung câu hỏi:</span>
               <textarea data-edit-q="${idx}" class="hk1-edit-textarea" rows="3">${escapeHtml(q.question || '')}</textarea>
             </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 8px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px">
+              <span style="font-size:0.8rem;font-weight:700;color:#475569">🖼️ Ảnh / Bảng minh họa:</span>
+              <button type="button" class="small-btn accent-outline" data-draft-paste="${idx}" title="Dán ảnh hoặc bảng Word vừa copy (Ctrl+V)">📋 Dán ảnh/bảng</button>
+              <button type="button" class="small-btn primary-outline" data-draft-img="${idx}" title="Chọn file ảnh từ máy">${imgsList.length ? '🖼️ Đổi ảnh' : '🖼️ Chọn ảnh'}</button>
+              ${imgsList.length ? `<button type="button" class="small-btn danger-outline" data-draft-del-img="${idx}" title="Xóa hình ảnh đính kèm khỏi câu này">🗑️ Xóa ảnh (${imgsList.length})</button>` : ''}
+            </div>
             ${q.type === 'mcq' ? `
               <div style="display:grid;gap:6px">
                 <span style="font-size:0.82rem;font-weight:700">Các phương án A, B, C, D (chọn chấm tròn làm đáp án đúng):</span>
@@ -4645,13 +4667,97 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           const localSets = state.library.localSets || [];
           const cloudKeys = new Set(cloudSets.map(c => `${String(c.title || '').trim().toLowerCase()}__${c.grade || ''}`));
           const uniqueLocal = localSets.filter(l => !cloudKeys.has(`${String(l.title || '').trim().toLowerCase()}__${l.grade || ''}`));
+          const ownCombined = [
+            ...cloudSets.map(s => ({ s, ownKind: 'cloud_mine' })),
+            ...uniqueLocal.map(s => ({ s, ownKind: 'local' }))
+          ];
           const cloudQ = cloudSets.reduce((acc, s) => acc + ((s.questions && s.questions.length) || 0), 0);
           const localQ = localSets.reduce((acc, s) => acc + ((s.questions && s.questions.length) || 0), 0);
+          const libSt = state.library;
+
+          const countByGrade = g => ownCombined.filter(x => (Number(x.s.grade) || 12) === g).length;
+          const mergeableGrades = [10, 11, 12].filter(g => countByGrade(g) >= 2);
+          const canTeacherMerge = isTeacher && ownCombined.length >= 2;
+          const curMergeG = mergeableGrades.includes(Number(libSt.teacherMergeGrade))
+            ? Number(libSt.teacherMergeGrade)
+            : (mergeableGrades[0] || state.activeGrade || 12);
+          libSt.teacherMergeGrade = curMergeG;
+          const setsInGrade = ownCombined.filter(x => (Number(x.s.grade) || 12) === curMergeG);
+          const validIds = new Set(setsInGrade.map(x => x.s.id));
+          let pickedIds = Array.isArray(libSt.teacherMergeIds) ? libSt.teacherMergeIds.filter(id => validIds.has(id)) : [];
+          if (!pickedIds.length && setsInGrade.length >= 2) {
+            pickedIds = setsInGrade.map(x => x.s.id);
+            libSt.teacherMergeIds = pickedIds;
+          }
+          const pickedEntries = setsInGrade.filter(x => pickedIds.includes(x.s.id));
+          const previewMerged = pickedEntries.length >= 2 ? mergeOwnQuestionSets(pickedEntries.map(x => x.s)) : null;
+          if (!libSt.teacherMergeTitle && pickedEntries.length) {
+            const largest = [...pickedEntries].sort((a, b) => ((b.s.questions || []).length) - ((a.s.questions || []).length))[0];
+            const baseName = String((largest && largest.s.title) || `Bộ đề cương Ôn tập HK1 — Sinh học ${curMergeG}`).replace(/\s*\(\d+\s*câu\)\s*$/i, '').trim();
+            libSt.teacherMergeTitle = `${baseName} (Bộ thống nhất)`;
+          }
+
           return `
             <div class="section-title-row">
               <h3>📂 Bộ đề riêng của bạn (${cloudQ} câu Cloud • ${localQ} câu trên máy)</h3>
-              ${!isTeacher ? '<span class="pill">Chuyển chế độ Giáo viên để tạo/tải đề mới</span>' : ''}
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                ${canTeacherMerge ? `<button type="button" id="btn-hk1-open-teacher-merge" class="small-btn ${libSt.teacherMergeOpen ? 'primary-outline' : 'accent-outline'}">${libSt.teacherMergeOpen ? '✖️ Đóng bảng gộp' : '🧩 Gộp bộ đề'}</button>` : ''}
+                ${!isTeacher ? '<span class="pill">Chuyển chế độ Giáo viên để tạo/tải đề mới</span>' : ''}
+              </div>
             </div>
+            ${libSt.teacherMergeStatus ? `<div class="feedback-box ${libSt.teacherMergeStatusKind || 'info'}" style="margin:6px 0 8px;text-align:left">${escapeHtml(libSt.teacherMergeStatus)}</div>` : ''}
+            ${(isTeacher && libSt.teacherMergeOpen) ? `
+              <div class="section-box" style="margin:8px 0 12px;border:1.5px solid #0284c7;background:#f0f9ff">
+                <div class="section-title-row" style="margin-bottom:8px">
+                  <strong style="color:#0369a1;font-size:0.95rem">🧩 Gộp nhiều bộ đề thành 1 bộ thống nhất (tự lọc trùng lặp)</strong>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    ${[10, 11, 12].map(g => {
+                      const cnt = countByGrade(g);
+                      return `<button type="button" class="small-btn ${curMergeG === g ? 'primary-outline' : ''}" data-tmerge-grade="${g}" ${cnt === 0 ? 'disabled' : ''}>Khối ${g} (${cnt})</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                ${setsInGrade.length < 2 ? `
+                  <div class="helper-text" style="margin:0">Khối ${curMergeG} hiện chỉ có ${setsInGrade.length} bộ. Hãy chọn Khối có từ 2 bộ trở lên để gộp.</div>
+                ` : `
+                  <div style="display:grid;gap:6px;margin-bottom:8px">
+                    <span style="font-size:0.83rem;font-weight:700">1. Chọn các bộ đề Khối ${curMergeG} cần gộp:</span>
+                    ${setsInGrade.map(({ s, ownKind }) => {
+                      const checked = pickedIds.includes(s.id);
+                      const qLen = (s.questions || []).length;
+                      return `
+                        <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#fff;border:1px solid ${checked ? '#0284c7' : '#cbd5e1'};border-radius:8px;cursor:pointer;font-size:0.85rem">
+                          <input type="checkbox" data-tmerge-chk="${escapeHtml(s.id)}" ${checked ? 'checked' : ''} />
+                          <span style="flex:1;font-weight:600">${escapeHtml(s.title)}</span>
+                          <span class="badge ${ownKind === 'cloud_mine' ? 'blue' : 'amber'}">${ownKind === 'cloud_mine' ? '☁️ Cloud' : '💻 Máy'}</span>
+                          <span class="badge green">${qLen} câu</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                  <div style="display:grid;gap:8px;margin-bottom:8px">
+                    <label class="export-field" style="margin:0">
+                      <span style="font-size:0.83rem;font-weight:700">2. Tên bộ đề thống nhất sau khi gộp:</span>
+                      <input type="text" id="hk1-tmerge-title" class="practice-input" value="${escapeHtml(libSt.teacherMergeTitle || '')}" placeholder="Nhập tên bộ đề thống nhất..." />
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;cursor:pointer">
+                      <input type="checkbox" id="hk1-tmerge-del-old" ${libSt.teacherMergeDeleteOld !== false ? 'checked' : ''} />
+                      <span>🗑️ Tự động xóa <strong>${pickedEntries.length} bộ lẻ cũ</strong> sau khi lưu bộ thống nhất thành công</span>
+                    </label>
+                  </div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <div style="font-size:0.83rem;color:#0f172a">
+                      ${previewMerged
+                        ? `📊 Kết quả dự kiến: <strong>${previewMerged.questions.length} câu</strong> duy nhất (đã gộp từ ${previewMerged.rawTotal} câu${previewMerged.dupRemoved ? `, loại ${previewMerged.dupRemoved} câu trùng` : ''}).`
+                        : '⚠️ Chọn ít nhất 2 bộ để gộp.'}
+                    </div>
+                    <button type="button" id="btn-hk1-tmerge-run" class="ctrl-btn export-primary" ${(!previewMerged || libSt.teacherMergeBusy) ? 'disabled' : ''}>
+                      ${libSt.teacherMergeBusy ? '⏳ Đang gộp & lưu...' : '✨ Gộp ngay thành 1 bộ thống nhất'}
+                    </button>
+                  </div>
+                `}
+              </div>
+            ` : ''}
             ${(cloudSets.length || uniqueLocal.length) ? `
               <div class="hk1-set-grid">
                 ${cloudSets.map(s => renderSetCardHtml(s, 'cloud_mine')).join('')}
@@ -4952,6 +5058,178 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         renderLibraryTab();
       };
     });
+
+    box.querySelectorAll('[data-set-to-studio]').forEach(btn => {
+      btn.onclick = () => {
+        const s = findSetById(btn.dataset.setToStudio);
+        if (!s || !Array.isArray(s.questions)) return;
+        const gSet = Number(s.grade) || state.activeGrade || 12;
+        if (gSet !== state.activeGrade) switchGrade(gSet, { keepExamState: true });
+        state.studio.draftQuestions = s.questions.map(q => ({ ...q }));
+        state.studio.draftTitle = s.title || `Bộ đề Ôn tập HK1 — Sinh học ${gSet}`;
+        state.studio.editingIdx = null;
+        state.studio.lastSavedCloudSet = null;
+        runStudioDuplicateCheck();
+        setStudioStatus(`📥 Đã mở "${s.title}" (${s.questions.length} câu) vào Studio. Thầy có thể sửa câu, thêm ảnh hoặc bật "➕ Nạp nối tiếp" để bổ sung câu mới!`, 'info');
+        switchSubtab('studio');
+      };
+    });
+
+    if ($('btn-hk1-open-teacher-merge')) {
+      $('btn-hk1-open-teacher-merge').onclick = () => {
+        state.library.teacherMergeOpen = !state.library.teacherMergeOpen;
+        state.library.teacherMergeStatus = '';
+        if (state.library.teacherMergeOpen) {
+          state.library.teacherMergeIds = [];
+          state.library.teacherMergeTitle = '';
+        }
+        renderLibraryTab();
+      };
+    }
+
+    box.querySelectorAll('[data-tmerge-grade]').forEach(btn => {
+      btn.onclick = () => {
+        state.library.teacherMergeGrade = Number(btn.dataset.tmergeGrade) || 12;
+        state.library.teacherMergeIds = [];
+        state.library.teacherMergeTitle = '';
+        state.library.teacherMergeStatus = '';
+        renderLibraryTab();
+      };
+    });
+
+    box.querySelectorAll('[data-tmerge-chk]').forEach(chk => {
+      chk.onchange = () => {
+        const id = chk.dataset.tmergeChk;
+        const cur = new Set(Array.isArray(state.library.teacherMergeIds) ? state.library.teacherMergeIds : []);
+        if (chk.checked) cur.add(id);
+        else cur.delete(id);
+        state.library.teacherMergeIds = [...cur];
+        renderLibraryTab();
+      };
+    });
+
+    if ($('hk1-tmerge-title')) {
+      $('hk1-tmerge-title').oninput = e => { state.library.teacherMergeTitle = e.target.value; };
+    }
+    if ($('hk1-tmerge-del-old')) {
+      $('hk1-tmerge-del-old').onchange = e => { state.library.teacherMergeDeleteOld = Boolean(e.target.checked); };
+    }
+
+    if ($('btn-hk1-tmerge-run')) {
+      $('btn-hk1-tmerge-run').onclick = async () => {
+        const libSt = state.library;
+        const gMerge = Number(libSt.teacherMergeGrade) || state.activeGrade || 12;
+        const picked = (libSt.teacherMergeIds || []).map(id => findSetById(id)).filter(s => s && (Number(s.grade) || 12) === gMerge);
+        if (picked.length < 2) return;
+
+        const mergedInfo = mergeOwnQuestionSets(picked);
+        const largest = [...picked].sort((a, b) => ((b.questions || []).length) - ((a.questions || []).length))[0];
+        const finalTitle = ($('hk1-tmerge-title') ? $('hk1-tmerge-title').value : libSt.teacherMergeTitle || '').trim()
+          || `Bộ đề thống nhất Sinh học ${gMerge} (${mergedInfo.questions.length} câu)`;
+        const delOld = Boolean($('hk1-tmerge-del-old') ? $('hk1-tmerge-del-old').checked : libSt.teacherMergeDeleteOld);
+        const newId = `set_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+        const cleanQs = window.APP_TEACHER_BANK ? window.APP_TEACHER_BANK.stripTransientFields(mergedInfo.questions) : mergedInfo.questions;
+        const newSet = {
+          id: newId,
+          title: finalTitle,
+          grade: gMerge,
+          examConfig: largest && largest.examConfig ? { ...largest.examConfig } : { ...(state.exam.config || getDefaultConfigForGrade(gMerge)) },
+          questions: cleanQs,
+          isCuratedPool: false,
+          updatedMs: Date.now()
+        };
+
+        libSt.teacherMergeBusy = true;
+        renderLibraryTab();
+        try {
+          const hasCloudSrc = picked.some(s => (state.library.cloudMySets || []).some(cs => cs.id === s.id));
+          const curCloudUser = CLOUD && CLOUD.getCurrentUser ? CLOUD.getCurrentUser() : null;
+          let savedOk = false;
+          if (CLOUD && CLOUD.isReady() && curCloudUser && (hasCloudSrc || (shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher'))) {
+            const res = await CLOUD.saveReviewSet(newSet);
+            if (!res.ok) throw new Error(res.error || 'Lỗi lưu bộ đề thống nhất lên Cloud');
+            savedOk = true;
+          } else {
+            state.library.localSets.unshift(newSet);
+            saveLocalSets();
+            savedOk = true;
+          }
+
+          let deletedCount = 0;
+          if (savedOk && delOld) {
+            const cloudIds = new Set((state.library.cloudMySets || []).map(cs => cs.id));
+            const localIds = new Set((state.library.localSets || []).map(ls => ls.id));
+            for (const oldS of picked) {
+              if (oldS.id === newId) continue;
+              if (cloudIds.has(oldS.id) && CLOUD && CLOUD.isReady()) {
+                const dr = await CLOUD.deleteReviewSet(oldS.id);
+                if (dr && dr.ok) deletedCount += 1;
+              }
+              if (localIds.has(oldS.id)) {
+                state.library.localSets = state.library.localSets.filter(x => x.id !== oldS.id);
+                deletedCount += 1;
+              }
+            }
+            saveLocalSets();
+          }
+
+          if (CLOUD && CLOUD.isReady()) await refreshCloudSets();
+          libSt.teacherMergeOpen = false;
+          libSt.teacherMergeIds = [];
+          libSt.teacherMergeTitle = '';
+          libSt.teacherMergeStatusKind = 'success';
+          libSt.teacherMergeStatus = `✅ Đã gộp ${picked.length} bộ thành "${finalTitle}" (${cleanQs.length} câu duy nhất${mergedInfo.dupRemoved ? `, loại ${mergedInfo.dupRemoved} câu trùng` : ''}${delOld ? `, đã xóa ${deletedCount} bộ lẻ cũ` : ''})!`;
+        } catch (err) {
+          libSt.teacherMergeStatusKind = 'error';
+          libSt.teacherMergeStatus = `❌ ${err.message}`;
+        } finally {
+          libSt.teacherMergeBusy = false;
+          renderLibraryTab();
+        }
+      };
+    }
+  }
+
+  function mergeOwnQuestionSets(setsArr) {
+    const BANK = window.APP_TEACHER_BANK;
+    const normFn = q => BANK && BANK.normalizeQuestionStem
+      ? BANK.normalizeQuestionStem((q && q.question) || '')
+      : String((q && q.question) || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const scoreQ = q => {
+      if (!q) return 0;
+      let sc = 0;
+      if (q.imageDataUrl || (Array.isArray(q.imageDataUrls) && q.imageDataUrls.length)) sc += 12;
+      if (q.tableHtml) sc += 6;
+      if (String(q.explanation || '').trim()) sc += 4;
+      if (!q.needsAiSolve) sc += 3;
+      if (q.level) sc += 2;
+      return sc;
+    };
+    const merged = [];
+    const seenIdx = new Map();
+    let rawTotal = 0;
+    let dupRemoved = 0;
+
+    // Ưu tiên bộ nhiều câu hơn lên trước để giữ thứ tự khung gốc
+    const sorted = [...(setsArr || [])].sort((a, b) => ((b.questions || []).length) - ((a.questions || []).length));
+    sorted.forEach(s => {
+      (s && Array.isArray(s.questions) ? s.questions : []).forEach(q => {
+        if (!q || !String(q.question || '').trim()) return;
+        rawTotal += 1;
+        const k = normFn(q);
+        if (k && seenIdx.has(k)) {
+          dupRemoved += 1;
+          const prevIdx = seenIdx.get(k);
+          if (scoreQ(q) > scoreQ(merged[prevIdx])) {
+            merged[prevIdx] = { ...q };
+          }
+        } else {
+          if (k) seenIdx.set(k, merged.length);
+          merged.push({ ...q });
+        }
+      });
+    });
+    return { questions: merged, rawTotal, dupRemoved };
   }
 
   function renderSetCardHtml(s, kind) {
@@ -4978,6 +5256,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
+          ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Mở vào Studio</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
         </div>
       </div>

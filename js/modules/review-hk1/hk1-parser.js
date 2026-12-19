@@ -721,19 +721,42 @@ window.HK1_PARSER = (function () {
       .trim();
   }
 
+  function isStandaloneSubheadingLine(lineText) {
+    const t = String(lineText || '').replace(/\s+/g, ' ').trim();
+    if (!t || t.length > 100) return false;
+    if (/[?？]/.test(t)) return false;
+    if (/^(?:[A-D]|I{1,3}|IV|\d+)[\.\:\)]\s*(?:MỘT\s+SỐ\s+CÂU\s+HỎI|CÂU\s+HỎI\s+(?:ÔN\s+TẬP|THAM\s+KHẢO|TỰ\s+LUẬN|TRẮC\s+NGHIỆM)|KIẾN\s+THỨC\s+(?:TRỌNG\s+TÂM|CẦN\s+NHỚ)|NỘI\s+DUNG\s+ÔN\s+TẬP|LÝ\s+THUYẾT|BÀI\s+TẬP)/i.test(t)) {
+      return true;
+    }
+    if (/^(?:CHỦ\s+ĐỀ|Chủ\s+đề|CHƯƠNG|Chương|MỤC\s+LỤC)\s+[A-ZÀ-Ỹ\dIVX]+/i.test(t) && t.split(/\s+/).length <= 14) {
+      return true;
+    }
+    // Tiêu đề in hoa dạng "A. KIẾN THỨC CƠ BẢN", "B. MỘT SỐ CÂU HỎI THAM KHẢO" (không có viết thường)
+    if (/^(?:[A-D]|I{1,3}|IV)[\.\:\)]\s+[A-ZÀ-ỸĐ0-9\s,\-\/–:]{4,}$/.test(t) && !/[a-zà-ỹđ]/.test(t)) {
+      return true;
+    }
+    return false;
+  }
+
   function isShortTopicHeadingLine(headerKeyword, bodyText) {
     const clean = String(bodyText || '').replace(/\[\[MARKED:[^\]]+\]\]/g, '').trim();
     if (!clean) return true;
-    const firstLine = clean.split('\n')[0].trim();
-    const restLines = clean.split('\n').slice(1).map(l => l.trim()).filter(Boolean);
     const hasOptionsOrStmts = /(?:^|\s|\n)[A-D][\.\)]\s+/.test(clean) || /(?:^|\n)\s*(?:[a-d][\.\)]|I{1,3}|IV)\s*[\.\)]\s+/.test(clean);
     if (hasOptionsOrStmts) return false;
     if (/[?？]|Đáp\s*án(?:\s+là)?\s*[:\.]|Hướng\s*dẫn\s*[:\.]/i.test(clean)) return false;
     if (/\|.+\|/.test(clean)) return false;
+
+    const meaningfulLines = clean
+      .split('\n')
+      .map(l => l.trim())
+      .filter(l => l && detectDocumentSectionPart(l) === 0 && !isStandaloneSubheadingLine(l));
+    if (!meaningfulLines.length) return true;
+
+    const firstLine = meaningfulLines[0];
     const wordCount = firstLine.split(/\s+/).filter(Boolean).length;
-    const hasActionVerb = /\b(hãy|trình\s*bày|nêu|phân\s*biệt|so\s*sánh|giải\s*thích|tại\s*sao|vì\s*sao|chứng\s*minh|mô\s*tả|viết|tính|xác\s*định|vẽ|lập\s*bảng|cho\s*biết|kể\s*tên|định\s*nghĩa)\b/i.test(clean);
+    const hasActionVerb = /\b(hãy|trình\s*bày|nêu|phân\s*biệt|so\s*sánh|giải\s*thích|tại\s*sao|vì\s*sao|chứng\s*minh|mô\s*tả|viết|tính|xác\s*định|vẽ|lập\s*bảng|cho\s*biết|kể\s*tên|định\s*nghĩa)\b/i.test(meaningfulLines.join(' '));
     if (/^bài$/i.test(String(headerKeyword || '').trim()) && wordCount <= 14 && !hasActionVerb) return true;
-    if (wordCount <= 10 && restLines.length === 0 && !hasActionVerb) return true;
+    if (wordCount <= 12 && meaningfulLines.length === 1 && !hasActionVerb) return true;
     return false;
   }
 
@@ -1237,6 +1260,7 @@ window.HK1_PARSER = (function () {
         activePart = secPart;
         return;
       }
+      if (isStandaloneSubheadingLine(trimmedLine)) return;
       const qStart = trimmedLine.match(/^(Câu|Bài)\s+(\d{1,3})\s*[\.\:\-]\s*([\s\S]*)$/i);
       if (qStart) {
         currentItem = {
@@ -2177,7 +2201,12 @@ Danh sách câu hỏi:\n${JSON.stringify(payloadItems)}`;
     const g = Number(grade) || 12;
     const allowedChapters = g === 11 ? [1, 2] : [1, 2, 3];
     const stripMarkerTag = s => String(s || '').replace(/\s*\[\[MARKED:[^\]]+\]\]/g, '').trim();
-    return (list || []).map((q, idx) => {
+    return (list || []).filter(q => {
+      if (!q || !String(q.question || '').trim()) return false;
+      const t = q.type === 'tf' ? 'tf' : (q.type === 'short' ? 'short' : (q.type === 'essay' ? 'essay' : 'mcq'));
+      if ((t === 'short' || t === 'essay') && isShortTopicHeadingLine('', q.question)) return false;
+      return true;
+    }).map((q, idx) => {
       const type = q.type === 'tf' ? 'tf' : (q.type === 'short' ? 'short' : (q.type === 'essay' ? 'essay' : 'mcq'));
       const chapter = allowedChapters.includes(Number(q.chapter)) ? Number(q.chapter) : guessChapterFromText(q.question, g);
       const rawLv = String(q.level || '').toUpperCase().trim();
