@@ -1,10 +1,10 @@
 {
-  "version": "20261219-91a912c5",
-  "hash": "91a912c5",
-  "builtAt": "2026-12-19T16:02:47+07:00",
+  "version": "20261223-411280a5",
+  "hash": "411280a5",
+  "builtAt": "2026-12-23T17:31:08+07:00",
   "assetCount": 49,
   "assets": {
-    "css/core.css": "f547ed2e3c",
+    "css/core.css": "e74f0723f9",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -15,7 +15,7 @@
     "js/core/version-guard.js": "fe368ccba0",
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "8e6afbf4c2",
-    "js/core/qr.js": "4bab917df2",
+    "js/core/qr.js": "f90066046d",
     "js/core/cloud.js": "7eb3d344c3",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
@@ -52,6 +52,6 @@
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
     "js/modules/review-hk1/review-hk1-module.js": "76e6a05bf7",
     "js/core/fun-fx.js": "dea8447369",
-    "js/core/app-shell.js": "ceefe9c133"
+    "js/core/app-shell.js": "228baf9fd0"
   }
 }

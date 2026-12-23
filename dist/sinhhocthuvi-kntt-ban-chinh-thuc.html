@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261219-91a912c5";
+      window.__APP_BUILD_VERSION__ = "20261223-411280a5";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -838,11 +838,93 @@ select {
 
 .export-field input[type="text"],
 .export-field input[type="email"],
-.export-field input[type="password"] {
-  padding: 9px 12px;
+.export-field input[type="password"],
+.export-field input[type="date"],
+.export-field .practice-input {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
   border-radius: 8px;
   border: 1.5px solid var(--border);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
+}
+
+.tp-assign-hero-card {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 1.5px solid #38bdf8;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.tp-assign-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.tp-assign-hero-qr {
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  padding: 6px;
+  text-align: center;
+}
+
+.tp-class-link-details {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+}
+
+.tp-class-link-details > summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #334155;
+  list-style: none;
+}
+
+.tp-class-link-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tp-assign-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 6px;
+  background: #ffffff;
+}
+
+.tp-assign-item.is-active {
+  border-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.tp-assign-item-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .tp-assign-hero-grid {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+  .tp-assign-hero-qr {
+    justify-self: center;
+  }
 }
 
 .export-scope-box {
@@ -6175,7 +6257,8 @@ window.APP_STUDENT = (function () {
   <script>
 /* js/core/qr.js */
 /**
- * Bộ tạo mã QR SVG thuần JavaScript (ISO 18004 Byte-mode, ECC Level M, Phiên bản 1–6).
+ * Bộ tạo mã QR SVG thuần JavaScript (ISO/IEC 18004 Byte-mode, ECC Level M/L, Phiên bản 1–12).
+ * Hỗ trợ tới 367 byte UTF-8 (ECC L) / 287 byte (ECC M), có Version Info (V7+) và vùng trắng chuẩn 4 module.
  * Hoạt động 100% offline, không gọi API bên ngoài.
  */
 window.APP_QR = (function () {
@@ -6225,37 +6308,85 @@ window.APP_QR = (function () {
     return res.slice(data.length);
   }
 
-  // Phiên bản 1..6 ở mức sửa lỗi M (ECC M = 00): [size, dataBytesPerBlock, ecBytesPerBlock, numBlocks, alignmentCenters]
+  // ISO/IEC 18004 Table 9 — Versions 1..12 (ECC M = 00, ECC L = 01)
+  // g1: [numBlocks, dataBytesPerBlock], g2: [numBlocks, dataBytesPerBlock]
+  const ALIGN = [
+    null,
+    [],
+    [6, 18],
+    [6, 22],
+    [6, 26],
+    [6, 30],
+    [6, 34],
+    [6, 22, 38],
+    [6, 24, 42],
+    [6, 26, 46],
+    [6, 28, 50],
+    [6, 30, 54],
+    [6, 32, 58]
+  ];
+
   const VERSIONS_M = [
     null,
-    { ver: 1, size: 21, dataPerBlock: 16, ecPerBlock: 10, blocks: 1, align: [] },
-    { ver: 2, size: 25, dataPerBlock: 28, ecPerBlock: 16, blocks: 1, align: [6, 18] },
-    { ver: 3, size: 29, dataPerBlock: 44, ecPerBlock: 26, blocks: 1, align: [6, 22] },
-    { ver: 4, size: 33, dataPerBlock: 32, ecPerBlock: 18, blocks: 2, align: [6, 26] },
-    { ver: 5, size: 37, dataPerBlock: 43, ecPerBlock: 24, blocks: 2, align: [6, 30] },
-    { ver: 6, size: 41, dataPerBlock: 27, ecPerBlock: 16, blocks: 4, align: [6, 34] }
+    { ver: 1, eccBits: 0b00, size: 21, ecPerBlock: 10, g1: [1, 16], g2: [0, 0] },
+    { ver: 2, eccBits: 0b00, size: 25, ecPerBlock: 16, g1: [1, 28], g2: [0, 0] },
+    { ver: 3, eccBits: 0b00, size: 29, ecPerBlock: 26, g1: [1, 44], g2: [0, 0] },
+    { ver: 4, eccBits: 0b00, size: 33, ecPerBlock: 18, g1: [2, 32], g2: [0, 0] },
+    { ver: 5, eccBits: 0b00, size: 37, ecPerBlock: 24, g1: [2, 43], g2: [0, 0] },
+    { ver: 6, eccBits: 0b00, size: 41, ecPerBlock: 16, g1: [4, 27], g2: [0, 0] },
+    { ver: 7, eccBits: 0b00, size: 45, ecPerBlock: 18, g1: [4, 31], g2: [0, 0] },
+    { ver: 8, eccBits: 0b00, size: 49, ecPerBlock: 22, g1: [2, 38], g2: [2, 39] },
+    { ver: 9, eccBits: 0b00, size: 53, ecPerBlock: 22, g1: [3, 36], g2: [2, 37] },
+    { ver: 10, eccBits: 0b00, size: 57, ecPerBlock: 26, g1: [4, 43], g2: [1, 44] },
+    { ver: 11, eccBits: 0b00, size: 61, ecPerBlock: 30, g1: [1, 50], g2: [4, 51] },
+    { ver: 12, eccBits: 0b00, size: 65, ecPerBlock: 22, g1: [6, 36], g2: [2, 37] }
   ];
+
+  const VERSIONS_L = [
+    null,
+    { ver: 1, eccBits: 0b01, size: 21, ecPerBlock: 7, g1: [1, 19], g2: [0, 0] },
+    { ver: 2, eccBits: 0b01, size: 25, ecPerBlock: 10, g1: [1, 34], g2: [0, 0] },
+    { ver: 3, eccBits: 0b01, size: 29, ecPerBlock: 15, g1: [1, 55], g2: [0, 0] },
+    { ver: 4, eccBits: 0b01, size: 33, ecPerBlock: 20, g1: [1, 80], g2: [0, 0] },
+    { ver: 5, eccBits: 0b01, size: 37, ecPerBlock: 26, g1: [1, 108], g2: [0, 0] },
+    { ver: 6, eccBits: 0b01, size: 41, ecPerBlock: 18, g1: [2, 68], g2: [0, 0] },
+    { ver: 7, eccBits: 0b01, size: 45, ecPerBlock: 20, g1: [2, 78], g2: [0, 0] },
+    { ver: 8, eccBits: 0b01, size: 49, ecPerBlock: 24, g1: [2, 97], g2: [0, 0] },
+    { ver: 9, eccBits: 0b01, size: 53, ecPerBlock: 30, g1: [2, 116], g2: [0, 0] },
+    { ver: 10, eccBits: 0b01, size: 57, ecPerBlock: 18, g1: [2, 68], g2: [2, 69] },
+    { ver: 11, eccBits: 0b01, size: 61, ecPerBlock: 20, g1: [4, 81], g2: [0, 0] },
+    { ver: 12, eccBits: 0b01, size: 65, ecPerBlock: 24, g1: [2, 92], g2: [2, 93] }
+  ];
+
+  function totalDataBytes(spec) {
+    return spec.g1[0] * spec.g1[1] + spec.g2[0] * spec.g2[1];
+  }
+
+  function maxPayloadBytes(spec) {
+    const lenBits = spec.ver >= 10 ? 16 : 8;
+    return Math.floor((totalDataBytes(spec) * 8 - 4 - lenBits) / 8);
+  }
 
   function utf8Bytes(str) {
     if (window.TextEncoder) return Array.from(new TextEncoder().encode(str));
     const out = [];
     for (let i = 0; i < str.length; i++) {
       const c = str.charCodeAt(i);
-      if (c < 128) out.push(c);
-      else out.push(63);
+      out.push(c < 128 ? c : 63);
     }
     return out;
   }
 
   function encodeDataBits(bytes, spec) {
-    const totalDataBytes = spec.dataPerBlock * spec.blocks;
-    const totalDataBits = totalDataBytes * 8;
+    const dataTotal = totalDataBytes(spec);
+    const totalDataBits = dataTotal * 8;
+    const lenBits = spec.ver >= 10 ? 16 : 8;
     const bits = [];
     const pushBits = (val, len) => {
       for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
     };
     pushBits(0b0100, 4); // Byte mode
-    pushBits(bytes.length, 8); // Length for V1..V9
+    pushBits(bytes.length, lenBits);
     bytes.forEach(b => pushBits(b, 8));
     const rem = totalDataBits - bits.length;
     if (rem > 0) pushBits(0, Math.min(4, rem));
@@ -6266,8 +6397,8 @@ window.APP_QR = (function () {
       pushBits(padBytes[pIdx % 2], 8);
       pIdx++;
     }
-    const out = new Uint8Array(totalDataBytes);
-    for (let i = 0; i < totalDataBytes; i++) {
+    const out = new Uint8Array(dataTotal);
+    for (let i = 0; i < dataTotal; i++) {
       let b = 0;
       for (let k = 0; k < 8; k++) b = (b << 1) | bits[i * 8 + k];
       out[i] = b;
@@ -6279,23 +6410,45 @@ window.APP_QR = (function () {
     const data = encodeDataBits(bytes, spec);
     const dataBlocks = [];
     const ecBlocks = [];
-    for (let b = 0; b < spec.blocks; b++) {
-      const slice = data.slice(b * spec.dataPerBlock, (b + 1) * spec.dataPerBlock);
+    let offset = 0;
+    for (let b = 0; b < spec.g1[0]; b++) {
+      const slice = data.slice(offset, offset + spec.g1[1]);
+      offset += spec.g1[1];
       dataBlocks.push(slice);
       ecBlocks.push(rsEncode(slice, spec.ecPerBlock));
     }
+    for (let b = 0; b < spec.g2[0]; b++) {
+      const slice = data.slice(offset, offset + spec.g2[1]);
+      offset += spec.g2[1];
+      dataBlocks.push(slice);
+      ecBlocks.push(rsEncode(slice, spec.ecPerBlock));
+    }
+    const maxDataLen = Math.max(spec.g1[1], spec.g2[0] > 0 ? spec.g2[1] : 0);
     const codewords = [];
-    for (let i = 0; i < spec.dataPerBlock; i++) {
-      for (let b = 0; b < spec.blocks; b++) codewords.push(dataBlocks[b][i]);
+    for (let i = 0; i < maxDataLen; i++) {
+      for (let b = 0; b < dataBlocks.length; b++) {
+        if (i < dataBlocks[b].length) codewords.push(dataBlocks[b][i]);
+      }
     }
     for (let i = 0; i < spec.ecPerBlock; i++) {
-      for (let b = 0; b < spec.blocks; b++) codewords.push(ecBlocks[b][i]);
+      for (let b = 0; b < ecBlocks.length; b++) {
+        codewords.push(ecBlocks[b][i]);
+      }
     }
     return codewords;
   }
 
+  function versionBits(ver) {
+    let rem = ver << 12;
+    for (let i = 17; i >= 12; i--) {
+      if ((rem >> i) & 1) rem ^= (0x1f25 << (i - 12));
+    }
+    return (ver << 12) | rem;
+  }
+
   function createMatrix(spec) {
     const n = spec.size;
+    const align = ALIGN[spec.ver] || [];
     const m = Array.from({ length: n }, () => new Int8Array(n).fill(-1));
     const isFunc = Array.from({ length: n }, () => new Uint8Array(n));
 
@@ -6329,9 +6482,9 @@ window.APP_QR = (function () {
     }
 
     // Alignment patterns
-    for (let i = 0; i < spec.align.length; i++) {
-      for (let j = 0; j < spec.align.length; j++) {
-        const cr = spec.align[i], cc = spec.align[j];
+    for (let i = 0; i < align.length; i++) {
+      for (let j = 0; j < align.length; j++) {
+        const cr = align[i], cc = align[j];
         if (isFunc[cr][cc]) continue;
         for (let dr = -2; dr <= 2; dr++) {
           for (let dc = -2; dc <= 2; dc++) {
@@ -6353,7 +6506,19 @@ window.APP_QR = (function () {
     }
     setFunc(n - 8, 8, 1); // Dark module
 
-    return { m, isFunc, n };
+    // Version info (ISO/IEC 18004, required for Version >= 7)
+    if (spec.ver >= 7) {
+      const vbits = versionBits(spec.ver);
+      for (let i = 0; i < 18; i++) {
+        const bit = (vbits >> i) & 1;
+        const a = Math.floor(i / 3);
+        const b = n - 11 + (i % 3);
+        setFunc(b, a, bit); // Bottom-left
+        setFunc(a, b, bit); // Top-right
+      }
+    }
+
+    return { m, isFunc, n, eccBits: spec.eccBits };
   }
 
   function placeData(mat, codewords) {
@@ -6392,8 +6557,8 @@ window.APP_QR = (function () {
     }
   }
 
-  function formatBitsM(maskId) {
-    const data = (0b00 << 3) | (maskId & 7); // ECC M = 00
+  function formatBits(eccBits, maskId) {
+    const data = ((eccBits & 3) << 3) | (maskId & 7);
     let rem = data << 10;
     for (let i = 14; i >= 10; i--) {
       if ((rem >> i) & 1) rem ^= (0x537 << (i - 10));
@@ -6402,24 +6567,22 @@ window.APP_QR = (function () {
   }
 
   function applyMaskAndFormat(mat, maskId) {
-    const { m, isFunc, n } = mat;
+    const { m, isFunc, n, eccBits } = mat;
     const out = m.map(row => Int8Array.from(row));
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         if (!isFunc[r][c] && maskBit(maskId, r, c)) out[r][c] ^= 1;
       }
     }
-    const fmt = formatBitsM(maskId);
+    const fmt = formatBits(eccBits, maskId);
     for (let i = 0; i < 15; i++) {
       const bit = (fmt >> i) & 1;
-      // Copy 1 (quanh finder trên-trái: bit 0 tại [0,8] .. bit 14 tại [8,0])
       if (i < 6) out[i][8] = bit;
       else if (i === 6) out[7][8] = bit;
       else if (i === 7) out[8][8] = bit;
       else if (i === 8) out[8][7] = bit;
       else out[8][14 - i] = bit;
 
-      // Copy 2 (bit 0..7 tại hàng 8 bên phải, bit 8..14 tại cột 8 bên dưới)
       if (i < 8) out[8][n - 1 - i] = bit;
       else out[n - 15 + i][8] = bit;
     }
@@ -6454,14 +6617,21 @@ window.APP_QR = (function () {
     return score;
   }
 
+  function pickSpec(byteLen) {
+    // Ưu tiên ECC M khi URL ngắn (V1..V6 <= 106 byte), chuyển sang ECC L (nhỏ gọn, ít ô hơn) khi URL dài
+    for (let v = 1; v <= 6; v++) {
+      if (byteLen <= maxPayloadBytes(VERSIONS_M[v])) return VERSIONS_M[v];
+    }
+    for (let v = 6; v < VERSIONS_L.length; v++) {
+      if (byteLen <= maxPayloadBytes(VERSIONS_L[v])) return VERSIONS_L[v];
+    }
+    return null;
+  }
+
   function generateMatrix(text) {
     const bytes = utf8Bytes(String(text || ''));
-    let spec = null;
-    for (let v = 1; v < VERSIONS_M.length; v++) {
-      const cap = VERSIONS_M[v].dataPerBlock * VERSIONS_M[v].blocks - 2;
-      if (bytes.length <= cap) { spec = VERSIONS_M[v]; break; }
-    }
-    if (!spec) spec = VERSIONS_M[VERSIONS_M.length - 1];
+    const spec = pickSpec(bytes.length);
+    if (!spec) return null;
 
     const mat = createMatrix(spec);
     placeData(mat, buildCodewords(bytes, spec));
@@ -6481,8 +6651,11 @@ window.APP_QR = (function () {
 
   function toSvg(text, pxSize = 152) {
     const grid = generateMatrix(text);
+    if (!grid) {
+      return `<div style="padding:10px;border:1px dashed #f59e0b;background:#fffbeb;border-radius:8px;font-size:0.8rem;color:#92400e;max-width:220px;margin:0 auto">⚠️ Link quá dài để tạo mã QR trực tiếp. Vui lòng bấm <strong>📋 Copy Link</strong> gửi học sinh.</div>`;
+    }
     const n = grid.length;
-    const quiet = 2;
+    const quiet = 4; // Vùng trắng chuẩn ISO/IEC 18004 giúp camera điện thoại quét nhạy hơn
     const dim = n + quiet * 2;
     const rects = [];
     for (let r = 0; r < n; r++) {
@@ -6492,7 +6665,7 @@ window.APP_QR = (function () {
         }
       }
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${pxSize}" height="${pxSize}" shape-rendering="crispEdges" role="img" aria-label="Mã QR chia sẻ trang web"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${rects.join('')}" fill="#0f172a"/></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${pxSize}" height="${pxSize}" shape-rendering="crispEdges" role="img" aria-label="Mã QR chia sẻ"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${rects.join('')}" fill="#0f172a"/></svg>`;
   }
 
   return { toSvg, generateMatrix };
@@ -42750,30 +42923,37 @@ window.APP_SHELL = (function () {
       const classUrl = tState.teacherCode && tState.teacherCode !== 'gv_admin'
         ? `${base}?gv=${encodeURIComponent(tState.teacherCode)}`
         : (tState.isAdmin ? `${base}?gv=gv_admin` : base);
-      const qrSvg = window.APP_QR ? window.APP_QR.toSvg(classUrl, 132) : '';
-      const expDateStr = tState.expiresAtMs ? new Date(tState.expiresAtMs).toLocaleDateString('vi-VN') : 'Không giới hạn';
+      const qrSvg = window.APP_QR ? window.APP_QR.toSvg(classUrl, 136) : '';
+      const isAssignInit = initialTab === 'assign';
+      const initAssignLabel = (prefill && prefill.title)
+        ? prefill.title
+        : 'Bài tập / Đề ôn luyện giao cho lớp';
+
+      const classLinkBlockHtml = `
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
+          <div>
+            <strong style="display:block;margin-bottom:4px;font-size:0.88rem">🔗 Link Giảng dạy Riêng của thầy/cô (Mã GV: <code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code>):</strong>
+            <p class="helper-text" style="margin:0 0 6px">Dùng link này khi muốn học sinh vào trang chủ lớp (tự gắn về lớp của thầy/cô, không phải link một đề cụ thể).</p>
+            <div class="practice-input-row">
+              <input type="text" id="tp-class-url" class="practice-input" value="${escapeHtml(classUrl)}" readonly />
+              <button type="button" id="btn-tp-copy-url" class="small-btn primary-outline">📋 Copy Link</button>
+              <button type="button" id="btn-tp-open-acct" class="small-btn accent-outline">👤 Tài khoản GV</button>
+            </div>
+            <div id="tp-copy-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
+          </div>
+          ${qrSvg ? `<div id="tp-top-qr-wrap" class="share-qr-svg-wrap ${isAssignInit ? 'hidden' : ''}">${qrSvg}</div>` : ''}
+        </div>
+      `;
 
       body.innerHTML = `
-        <div class="section-box">
-          <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center">
-            <div>
-              <strong style="display:block;margin-bottom:4px;font-size:0.9rem">🔗 Link Giảng dạy Riêng của thầy/cô (Mã GV: <code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code>):</strong>
-              <p class="helper-text" style="margin:0 0 6px">Học sinh mở link hoặc quét mã QR này sẽ tự động gắn về lớp của thầy/cô, hoàn toàn không chồng chéo với giáo viên khác.</p>
-              <div class="practice-input-row">
-                <input type="text" id="tp-class-url" class="practice-input" value="${escapeHtml(classUrl)}" readonly />
-                <button type="button" id="btn-tp-copy-url" class="small-btn primary-outline">📋 Copy Link</button>
-                <button type="button" id="btn-tp-open-acct" class="small-btn accent-outline">👤 Thông tin tài khoản</button>
-              </div>
-              <div id="tp-copy-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
-            </div>
-            ${qrSvg ? `<div id="tp-top-qr-wrap" class="share-qr-svg-wrap ${initialTab === 'assign' ? 'hidden' : ''}">${qrSvg}</div>` : ''}
-          </div>
+        <div id="tp-top-class-link-box" class="section-box ${isAssignInit ? 'hidden' : ''}">
+          ${classLinkBlockHtml}
         </div>
 
         <div class="section-box">
           <div class="subtabs" role="tablist" style="margin-bottom:12px">
             <button type="button" class="subtab ${initialTab === 'class' ? 'active' : ''}" data-tp-tab="class" role="tab">📊 Tiến độ Lớp học (?gv=)</button>
-            <button type="button" class="subtab ${initialTab === 'assign' ? 'active' : ''}" data-tp-tab="assign" role="tab">📤 Giao bài cho Lớp</button>
+            <button type="button" class="subtab ${isAssignInit ? 'active' : ''}" data-tp-tab="assign" role="tab">📤 Giao bài cho Lớp</button>
             <button type="button" class="subtab ${initialTab === 'qstats' ? 'active' : ''}" data-tp-tab="qstats" role="tab">📈 Tần suất Câu hỏi</button>
           </div>
 
@@ -42790,34 +42970,43 @@ window.APP_SHELL = (function () {
             </div>
           </div>
 
-          <div id="tp-panel-assign" class="${initialTab === 'assign' ? '' : 'hidden'}">
-            <div class="section-title-row" style="margin-bottom:8px">
-              <h3 style="margin:0">📤 Giao bài cho Học sinh (2 hình thức linh hoạt)</h3>
+          <div id="tp-panel-assign" class="${isAssignInit ? '' : 'hidden'}">
+            <!-- Khối Link & QR GIAO ĐỀ nổi bật ngay trên cùng để không nhầm với link chia sẻ trang web chung -->
+            <div id="tp-assign-hero-card" class="tp-assign-hero-card">
+              <div class="tp-assign-hero-grid">
+                <div>
+                  <span class="badge blue" style="margin-bottom:4px;display:inline-block">📤 LINK GIAO ĐỀ / BÀI TẬP CHO HỌC SINH</span>
+                  <strong id="tp-assign-hero-title" style="display:block;font-size:0.98rem;color:#0f172a;margin-bottom:4px">${escapeHtml(initAssignLabel)}</strong>
+                  <p class="helper-text" style="margin:0 0 8px;color:#334155">Gửi đúng <strong>Link</strong> hoặc <strong>Mã QR</strong> này để học sinh mở thẳng vào đề/chuyên đề đã giao (không bị nhầm với link trang chủ lớp).</p>
+                  <div class="practice-input-row" style="margin-bottom:4px">
+                    <input type="text" id="tp-assign-quick-url" class="practice-input" readonly />
+                    <button type="button" id="btn-tp-copy-assign" class="ctrl-btn export-primary">📋 Copy Link giao đề</button>
+                  </div>
+                  <div id="tp-assign-quick-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
+                </div>
+                <div id="tp-assign-qr" class="tp-assign-hero-qr"></div>
+              </div>
             </div>
+
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
               <div class="section-box" style="margin:0">
-                <strong style="display:block;margin-bottom:6px">⚡ 1. Giao nhanh (Link / QR trực tiếp)</strong>
+                <strong style="display:block;margin-bottom:6px">⚡ 1. Đổi nhanh chuyên đề giao</strong>
                 <label class="export-field" style="margin-bottom:8px">
                   <span>Chọn chuyên đề giao:</span>
-                  <select id="tp-assign-topic" class="compact-select">
+                  <select id="tp-assign-topic" class="compact-select" style="width:100%">
                     ${(TOPICS && TOPICS.listRoadmap ? TOPICS.listRoadmap() : []).filter(t => t.id !== 'home').map(t => `<option value="${escapeHtml(t.id)}" ${(prefill && prefill.topicId === t.id) ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
                   </select>
                 </label>
-                <div class="practice-input-row" style="margin-bottom:6px">
-                  <input type="text" id="tp-assign-quick-url" class="practice-input" readonly />
-                  <button type="button" id="btn-tp-copy-assign" class="small-btn primary-outline">📋 Copy Link</button>
-                </div>
-                <div id="tp-assign-qr" class="share-qr-svg-wrap" style="margin:6px auto;text-align:center"></div>
-                <div id="tp-assign-quick-fb" class="feedback-box success hidden"></div>
+                <p class="helper-text" style="margin:0;font-size:0.8rem">Khi đổi chuyên đề, Link &amp; Mã QR ở trên sẽ tự cập nhật theo chuyên đề mới.</p>
               </div>
 
               <div class="section-box" style="margin:0">
-                <strong style="display:block;margin-bottom:6px">📅 2. Giao theo đợt (Có hạn nộp &amp; yêu cầu)</strong>
+                <strong style="display:block;margin-bottom:6px">📅 2. Lưu &amp; phát hành theo đợt (có hạn nộp)</strong>
                 <label class="export-field" style="margin-bottom:6px">
                   <span>Tên đợt giao bài:</span>
                   <input type="text" id="tp-assign-title" class="practice-input" placeholder="VD: Ôn tập HK1 - Tuần 15" value="${escapeHtml((prefill && prefill.title) || '')}" />
                 </label>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
                   <label class="export-field">
                     <span>Hạn nộp:</span>
                     <input type="date" id="tp-assign-due" class="practice-input" />
@@ -42829,9 +43018,26 @@ window.APP_SHELL = (function () {
                 </div>
                 <button type="button" id="btn-tp-save-assign" class="ctrl-btn export-primary" style="width:100%">📌 Lưu &amp; Phát hành đợt giao bài</button>
                 <div id="tp-assign-save-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
-                <div id="tp-assign-list" style="margin-top:8px;font-size:0.84rem"></div>
               </div>
             </div>
+
+            <div class="section-box" style="margin-top:12px">
+              <strong style="display:block;margin-bottom:4px;font-size:0.9rem">📚 Các đợt giao bài đã phát hành (Copy Link / Xem lại QR bất kỳ đợt nào)</strong>
+              <div id="tp-assign-list" style="margin-top:6px;font-size:0.84rem;max-height:260px;overflow-y:auto"></div>
+            </div>
+
+            <details class="tp-class-link-details">
+              <summary>🔗 Xem Link chia sẻ trang chủ lớp học chung của thầy/cô (<code>${escapeHtml(tState.teacherCode || 'Chưa có')}</code>) ▾</summary>
+              <div style="margin-top:8px">
+                <p class="helper-text" style="margin:0 0 6px">Đây là link chung dẫn về trang chủ lớp học (khác với link giao một đề cụ thể ở trên).</p>
+                <div class="practice-input-row">
+                  <input type="text" id="tp-class-url-alt" class="practice-input" value="${escapeHtml(classUrl)}" readonly />
+                  <button type="button" id="btn-tp-copy-url-alt" class="small-btn primary-outline">📋 Copy Link chung</button>
+                  <button type="button" id="btn-tp-open-acct-alt" class="small-btn accent-outline">👤 Tài khoản GV</button>
+                </div>
+                <div id="tp-copy-fb-alt" class="feedback-box success hidden" style="margin-top:6px"></div>
+              </div>
+            </details>
           </div>
 
           <div id="tp-panel-qstats" class="${initialTab === 'qstats' ? '' : 'hidden'}">
@@ -42847,6 +43053,7 @@ window.APP_SHELL = (function () {
           if ($('tp-panel-class')) $('tp-panel-class').classList.toggle('hidden', target !== 'class');
           if ($('tp-panel-assign')) $('tp-panel-assign').classList.toggle('hidden', target !== 'assign');
           if ($('tp-panel-qstats')) $('tp-panel-qstats').classList.toggle('hidden', target !== 'qstats');
+          if ($('tp-top-class-link-box')) $('tp-top-class-link-box').classList.toggle('hidden', target === 'assign');
           if ($('tp-top-qr-wrap')) $('tp-top-qr-wrap').classList.toggle('hidden', target === 'assign');
           if (target === 'qstats' && window.APP_QSTATS && $('tp-qstats-wrap')) {
             window.APP_QSTATS.renderTeacherQStatsPanel($('tp-qstats-wrap'), state.activeTopicId && state.activeTopicId !== 'home' ? state.activeTopicId : 'all');
@@ -42854,14 +43061,34 @@ window.APP_SHELL = (function () {
         };
       });
 
-      $('btn-tp-copy-url').onclick = async () => {
-        const ok = await copyTextToClipboard(classUrl);
-        const fb = $('tp-copy-fb');
-        fb.textContent = ok ? '✅ Đã sao chép Link lớp học riêng!' : 'Vui lòng copy ở ô đường dẫn trên.';
-        fb.classList.remove('hidden');
-      };
+      if ($('btn-tp-copy-url')) {
+        $('btn-tp-copy-url').onclick = async () => {
+          const ok = await copyTextToClipboard(classUrl);
+          const fb = $('tp-copy-fb');
+          if (fb) {
+            fb.textContent = ok ? '✅ Đã sao chép Link lớp học riêng!' : 'Vui lòng copy ở ô đường dẫn trên.';
+            fb.classList.remove('hidden');
+          }
+        };
+      }
+      if ($('btn-tp-copy-url-alt')) {
+        $('btn-tp-copy-url-alt').onclick = async () => {
+          const ok = await copyTextToClipboard(classUrl);
+          const fb = $('tp-copy-fb-alt');
+          if (fb) {
+            fb.textContent = ok ? '✅ Đã sao chép Link trang chủ lớp học chung!' : 'Vui lòng copy ở ô đường dẫn trên.';
+            fb.classList.remove('hidden');
+          }
+        };
+      }
       if ($('btn-tp-open-acct')) {
         $('btn-tp-open-acct').onclick = () => {
+          closeModal();
+          openTeacherAccountModal();
+        };
+      }
+      if ($('btn-tp-open-acct-alt')) {
+        $('btn-tp-open-acct-alt').onclick = () => {
           closeModal();
           openTeacherAccountModal();
         };
@@ -42919,10 +43146,40 @@ window.APP_SHELL = (function () {
         };
       }
 
-      // Wire up Dual-Mode Assignment (Giao bài nhanh + Giao theo đợt)
+      // Wire up Dual-Mode Assignment (Giao bài nhanh + Giao theo đợt + Lưu Link/QR riêng từng đợt)
       const assignStorageKey = `sh_teacher_assignments_${tState.teacherCode || 'local'}`;
+      let activeAssignUrl = '';
+      let activeAssignId = '';
       const loadAssignList = () => {
         try { return JSON.parse(localStorage.getItem(assignStorageKey) || '[]'); } catch { return []; }
+      };
+      const buildFallbackUrlForItem = (it) => {
+        const sep = classUrl.includes('?') ? '&' : '?';
+        const tpc = (it && it.topicId) || 'review-hk1';
+        const g = (it && it.grade) ? `&grade=${encodeURIComponent(it.grade)}` : '';
+        const s = (it && it.setId) ? `&set=${encodeURIComponent(it.setId)}` : '';
+        const sh = (it && it.setId && it.shuffle) ? '&shuffle=1' : '';
+        const mx = (it && it.matrixParam) ? `&matrix=${encodeURIComponent(it.matrixParam)}` : '';
+        return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${g}${s}${sh}${mx}`;
+      };
+      const buildCurrentAssignUrl = (forceTopicOnly = false) => {
+        const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
+        const sep = classUrl.includes('?') ? '&' : '?';
+        if (forceTopicOnly) return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}`;
+        const gradeParam = (prefill && prefill.grade) ? `&grade=${encodeURIComponent(prefill.grade)}` : '';
+        const setParam = (prefill && prefill.setId) ? `&set=${encodeURIComponent(prefill.setId)}` : '';
+        const shuffleParam = (prefill && prefill.setId && prefill.shuffle) ? '&shuffle=1' : '';
+        const matrixParam = (prefill && prefill.matrixParam) ? `&matrix=${encodeURIComponent(prefill.matrixParam)}` : '';
+        return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${gradeParam}${setParam}${shuffleParam}${matrixParam}`;
+      };
+      const showActiveAssignHero = (url, label, batchId = '') => {
+        activeAssignUrl = url;
+        activeAssignId = batchId || '';
+        if ($('tp-assign-hero-title')) $('tp-assign-hero-title').textContent = label || 'Bài tập / Đề ôn luyện giao cho lớp';
+        if ($('tp-assign-quick-url')) $('tp-assign-quick-url').value = url;
+        if ($('tp-assign-qr') && window.APP_QR) $('tp-assign-qr').innerHTML = window.APP_QR.toSvg(url, 168);
+        const fb = $('tp-assign-quick-fb');
+        if (fb) fb.classList.add('hidden');
       };
       const renderAssignList = () => {
         const listEl = $('tp-assign-list');
@@ -42932,15 +43189,53 @@ window.APP_SHELL = (function () {
           listEl.innerHTML = '<p class="helper-text" style="margin:0">Chưa có đợt giao bài nào được lưu.</p>';
           return;
         }
-        listEl.innerHTML = items.slice(0, 5).map((it, idx) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;margin-top:6px">
-            <div>
-              <strong>${escapeHtml(it.title)}</strong>
-              <div class="helper-text" style="font-size:0.76rem">Hạn: ${escapeHtml(it.due || 'Không giới hạn')} • ${escapeHtml(it.req || 'Hoàn thành bài')}</div>
+        listEl.innerHTML = items.slice(0, 20).map((it, idx) => {
+          const itemUrl = it.url || buildFallbackUrlForItem(it);
+          const isCur = activeAssignId && activeAssignId === it.id;
+          const dateLabel = it.createdAt ? new Date(it.createdAt).toLocaleDateString('vi-VN') : '';
+          return `
+            <div class="tp-assign-item ${isCur ? 'is-active' : ''}">
+              <div style="min-width:0;flex:1">
+                <strong style="display:block;word-break:break-word">${escapeHtml(it.title || 'Bài tập ôn luyện')}</strong>
+                <div class="helper-text" style="font-size:0.75rem;margin-top:2px">
+                  Hạn: ${escapeHtml(it.due || 'Không giới hạn')} • ${escapeHtml(it.req || 'Hoàn thành bài')}${dateLabel ? ` • Ngày tạo: ${dateLabel}` : ''}
+                </div>
+                ${!it.url && !it.setId && !it.matrixParam ? `<div class="helper-text" style="font-size:0.72rem;color:#b45309">⚠️ Đợt cũ (trước cập nhật) — Link mở theo chuyên đề.</div>` : ''}
+              </div>
+              <div class="tp-assign-item-actions">
+                <button type="button" class="small-btn primary-outline" data-copy-assign="${idx}" title="Sao chép Link đợt này">📋 Copy</button>
+                <button type="button" class="small-btn accent-outline" data-qr-assign="${idx}" title="Xem mã QR đợt này">📱 QR</button>
+                <button type="button" class="small-btn danger-outline" data-del-assign="${idx}" title="Xóa đợt này">🗑️</button>
+              </div>
             </div>
-            <button type="button" class="small-btn danger-outline" data-del-assign="${idx}" title="Xóa đợt này">🗑️</button>
-          </div>
-        `).join('');
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-copy-assign]').forEach(btn => {
+          btn.onclick = async () => {
+            const it = loadAssignList()[Number(btn.dataset.copyAssign)];
+            if (!it) return;
+            const u = it.url || buildFallbackUrlForItem(it);
+            const ok = await copyTextToClipboard(u);
+            showActiveAssignHero(u, it.title, it.id);
+            renderAssignList();
+            const fb = $('tp-assign-quick-fb');
+            if (fb) {
+              fb.textContent = ok ? `✅ Đã sao chép Link: "${it.title}"` : 'Vui lòng copy ở ô Link phía trên.';
+              fb.classList.remove('hidden');
+            }
+          };
+        });
+        listEl.querySelectorAll('[data-qr-assign]').forEach(btn => {
+          btn.onclick = () => {
+            const it = loadAssignList()[Number(btn.dataset.qrAssign)];
+            if (!it) return;
+            const u = it.url || buildFallbackUrlForItem(it);
+            showActiveAssignHero(u, it.title, it.id);
+            renderAssignList();
+            const hero = $('tp-assign-hero-card');
+            if (hero && hero.scrollIntoView) hero.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          };
+        });
         listEl.querySelectorAll('[data-del-assign]').forEach(btn => {
           btn.onclick = () => {
             const arr = loadAssignList();
@@ -42950,24 +43245,22 @@ window.APP_SHELL = (function () {
           };
         });
       };
-      const updateQuickAssignUrl = () => {
-        const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
-        const sep = classUrl.includes('?') ? '&' : '?';
-        const gradeParam = (prefill && prefill.grade) ? `&grade=${encodeURIComponent(prefill.grade)}` : '';
-        const setParam = (prefill && prefill.setId) ? `&set=${encodeURIComponent(prefill.setId)}` : '';
-        const shuffleParam = (prefill && prefill.setId && prefill.shuffle) ? '&shuffle=1' : '';
-        const matrixParam = (prefill && prefill.matrixParam) ? `&matrix=${encodeURIComponent(prefill.matrixParam)}` : '';
-        const qUrl = `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${gradeParam}${setParam}${shuffleParam}${matrixParam}`;
-        if ($('tp-assign-quick-url')) $('tp-assign-quick-url').value = qUrl;
-        if ($('tp-assign-qr') && window.APP_QR) $('tp-assign-qr').innerHTML = window.APP_QR.toSvg(qUrl, 120);
-      };
-      if ($('tp-assign-topic')) $('tp-assign-topic').onchange = updateQuickAssignUrl;
+      if ($('tp-assign-topic')) {
+        $('tp-assign-topic').onchange = () => {
+          const sel = $('tp-assign-topic');
+          const txt = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'Chuyên đề ôn luyện';
+          const u = buildCurrentAssignUrl(true);
+          showActiveAssignHero(u, txt, '');
+          renderAssignList();
+        };
+      }
       if ($('btn-tp-copy-assign')) {
         $('btn-tp-copy-assign').onclick = async () => {
-          const ok = await copyTextToClipboard($('tp-assign-quick-url').value);
+          const val = ($('tp-assign-quick-url') && $('tp-assign-quick-url').value) || activeAssignUrl;
+          const ok = await copyTextToClipboard(val);
           const fb = $('tp-assign-quick-fb');
           if (fb) {
-            fb.textContent = ok ? '✅ Đã sao chép Link giao bài!' : 'Vui lòng copy ở ô trên.';
+            fb.textContent = ok ? '✅ Đã sao chép Link giao đề!' : 'Vui lòng copy ở ô đường dẫn trên.';
             fb.classList.remove('hidden');
           }
         };
@@ -42978,18 +43271,34 @@ window.APP_SHELL = (function () {
           const due = ($('tp-assign-due') && $('tp-assign-due').value) || '';
           const req = ($('tp-assign-req') && $('tp-assign-req').value.trim()) || '';
           const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
+          const url = activeAssignUrl || buildCurrentAssignUrl(false);
+          const newItem = {
+            id: `asg_${Date.now()}`,
+            title,
+            due,
+            req,
+            topicId: tpc,
+            url,
+            grade: (prefill && prefill.grade) || '',
+            setId: (prefill && prefill.setId) || '',
+            shuffle: Boolean(prefill && prefill.setId && prefill.shuffle),
+            matrixParam: (prefill && prefill.matrixParam) || '',
+            createdAt: Date.now()
+          };
           const arr = loadAssignList();
-          arr.unshift({ id: `asg_${Date.now()}`, title, due, req, topicId: tpc, createdAt: Date.now() });
+          arr.unshift(newItem);
           localStorage.setItem(assignStorageKey, JSON.stringify(arr.slice(0, 20)));
+          showActiveAssignHero(url, title, newItem.id);
           renderAssignList();
           const fb = $('tp-assign-save-fb');
           if (fb) {
-            fb.textContent = '✅ Đã lưu & phát hành đợt giao bài! Hãy copy Link/QR bên trái gửi cho học sinh.';
+            fb.textContent = '✅ Đã lưu & phát hành! Bấm Copy Link / QR ngay trên cùng hoặc trong danh sách bên dưới.';
             fb.classList.remove('hidden');
           }
         };
       }
-      updateQuickAssignUrl();
+      const initialQuickUrl = buildCurrentAssignUrl(false);
+      showActiveAssignHero(initialQuickUrl, initAssignLabel, '');
       renderAssignList();
       } catch (err) {
         body.innerHTML = `<div class="feedback-box error">❌ Lỗi tải Cổng Giáo viên: ${escapeHtml((err && err.message) || String(err))}</div>`;
