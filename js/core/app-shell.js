@@ -217,6 +217,7 @@ window.APP_SHELL = (function () {
       isSuperAdmin: () => Boolean(CLOUD && CLOUD.isSuperAdmin()),
       getShareBaseUrl: getShareUrl,
       openShareCustom: opts => openShareModal(opts),
+      getUiLabel: (k, fb = '') => getUiLabel(k, fb),
       getPendingSetId: () => state.pendingSetId,
       clearPendingSetId: () => { state.pendingSetId = ''; },
       playAnswerEffect,
@@ -4393,7 +4394,12 @@ window.APP_SHELL = (function () {
     hk1_practice: '2. Luyện theo dạng',
     hk1_curated: '3. Đề sưu tầm',
     hk1_studio: '4. Tạo đề AI (Word/PDF)',
-    hk1_library: '5. Kho đề & Nguồn chung'
+    hk1_library: '5. Kho đề & Nguồn chung',
+    hk1_pool_basic_title: '🌐 Kho Dùng Chung Cơ Bản (Miễn phí • Biết, Hiểu & ~40% Vận dụng)',
+    hk1_pool_basic_desc: 'Phù hợp cho mọi Giáo viên, Học sinh & Khách tự do trên toàn hệ thống.',
+    hk1_pool_vip_title: '👑 Kho Tài Nguyên Cấp Cao (Chuyên sâu VD/VDC)',
+    hk1_pool_vip_desc: 'Gồm các câu hỏi Vận dụng cao & bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt theo năm hoặc đổi 1:1 từ kho riêng).',
+    hk1_pool_exchange_btn: '🔄 Đổi câu 1:1 (Tài nguyên cấp cao)'
   };
 
   function formatHeroGreeting(tpl, stu) {

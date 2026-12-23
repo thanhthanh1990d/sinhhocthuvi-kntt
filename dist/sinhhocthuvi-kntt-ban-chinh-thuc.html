@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261223-fc7b5bb3";
+      window.__APP_BUILD_VERSION__ = "20261223-f18cfc32";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -39159,12 +39159,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const unlockedIds = new Set(vipPools.map(s => s.id));
     const lockedVipCatalog = (state.library.vipCatalog || []).filter(c => !unlockedIds.has(c.id));
 
+    const uiLbl = (k, fb) => (shellCtx && typeof shellCtx.getUiLabel === 'function') ? shellCtx.getUiLabel(k, fb) : fb;
     box.innerHTML = `
       <div class="section-box">
         <div class="section-title-row">
           <div>
-            <h3>🌐 Kho Dùng Chung Cơ Bản (Miễn phí • Biết, Hiểu &amp; ~40% Vận dụng)</h3>
-            <div class="helper-text" style="margin:2px 0 0">Phù hợp cho mọi Giáo viên, Học sinh &amp; Khách tự do trên toàn hệ thống.</div>
+            <h3 data-ui-label-key="hk1_pool_basic_title">${escapeHtml(uiLbl('hk1_pool_basic_title', '🌐 Kho Dùng Chung Cơ Bản (Miễn phí • Biết, Hiểu & ~40% Vận dụng)'))}</h3>
+            <div class="helper-text" style="margin:2px 0 0" data-ui-label-key="hk1_pool_basic_desc">${escapeHtml(uiLbl('hk1_pool_basic_desc', 'Phù hợp cho mọi Giáo viên, Học sinh & Khách tự do trên toàn hệ thống.'))}</div>
           </div>
           <button type="button" id="btn-hk1-lib-refresh" class="small-btn">🔄 Đồng bộ Cloud</button>
         </div>
@@ -39178,13 +39179,13 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       <div class="section-box" style="border:2px solid #c084fc;background:#faf5ff">
         <div class="section-title-row">
           <div>
-            <h3>👑 Kho Tài Nguyên Cấp Cao (Chuyên sâu VD/VDC)</h3>
-            <div class="helper-text" style="margin:2px 0 0">
-              ${canVip ? escapeHtml(tState.vipStatusLabel || 'Đã mở khóa toàn bộ Kho tài nguyên cấp cao') : 'Gồm các câu hỏi Vận dụng cao &amp; bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt theo năm hoặc đổi 1:1 từ kho riêng).'}
+            <h3 data-ui-label-key="hk1_pool_vip_title">${escapeHtml(uiLbl('hk1_pool_vip_title', '👑 Kho Tài Nguyên Cấp Cao (Chuyên sâu VD/VDC)'))}</h3>
+            <div class="helper-text" style="margin:2px 0 0" ${!canVip ? 'data-ui-label-key="hk1_pool_vip_desc"' : ''}>
+              ${canVip ? escapeHtml(tState.vipStatusLabel || 'Đã mở khóa toàn bộ Kho tài nguyên cấp cao') : escapeHtml(uiLbl('hk1_pool_vip_desc', 'Gồm các câu hỏi Vận dụng cao & bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt theo năm hoặc đổi 1:1 từ kho riêng).'))}
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${isTeacher ? `<button type="button" id="btn-hk1-exchange-11" class="small-btn accent-outline">🔄 Đổi câu 1:1 (Tài nguyên cấp cao)</button>` : ''}
+            ${isTeacher ? `<button type="button" id="btn-hk1-exchange-11" class="small-btn accent-outline" data-ui-label-key="hk1_pool_exchange_btn">${escapeHtml(uiLbl('hk1_pool_exchange_btn', '🔄 Đổi câu 1:1 (Tài nguyên cấp cao)'))}</button>` : ''}
             ${isTeacher && !canVip ? `
               <button type="button" id="btn-hk1-req-vip" class="ctrl-btn" style="background:linear-gradient(135deg,#9333ea,#db2777)" ${tState.vipRequested ? 'disabled' : ''}>
                 ${tState.vipRequested ? '⏳ Đã gửi yêu cầu mở Kho' : '👑 Xin mở Kho tài nguyên cấp cao'}
@@ -39556,37 +39557,76 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     });
 
     box.querySelectorAll('[data-set-rename]').forEach(btn => {
-      btn.onclick = async () => {
+      btn.onclick = () => {
         const sid = btn.dataset.setRename;
         const kind = btn.dataset.setKind;
         const setObj = findSetById(sid);
         if (!setObj) return;
-        const newTitle = window.prompt('Nhập tiêu đề mới cho bộ tài liệu:', setObj.title || '');
-        if (newTitle === null) return;
-        const trimmed = newTitle.trim();
-        if (!trimmed) return;
-        if (trimmed === setObj.title) return;
-        btn.disabled = true;
-        btn.textContent = '⏳...';
-        try {
-          if (kind === 'local') {
-            state.library.localSets = state.library.localSets.map(x => x.id === sid ? { ...x, title: trimmed, updatedMs: Date.now() } : x);
-            saveLocalSets();
-          } else if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet) {
-            const res = await CLOUD.saveReviewSet({ ...setObj, title: trimmed });
-            if (!res || !res.ok) {
-              alert(`❌ Không thể đổi tên trên Cloud: ${(res && res.error) || 'Lỗi không xác định'}`);
-              return;
-            }
-            await refreshCloudSets();
-          }
-          renderLibraryTab();
-        } finally {
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = '✏️ Đổi tên';
-          }
+        let modal = document.getElementById('hk1-set-meta-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'hk1-set-meta-modal';
+          modal.className = 'modal hidden';
+          modal.innerHTML = '<div class="modal-card" style="max-width:480px"><div class="modal-header"><h3 style="margin:0">✏️ Chỉnh sửa tên &amp; mô tả bộ tài liệu</h3><button type="button" id="btn-close-set-meta" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="hk1-set-meta-body"></div></div>';
+          document.body.appendChild(modal);
+          modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
         }
+        const mBody = document.getElementById('hk1-set-meta-body');
+        mBody.innerHTML = `
+          <div style="display:grid;gap:10px">
+            <label class="export-field">
+              <span>Tiêu đề bộ tài liệu:</span>
+              <input type="text" id="inp-set-meta-title" class="practice-input" value="${escapeHtml(setObj.title || '')}" placeholder="Nhập tiêu đề..." />
+            </label>
+            <label class="export-field">
+              <span>Mô tả ngắn (không bắt buộc):</span>
+              <textarea id="inp-set-meta-desc" class="practice-input" rows="3" style="min-height:70px;resize:vertical" placeholder="Mô tả nội dung / phạm vi kiến thức...">${escapeHtml(setObj.description || '')}</textarea>
+            </label>
+            <div id="hk1-set-meta-fb" class="feedback-box hidden"></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button type="button" id="btn-cancel-set-meta" class="small-btn">Hủy</button>
+              <button type="button" id="btn-save-set-meta" class="ctrl-btn export-primary">💾 Lưu thay đổi</button>
+            </div>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        document.getElementById('btn-close-set-meta').onclick = () => modal.classList.add('hidden');
+        document.getElementById('btn-cancel-set-meta').onclick = () => modal.classList.add('hidden');
+        document.getElementById('btn-save-set-meta').onclick = async () => {
+          const trimmed = (document.getElementById('inp-set-meta-title').value || '').trim();
+          const desc = (document.getElementById('inp-set-meta-desc').value || '').trim();
+          const fb = document.getElementById('hk1-set-meta-fb');
+          if (!trimmed) {
+            fb.className = 'feedback-box error';
+            fb.textContent = '⚠️ Vui lòng nhập tiêu đề bộ tài liệu.';
+            fb.classList.remove('hidden');
+            return;
+          }
+          const saveBtn = document.getElementById('btn-save-set-meta');
+          saveBtn.disabled = true;
+          saveBtn.textContent = '⏳ Đang lưu...';
+          try {
+            if (kind === 'local') {
+              state.library.localSets = state.library.localSets.map(x => x.id === sid ? { ...x, title: trimmed, description: desc, updatedMs: Date.now() } : x);
+              saveLocalSets();
+            } else if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet) {
+              const res = await CLOUD.saveReviewSet({ ...setObj, title: trimmed, description: desc });
+              if (!res || !res.ok) {
+                fb.className = 'feedback-box error';
+                fb.textContent = `❌ ${(res && res.error) || 'Không thể lưu lên Cloud.'}`;
+                fb.classList.remove('hidden');
+                return;
+              }
+              await refreshCloudSets();
+            }
+            modal.classList.add('hidden');
+            renderLibraryTab();
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = '💾 Lưu thay đổi';
+          }
+        };
+        setTimeout(() => { const inp = document.getElementById('inp-set-meta-title'); if (inp) inp.focus(); }, 30);
       };
     });
 
@@ -39860,6 +39900,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         </div>
         <div style="font-size:0.8rem;color:#475569;margin-bottom:8px">
           ${qCount} câu hỏi ${s.ownerName ? `• Tác giả: ${escapeHtml(s.ownerName)}` : ''}
+          ${s.description ? `<div style="margin-top:3px;color:#334155">${escapeHtml(s.description)}</div>` : ''}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
@@ -39867,7 +39908,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
-          ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề bộ tài liệu này">✏️ Đổi tên</button>` : ''}
+          ${(((kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề &amp; mô tả bộ tài liệu này">✏️ Đổi tên / Mô tả</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Mở vào Studio</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
         </div>
@@ -40999,6 +41040,7 @@ window.APP_SHELL = (function () {
       isSuperAdmin: () => Boolean(CLOUD && CLOUD.isSuperAdmin()),
       getShareBaseUrl: getShareUrl,
       openShareCustom: opts => openShareModal(opts),
+      getUiLabel: (k, fb = '') => getUiLabel(k, fb),
       getPendingSetId: () => state.pendingSetId,
       clearPendingSetId: () => { state.pendingSetId = ''; },
       playAnswerEffect,
@@ -45175,7 +45217,12 @@ window.APP_SHELL = (function () {
     hk1_practice: '2. Luyện theo dạng',
     hk1_curated: '3. Đề sưu tầm',
     hk1_studio: '4. Tạo đề AI (Word/PDF)',
-    hk1_library: '5. Kho đề & Nguồn chung'
+    hk1_library: '5. Kho đề & Nguồn chung',
+    hk1_pool_basic_title: '🌐 Kho Dùng Chung Cơ Bản (Miễn phí • Biết, Hiểu & ~40% Vận dụng)',
+    hk1_pool_basic_desc: 'Phù hợp cho mọi Giáo viên, Học sinh & Khách tự do trên toàn hệ thống.',
+    hk1_pool_vip_title: '👑 Kho Tài Nguyên Cấp Cao (Chuyên sâu VD/VDC)',
+    hk1_pool_vip_desc: 'Gồm các câu hỏi Vận dụng cao & bộ đề tuyển chọn tinh túy nhất (cần Admin duyệt theo năm hoặc đổi 1:1 từ kho riêng).',
+    hk1_pool_exchange_btn: '🔄 Đổi câu 1:1 (Tài nguyên cấp cao)'
   };
 
   function formatHeroGreeting(tpl, stu) {
