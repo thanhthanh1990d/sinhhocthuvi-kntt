@@ -1440,31 +1440,96 @@
 
   function encodeMatrixSpec(spec) {
     try {
-      const compact = {
-        g: Number(spec.grade) || 12,
-        c: spec.config,
-        op: Number(spec.outlinePct) || 0,
-        oid: spec.outlineSetId || '',
-        eid: spec.extraPoolId || 'builtin',
-        cw: spec.chapterWeights || {},
-        mw: spec.cogWeights || { nb: 40, th: 30, vd: 30 },
-        om: spec.outsideCogMode === 'custom' ? 1 : 0,
-        ow: spec.outsideCogWeights || { nb: 0, th: 50, vd: 50 }
-      };
-      const json = JSON.stringify(compact);
-      const bytes = new TextEncoder().encode(json);
-      let bin = '';
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      const cfg = spec.config || {};
+      const g = Number(spec.grade) || 12;
+      const dur = clampInt(cfg.durationMin, 5, 180, 45);
+      const qStr = [
+        clampInt(cfg.mcqCount, 0, 100, 18),
+        clampNum(cfg.mcqPts, 0.05, 5, 0.25),
+        clampInt(cfg.tfCount, 0, 30, 4),
+        clampNum(cfg.tfPts, 0.1, 5, 1),
+        clampInt(cfg.shortCount, 0, 40, 6),
+        clampNum(cfg.shortPts, 0.05, 5, 0.25),
+        clampInt(cfg.essayCount, 0, 15, 0),
+        clampNum(cfg.essayNotePts, 0, 10, 0)
+      ].join(',');
+      const op = clampInt(spec.outlinePct, 0, 100, 0);
+      const mw = spec.cogWeights || { nb: 40, th: 30, vd: 30 };
+      const mwStr = `${clampInt(mw.nb, 0, 100, 40)},${clampInt(mw.th, 0, 100, 30)},${clampInt(mw.vd, 0, 100, 30)}`;
+      const om = spec.outsideCogMode === 'custom' ? 1 : 0;
+      const ow = spec.outsideCogWeights || { nb: 0, th: 50, vd: 50 };
+      const owStr = om ? `1,${clampInt(ow.nb, 0, 100, 0)},${clampInt(ow.th, 0, 100, 50)},${clampInt(ow.vd, 0, 100, 50)}` : '0';
+      const oid = String(spec.outlineSetId || '').replace(/[~,;:]/g, '');
+      const eid = (spec.extraPoolId && spec.extraPoolId !== 'builtin') ? String(spec.extraPoolId).replace(/[~,;:]/g, '') : '';
+      const cwPairs = Object.entries(spec.chapterWeights || {})
+        .filter(([k, v]) => k && Number.isFinite(Number(v)))
+        .map(([k, v]) => `${String(k).replace(/[~,;:]/g, '')}:${Math.round(Number(v))}`)
+        .join(';');
+      // Định dạng siêu gọn v2 (~45-80 ký tự) để URL giao bài luôn tạo được mã QR dễ quét
+      return ['m2', g, dur, qStr, op, mwStr, owStr, oid, eid, cwPairs].join('~');
     } catch {
       return '';
     }
   }
 
-  function decodeMatrixSpec(b64) {
+  function decodeMatrixSpec(rawParam) {
     try {
-      if (!b64) return null;
-      const norm = String(b64).replace(/-/g, '+').replace(/_/g, '/');
+      if (!rawParam) return null;
+      const s = String(rawParam);
+      if (s.startsWith('m2~')) {
+        const parts = s.split('~');
+        const g = [10, 11, 12].includes(Number(parts[1])) ? Number(parts[1]) : 12;
+        const dur = clampInt(parts[2], 5, 180, 45);
+        const qp = (parts[3] || '').split(',');
+        const def = getDefaultConfigForGrade(g);
+        const cfg = {
+          ...def,
+          preset: 'custom',
+          durationMin: dur,
+          mcqCount: clampInt(qp[0], 0, 100, def.mcqCount),
+          mcqPts: clampNum(qp[1], 0.05, 5, def.mcqPts),
+          tfCount: clampInt(qp[2], 0, 30, def.tfCount),
+          tfPts: clampNum(qp[3], 0.1, 5, def.tfPts),
+          shortCount: clampInt(qp[4], 0, 40, def.shortCount),
+          shortPts: clampNum(qp[5], 0.05, 5, def.shortPts),
+          essayCount: clampInt(qp[6], 0, 15, def.essayCount || 0),
+          essayNotePts: clampNum(qp[7], 0, 10, def.essayNotePts || 0)
+        };
+        const op = clampInt(parts[4], 0, 100, 0);
+        const mp = (parts[5] || '').split(',');
+        const cogWeights = {
+          nb: clampInt(mp[0], 0, 100, 40),
+          th: clampInt(mp[1], 0, 100, 30),
+          vd: clampInt(mp[2], 0, 100, 30)
+        };
+        const op2 = (parts[6] || '0').split(',');
+        const outsideCogMode = op2[0] === '1' ? 'custom' : 'same';
+        const outsideCogWeights = outsideCogMode === 'custom'
+          ? { nb: clampInt(op2[1], 0, 100, 0), th: clampInt(op2[2], 0, 100, 50), vd: clampInt(op2[3], 0, 100, 50) }
+          : { nb: 0, th: 50, vd: 50 };
+        const outlineSetId = parts[7] || '';
+        const extraPoolId = parts[8] || 'builtin';
+        const chapterWeights = {};
+        if (parts[9]) {
+          parts[9].split(';').forEach(pair => {
+            const [ck, cv] = pair.split(':');
+            if (ck && cv !== undefined && Number.isFinite(Number(cv))) chapterWeights[ck] = Number(cv);
+          });
+        }
+        return {
+          grade: g,
+          config: cfg,
+          outlinePct: op,
+          outlineSetId,
+          extraPoolId,
+          chapterWeights: Object.keys(chapterWeights).length ? chapterWeights : null,
+          cogWeights,
+          outsideCogMode,
+          outsideCogWeights
+        };
+      }
+      // Tương thích ngược với link Base64 JSON cũ
+      const norm = s.replace(/-/g, '+').replace(/_/g, '/');
       const bin = atob(norm);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -4726,7 +4791,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           const previewMerged = pickedEntries.length >= 2 ? mergeOwnQuestionSets(pickedEntries.map(x => x.s)) : null;
           if (!libSt.teacherMergeTitle && pickedEntries.length) {
             const largest = [...pickedEntries].sort((a, b) => ((b.s.questions || []).length) - ((a.s.questions || []).length))[0];
-            const baseName = String((largest && largest.s.title) || `Bộ đề cương Ôn tập HK1 — Sinh học ${curMergeG}`).replace(/\s*\(\d+\s*câu\)\s*$/i, '').trim();
+            const baseName = String((largest && largest.s.title) || `Bộ đề cương Ôn tập HK1 — Sinh học ${curMergeG}`)
+              .replace(/\s*\(\d+\s*câu\)\s*$/i, '')
+              .replace(/(?:\s*\(Bộ thống nhất\))+\s*$/i, '')
+              .trim();
             libSt.teacherMergeTitle = `${baseName} (Bộ thống nhất)`;
           }
 
@@ -5000,15 +5068,65 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       btn.onclick = () => {
         const setObj = findSetById(btn.dataset.setExam);
         if (setObj) switchGrade(Number(setObj.grade) || 12);
-        state.exam.sourceSetId = btn.dataset.setExam;
+        const sid = btn.dataset.setExam;
+        state.exam.sourceSetId = sid;
         if (setObj && setObj.examConfig) {
           state.exam.config = { ...setObj.examConfig };
           state.exam.preset = setObj.examConfig.preset || 'custom';
         } else {
           state.exam.preset = 'custom_set';
         }
+        // Khi GV mở bộ tài liệu riêng sang Tab 1 (Xưởng biên soạn), gắn đúng outlineSetId & 100% Đề cương
+        // để hệ thống không gắn nhãn nhầm toàn bộ câu thành "Ngoài Đề cương".
+        if (setObj && !setObj.isCuratedPool && Array.isArray(setObj.questions) && setObj.questions.length) {
+          state.exam.outlineSetId = sid;
+          state.exam.outlinePct = 100;
+          state.exam.draftFilter = 'all';
+          if (setObj.questions.length <= 50) {
+            state.exam.draftExamQuestions = setObj.questions.map(q => ({ ...q, sourceTag: 'outline', isOutline: true }));
+          } else {
+            state.exam.draftExamQuestions = [];
+          }
+        } else {
+          state.exam.draftExamQuestions = [];
+        }
         state.exam.phase = 'setup';
         switchSubtab('exam');
+      };
+    });
+
+    box.querySelectorAll('[data-set-rename]').forEach(btn => {
+      btn.onclick = async () => {
+        const sid = btn.dataset.setRename;
+        const kind = btn.dataset.setKind;
+        const setObj = findSetById(sid);
+        if (!setObj) return;
+        const newTitle = window.prompt('Nhập tiêu đề mới cho bộ tài liệu:', setObj.title || '');
+        if (newTitle === null) return;
+        const trimmed = newTitle.trim();
+        if (!trimmed) return;
+        if (trimmed === setObj.title) return;
+        btn.disabled = true;
+        btn.textContent = '⏳...';
+        try {
+          if (kind === 'local') {
+            state.library.localSets = state.library.localSets.map(x => x.id === sid ? { ...x, title: trimmed, updatedMs: Date.now() } : x);
+            saveLocalSets();
+          } else if (CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet) {
+            const res = await CLOUD.saveReviewSet({ ...setObj, title: trimmed });
+            if (!res || !res.ok) {
+              alert(`❌ Không thể đổi tên trên Cloud: ${(res && res.error) || 'Lỗi không xác định'}`);
+              return;
+            }
+            await refreshCloudSets();
+          }
+          renderLibraryTab();
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '✏️ Đổi tên';
+          }
+        }
       };
     });
 
@@ -5289,6 +5407,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
+          ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề bộ tài liệu này">✏️ Đổi tên</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Mở vào Studio</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
         </div>
