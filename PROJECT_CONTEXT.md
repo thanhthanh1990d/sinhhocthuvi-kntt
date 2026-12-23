@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261223-411280a5` |
+| **Phiên bản mới nhất đã đóng gói** | `20261223-42617797` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261223-411280a5`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261223-42617797`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -91,8 +91,16 @@
     - **`js/core/app-shell.js` (`openTeacherPortalModal`):** khi mở tab **`📤 Giao bài cho Lớp`**, đưa thẻ nổi bật **`Link & Mã QR GIAO ĐỀ / BÀI TẬP CHO HỌC SINH`** (`168px`) lên **trên cùng**, thu gọn link trang chủ lớp chung (`?gv=...`) xuống `<details>` phía dưới để tránh nhầm lẫn.
     - **Lưu đầy đủ từng đợt giao bài:** mỗi đợt phát hành giờ lưu kèm `url`, `grade`, `setId`, `shuffle`, `matrixParam`; hiển thị tới 20 đợt và có đủ 3 nút **`📋 Copy`**, **`📱 QR`** (nạp lại đúng link/QR đợt đó lên thẻ trên cùng), **`🗑️`** trên từng đợt *(đợt cũ trước bản cập nhật hiện ghi chú mở theo chuyên đề)*.
     - **`css/core.css`:** sửa lỗi 3 ô nhập liệu (*Tên đợt giao bài*, *Hạn nộp*, *Yêu cầu tối thiểu*) bị kéo cao `160px` do `.practice-input` dùng `flex: 1 1 160px` bên trong `.export-field` (`flex-direction: column`).
+  - **Nâng cấp Phiên chiều/tối 23/12/2026 (`20261223-f8baa307` → `20261223-42617797`):**
+    - **Nén URL Ma trận `m2~...` (`5c20467`):** rút gọn `?matrix=` từ ~500 byte xuống ~45–80 ký tự để luôn tạo được mã QR dễ quét; giữ tương thích ngược Base64 JSON cũ.
+    - **Sửa nút `⏱️ Thi thử` trên bộ đề riêng của GV & Đổi tên tài liệu (`5c20467`, `b67596e`):** tự gán `outlineSetId = setObj.id`, `outlinePct = 100` (hết gắn nhầm toàn bộ câu thành `Ngoài Đề cương`), khử lặp `(Bộ thống nhất)`, thêm nút **`✏️ Đổi tên / Mô tả`** cho cả bộ đề riêng lẫn Kho Cơ bản / Kho Tài Nguyên Cấp Cao (đồng bộ cả `hub_vip_catalog`).
+    - **Mở rộng `✏️ Sửa tên trực tiếp` (`d7fc41e`, `b67596e`):** gắn `data-ui-label-key` cho toàn bộ Banner Tổng quan (câu chào có biến `{ten}`), Lộ trình (`{ready}/{total}`), mô tả/chương/tiến độ 7 thẻ chuyên đề, tiêu đề/mô tả Kho Cơ bản & Kho Cấp Cao; tự dùng `<textarea>` cho mô tả dài (tối đa `320` ký tự).
+    - **Tối ưu Luyện tập (`dd3b897`, `practice-session.js`):** mặc định **30 câu/lượt**, đồng hồ chỉ chạy khi chọn đáp án đầu tiên (`startedAt: null` → `00:00`), tự ẩn đáp án khi bấm `📘 Luyện tập` trên bộ đề của GV *(vẫn bật lại được bằng `👁️ Hiện/Ẩn đáp án`)*.
+    - **Sửa chia sẻ Zalo / Messenger (`71df98e`, `app-shell.js`):** thay bảng Share mặc định của Windows bằng 2 nút riêng **`💬 Gửi qua Zalo`** & **`💙 Gửi qua Messenger`** (tự copy sẵn lời mời + link rồi mở thẳng app/web).
+    - **Đề thi thử & Luyện tập từ GV trên giao diện Học sinh (`eee4b15`, `cloud.js`, `student.js`, `app-shell.js`, `review-hk1-module.js`):** chọn **Khối 10/11/12** ở `#entry-modal` (tự suy ra từ tên) & thẻ **`📌 Đề thi thử & Luyện tập từ Giáo viên`** trên Trang Tổng quan (ưu tiên đề lớp mình `?gv=` + đề công khai cùng khối, tự ẩn sau hạn mặc định 7 ngày); GV có nút **`📢 Mở cho HS` / `⏰ Gia hạn` / `🙈 Ẩn khỏi HS`**; đã bổ sung `|| resource.data.publishToStudents == true` vào Firestore Rules mẫu trong `index.html`.
+    - **Nâng cấp Thống kê Đa thiết bị & CSV chuẩn Excel VN (`7b15503`, `cloud.js`, `app-shell.js`):** sửa `detectDeviceMeta()` hết gán nhầm `Windows (Điện thoại)`, tự **gộp trùng thông minh** (theo Email / XP+số câu+HĐH / Khách theo `(mã GV + HĐH)` kèm `×N`, vẫn hiển thị Khách), lọc bỏ mã GV rác (`Ib_oQAAQ...`), phân loại vai trò (`Admin`/`GV`/`HS`/`Khách`) & đánh giá tự động (`Cần hỗ trợ <50%`, `Tích cực`, `Chưa làm bài`), thêm nút **`🧹 Dọn X dòng trùng trên Cloud`**, bảng lọc trên Web & CSV tách riêng 3 cột số (`Số câu đúng`, `Tổng câu`, `Tỉ lệ đúng %`) + giờ Việt Nam (`Asia/Ho_Chi_Minh`); sửa lỗi `activeRefTeacherCode` → `getActiveTeacherRef()`.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Kiểm chứng thực tế: Thử đăng nhập bằng tài khoản **Giáo viên** và **Quản trị** trực tiếp trên bản web GitHub Pages để xác nhận luồng tự vào thẳng chế độ GV/Admin & nút **`⚙️ Khác ▾`** / **`👁️ Xem đề`**.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
-  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
+  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, `publishToStudents == true` cho `hub_review_sets`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
   4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
