@@ -1592,6 +1592,13 @@ window.APP_SHELL = (function () {
     const fbShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
     const mailUrl = `mailto:?subject=${encodeURIComponent(isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT — Sinh học 12 Tương tác')}&body=${encodeURIComponent(inviteText)}`;
 
+    const isMobileShare = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    const shareTextNoUrl = inviteText.replace(url, '').trim();
+    const zaloShareUrl = isMobileShare ? 'https://zalo.me/' : 'https://chat.zalo.me/';
+    const messengerShareUrl = isMobileShare
+      ? `fb-messenger://share/?link=${encodeURIComponent(url)}`
+      : 'https://www.messenger.com/';
+
     const showTeacherPinTip = state.userRole === 'teacher' && !(CLOUD && CLOUD.isSuperAdmin()) && ANALYTICS && !ANALYTICS.hasTeacherLocalPin();
 
     body.innerHTML = `
@@ -1619,9 +1626,23 @@ window.APP_SHELL = (function () {
         </div>
       ` : '<p class="helper-text" style="margin-top:0;margin-bottom:8px">Gửi nhanh đường dẫn hoặc mã QR để bạn bè, học sinh cùng mở luyện tập:</p>'}
 
-      <button type="button" id="btn-share-native" class="ctrl-btn export-primary" style="width:100%;justify-content:center;margin-bottom:10px">
-        📲 Chia sẻ nhanh qua Zalo / Messenger / Thiết bị...
-      </button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <button type="button" id="btn-share-zalo" class="ctrl-btn" style="justify-content:center;background:linear-gradient(135deg,#0068ff,#0284c7)">
+          💬 Gửi qua Zalo
+        </button>
+        <button type="button" id="btn-share-messenger" class="ctrl-btn" style="justify-content:center;background:linear-gradient(135deg,#0084ff,#a855f7)">
+          💙 Gửi qua Messenger
+        </button>
+      </div>
+      ${(navigator.share && isMobileShare) ? `
+        <button type="button" id="btn-share-native" class="small-btn primary-outline" style="width:100%;justify-content:center;margin-bottom:10px">
+          📲 Mở bảng chia sẻ của điện thoại...
+        </button>
+      ` : `
+        <button type="button" id="btn-share-native" class="small-btn" style="width:100%;justify-content:center;margin-bottom:10px;display:${navigator.share ? 'inline-flex' : 'none'}">
+          🖥️ Chia sẻ qua bảng hệ thống (Windows/Mac)
+        </button>
+      `}
 
       <div class="section-box" style="margin-bottom:10px">
         <strong style="display:block;margin-bottom:6px">${isDuelShare ? '🔗 Link phòng Thách đấu:' : '🔗 Đường dẫn trang web:'}</strong>
@@ -1668,27 +1689,55 @@ window.APP_SHELL = (function () {
       };
     }
 
-    $('btn-share-native').onclick = async () => {
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT — Sinh học 12',
-            text: inviteText,
-            url
-          });
-          if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_web_share' : 'web_share_api');
-          showShareFeedback('✅ Đã mở bảng chia sẻ hệ thống!');
-          return;
-        } catch (e) {
-          if (e && e.name === 'AbortError') return;
+    if ($('btn-share-zalo')) {
+      $('btn-share-zalo').onclick = async () => {
+        const ok = await copyTextToClipboard(inviteText);
+        if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_zalo' : 'zalo');
+        showShareFeedback(ok
+          ? '✅ Đã sao chép sẵn lời mời & link! Đang mở Zalo — thầy/cô chỉ cần bấm Dán (Ctrl+V) vào nhóm lớp.'
+          : '⚠️ Vui lòng sao chép link ở ô bên dưới rồi dán vào Zalo.');
+        window.open(zaloShareUrl, '_blank', 'noopener,noreferrer');
+      };
+    }
+
+    if ($('btn-share-messenger')) {
+      $('btn-share-messenger').onclick = async () => {
+        const ok = await copyTextToClipboard(inviteText);
+        if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_messenger' : 'messenger');
+        showShareFeedback(ok
+          ? '✅ Đã sao chép sẵn lời mời & link! Đang mở Messenger — thầy/cô chỉ cần bấm Dán (Ctrl+V) vào nhóm lớp.'
+          : '⚠️ Vui lòng sao chép link ở ô bên dưới rồi dán vào Messenger.');
+        if (isMobileShare) {
+          window.location.href = messengerShareUrl;
+        } else {
+          window.open(messengerShareUrl, '_blank', 'noopener,noreferrer');
         }
-      }
-      const ok = await copyTextToClipboard(inviteText);
-      if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_clipboard' : 'clipboard_fallback');
-      showShareFeedback(ok
-        ? '✅ Trình duyệt chưa hỗ trợ chia sẻ trực tiếp — đã sao chép sẵn lời mời & link để bạn dán vào Zalo/Messenger!'
-        : '⚠️ Vui lòng nhấn giữ ô link phía trên để sao chép.');
-    };
+      };
+    }
+
+    if ($('btn-share-native')) {
+      $('btn-share-native').onclick = async () => {
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT — Sinh học 12',
+              text: shareTextNoUrl || inviteText,
+              url
+            });
+            if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_web_share' : 'web_share_api');
+            showShareFeedback('✅ Đã mở bảng chia sẻ hệ thống!');
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+        const ok = await copyTextToClipboard(inviteText);
+        if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_clipboard' : 'clipboard_fallback');
+        showShareFeedback(ok
+          ? '✅ Đã sao chép sẵn lời mời & link để bạn dán vào Zalo / Messenger!'
+          : '⚠️ Vui lòng nhấn giữ ô link phía trên để sao chép.');
+      };
+    }
 
     $('btn-share-copy-url').onclick = async () => {
       const inp = $('share-url-input');
