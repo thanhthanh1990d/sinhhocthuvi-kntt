@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261219-91a912c5` |
+| **Phiên bản mới nhất đã đóng gói** | `20261223-411280a5` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -30,7 +30,7 @@
   - `APP_QSTATS`: Thống kê tần suất sử dụng câu hỏi (`practice`, `exam`, `export`), đồng bộ `hub_qstats/{teacherUid}__{topicId}`, panel `renderTeacherQStatsPanel` trong Cổng Giáo viên.
 - `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & Kho tài nguyên cấp cao (`openCuratorWorkbenchModal`), Trao đổi câu hỏi 1:1 (`openQuestionExchangeModal`), `buildQuestionsWorksheetHtml`, `buildExamMatrixHtml` (Ma trận 2 chiều) & `buildExamSpecTableHtml` (Bảng Đặc tả chuẩn CV 7991), `shuffleQuestionsForVariant` (Mã đề `101..104`).
 - `worksheet-export.js` & `docx-exporter.js`: Xuất phiếu chuẩn đề thi Bộ GD&ĐT (`Times New Roman`, header Sở/Trường/Tổ + Mã đề `101..104`, hỗ trợ `colspan`/`w:gridSpan`, `rowspan`/`w:vMerge`, `ws-page-break`, `hideStudentMeta` để in riêng Ma trận & Bảng đặc tả, nhúng SVG → PNG vào `.docx`, in PDF A4).
-- `fun-fx.js`: Web Audio SFX, Confetti, nhãn `+XP`/`Combo` & bộ 4 linh vật Chibi SVG tự định vị né vùng thao tác.
+- `fun-fx.js`: Web Audio SFX, cảnh báo lỗi (`playAlert`, `startAlertObserver`), Confetti, nhãn `+XP`/`Combo` *(đã tắt linh vật Chibi từ `20261219-d74b88dc`)*.
 
 ### B. 7 Chuyên Đề (`js/modules/`)
 | Chuyên đề | Tệp Logic | Tệp Dữ liệu gốc + Mở rộng (100 câu) |
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261219-91a912c5`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261223-411280a5`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -86,6 +86,11 @@
     - **Thi thử (`review-hk1-module.js`, `review-hk1.css`):** gộp `.hk1-exam-sticky-bar` còn **1 đồng hồ đếm ngược duy nhất** + `Đã làm X/Y` + **`📋 Đáp án`** + `🏁 Nộp` + `✕`; ẩn đồng hồ/nút nộp trùng trong sidebar trên mobile (`<= 860px`); mặc định thu gọn `Bảng đáp án` để `Câu 1` hiện ngay; nâng cấp `getExamQuestionChipInfo()` hiển thị đáp án đã chọn ngay trên ô (`1: A`, `19: ĐSĐ-`, `23: 12`, `2: —`).
     - **Luyện tập (`practice-session.js`, `core.css`):** thêm thanh `.ps-live-bar` có **đồng hồ đếm lên (`MM:SS`)**, `Đã làm X/Y`, nút **`📋 Đáp án`** (thu gọn mặc định, xem lựa chọn từng câu & bấm nhảy nhanh) và nút **`🏁 Kết thúc`**.
     - **Dùng chung HS & GV (`app-shell.js`):** thêm nút tròn **`▲` quay về đầu trang** (`#btn-scroll-top`, tự hiện khi `scrollY > 260`) và cơ chế **`enhanceMobileDescriptions()`** dùng `MutationObserver` tự thu gọn mô tả dài (`>= 55` ký tự) thành nút **`ℹ️ Mô tả`** trên mobile (`<= 768px`) cho cả 7 chuyên đề (bao gồm `.title-row + p.helper-text`, `strong + div.helper-text`).
+  - **Sửa lỗi Mã QR, Giao đề & Lịch sử đợt giao bài (`20261223-411280a5`, commit `ed90cdf`):**
+    - **`js/core/qr.js`:** nâng cấp bộ tạo QR thuần JS lên chuẩn **ISO/IEC 18004 Phiên bản 1–12** (đầy đủ Group 1/Group 2 Reed-Solomon, `Version Info` cho V7+, 16-bit byte length cho V10+, tự chọn **ECC M** cho URL ngắn / **ECC L** cho URL dài tới **367 byte**, và vùng trắng **`quiet = 4` ô**), hết lỗi cắt cụt dữ liệu khi URL giao đề dài hơn 106 byte; hiện cảnh báo nếu link vượt quá giới hạn.
+    - **`js/core/app-shell.js` (`openTeacherPortalModal`):** khi mở tab **`📤 Giao bài cho Lớp`**, đưa thẻ nổi bật **`Link & Mã QR GIAO ĐỀ / BÀI TẬP CHO HỌC SINH`** (`168px`) lên **trên cùng**, thu gọn link trang chủ lớp chung (`?gv=...`) xuống `<details>` phía dưới để tránh nhầm lẫn.
+    - **Lưu đầy đủ từng đợt giao bài:** mỗi đợt phát hành giờ lưu kèm `url`, `grade`, `setId`, `shuffle`, `matrixParam`; hiển thị tới 20 đợt và có đủ 3 nút **`📋 Copy`**, **`📱 QR`** (nạp lại đúng link/QR đợt đó lên thẻ trên cùng), **`🗑️`** trên từng đợt *(đợt cũ trước bản cập nhật hiện ghi chú mở theo chuyên đề)*.
+    - **`css/core.css`:** sửa lỗi 3 ô nhập liệu (*Tên đợt giao bài*, *Hạn nộp*, *Yêu cầu tối thiểu*) bị kéo cao `160px` do `.practice-input` dùng `flex: 1 1 160px` bên trong `.export-field` (`flex-direction: column`).
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Kiểm chứng thực tế: Thử đăng nhập bằng tài khoản **Giáo viên** và **Quản trị** trực tiếp trên bản web GitHub Pages để xác nhận luồng tự vào thẳng chế độ GV/Admin & nút **`⚙️ Khác ▾`** / **`👁️ Xem đề`**.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
