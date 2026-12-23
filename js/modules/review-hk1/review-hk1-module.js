@@ -508,6 +508,14 @@
 
     if (mountContainer) {
       updateHeaderForGrade();
+      let urlMode = '';
+      try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
+      if (urlMode === 'practice') {
+        state.activeSubtab = 'practice';
+        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') shellCtx.setTeacherMode(false);
+      } else if (urlMode === 'exam') {
+        state.activeSubtab = 'exam';
+      }
       switchSubtab(state.activeSubtab || 'exam');
     }
   }
@@ -5101,6 +5109,95 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     });
 
+    box.querySelectorAll('[data-set-publish]').forEach(btn => {
+      btn.onclick = () => {
+        const sid = btn.dataset.setPublish;
+        const setObj = findSetById(sid);
+        if (!setObj) return;
+        let modal = document.getElementById('hk1-set-pub-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'hk1-set-pub-modal';
+          modal.className = 'modal hidden';
+          modal.innerHTML = '<div class="modal-card" style="max-width:480px"><div class="modal-header"><h3 style="margin:0">📢 Phát hành / Gia hạn trên giao diện Học sinh</h3><button type="button" id="btn-close-set-pub" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="hk1-set-pub-body"></div></div>';
+          document.body.appendChild(modal);
+          modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+        }
+        const curDue = Number(setObj.dueAtMs) || 0;
+        const defDate = curDue > Date.now()
+          ? new Date(curDue).toISOString().slice(0, 10)
+          : new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+        const mBody = document.getElementById('hk1-set-pub-body');
+        mBody.innerHTML = `
+          <div style="display:grid;gap:10px">
+            <div style="font-size:0.9rem"><strong>${escapeHtml(setObj.title)}</strong> <span class="badge purple">Khối ${Number(setObj.grade) || 12}</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="export-field">
+                <span>Loại bài giao:</span>
+                <select id="inp-pub-type" class="compact-select" style="width:100%">
+                  <option value="exam" ${setObj.assignType !== 'practice' ? 'selected' : ''}>⏱️ Đề Thi thử</option>
+                  <option value="practice" ${setObj.assignType === 'practice' ? 'selected' : ''}>📘 Đề Luyện tập</option>
+                </select>
+              </label>
+              <label class="export-field">
+                <span>Phạm vi hiển thị:</span>
+                <select id="inp-pub-scope" class="compact-select" style="width:100%">
+                  <option value="public" ${setObj.publishScope !== 'class' ? 'selected' : ''}>🌐 Công khai cùng khối</option>
+                  <option value="class" ${setObj.publishScope === 'class' ? 'selected' : ''}>🏫 Chỉ lớp mình (?gv=)</option>
+                </select>
+              </label>
+            </div>
+            <label class="export-field">
+              <span>Thời hạn kết thúc (tự ẩn khỏi HS sau ngày này):</span>
+              <input type="date" id="inp-pub-due" class="practice-input" value="${defDate}" />
+            </label>
+            <div id="hk1-set-pub-fb" class="feedback-box hidden"></div>
+            <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+              ${setObj.publishToStudents ? '<button type="button" id="btn-pub-unpublish" class="small-btn danger-outline">🙈 Ẩn khỏi HS</button>' : '<span></span>'}
+              <div style="display:flex;gap:8px">
+                <button type="button" id="btn-cancel-set-pub" class="small-btn">Hủy</button>
+                <button type="button" id="btn-save-set-pub" class="ctrl-btn export-primary">📢 Lưu &amp; Mở cho HS</button>
+              </div>
+            </div>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        document.getElementById('btn-close-set-pub').onclick = () => modal.classList.add('hidden');
+        document.getElementById('btn-cancel-set-pub').onclick = () => modal.classList.add('hidden');
+        const applyPub = async (isPub) => {
+          const fb = document.getElementById('hk1-set-pub-fb');
+          if (!CLOUD || !CLOUD.updateReviewSetPublishMeta) return;
+          const dueVal = document.getElementById('inp-pub-due').value;
+          const dueAtMs = dueVal ? new Date(`${dueVal}T23:59:59`).getTime() : (Date.now() + 7 * 86400000);
+          const saveBtn = document.getElementById('btn-save-set-pub');
+          saveBtn.disabled = true;
+          try {
+            const res = await CLOUD.updateReviewSetPublishMeta(sid, {
+              publishToStudents: isPub,
+              assignType: document.getElementById('inp-pub-type').value,
+              publishScope: document.getElementById('inp-pub-scope').value,
+              dueAtMs
+            });
+            if (!res.ok) {
+              fb.className = 'feedback-box error';
+              fb.textContent = `❌ ${res.error || 'Không thể cập nhật Cloud.'}`;
+              fb.classList.remove('hidden');
+              return;
+            }
+            await refreshCloudSets();
+            modal.classList.add('hidden');
+            renderLibraryTab();
+          } finally {
+            saveBtn.disabled = false;
+          }
+        };
+        document.getElementById('btn-save-set-pub').onclick = () => applyPub(true);
+        if (document.getElementById('btn-pub-unpublish')) {
+          document.getElementById('btn-pub-unpublish').onclick = () => applyPub(false);
+        }
+      };
+    });
+
     box.querySelectorAll('[data-set-rename]').forEach(btn => {
       btn.onclick = () => {
         const sid = btn.dataset.setRename;
@@ -5440,6 +5537,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="badge purple">Khối ${g}</span>
             <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho tài nguyên cấp cao' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
+            ${(kind === 'cloud_mine' && s.publishToStudents) ? (() => {
+              const dueMs = Number(s.dueAtMs) || 0;
+              const isExp = dueMs > 0 && dueMs <= Date.now();
+              const dLeft = dueMs > Date.now() ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000)) : 0;
+              return isExp
+                ? '<span class="badge red">⏰ Hết hạn (đã ẩn HS)</span>'
+                : `<span class="badge green">🟢 Mở HS${dLeft ? ` (${dLeft}n)` : ''}</span>`;
+            })() : ''}
             ${(kind === 'admin_all' && s.curatedDone) ? '<span class="badge green">✅ Đã duyệt</span>' : ''}
           </div>
         </div>
@@ -5453,6 +5558,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
+          ${kind === 'cloud_mine' && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn primary-outline" data-set-publish="${escapeHtml(s.id)}" title="Phát hành hoặc gia hạn hiển thị trên giao diện học sinh">${s.publishToStudents ? '⏰ Gia hạn' : '📢 Mở cho HS'}</button>` : ''}
           ${(((kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề &amp; mô tả bộ tài liệu này">✏️ Đổi tên / Mô tả</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Mở vào Studio</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
@@ -5758,6 +5864,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       }
 
       updateHeaderForGrade();
+      let urlMode = '';
+      try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
+      if (urlMode === 'practice') {
+        state.activeSubtab = 'practice';
+        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') shellCtx.setTeacherMode(false);
+      } else if (urlMode === 'exam') {
+        state.activeSubtab = 'exam';
+      }
       switchSubtab(state.activeSubtab || 'exam');
     },
 

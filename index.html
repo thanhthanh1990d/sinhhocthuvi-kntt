@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261223-df8c08c8";
+      window.__APP_BUILD_VERSION__ = "20261223-4ad4fad4";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -692,6 +692,7 @@ service cloud.firestore {
         || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
         || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
       allow list: if resource.data.poolTier == 'basic'
+        || resource.data.publishToStudents == true
         || (resource.data.isCuratedPool == true &amp;&amp; resource.data.poolTier != 'vip')
         || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
         || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
@@ -804,9 +805,9 @@ service cloud.firestore {
   <!-- Core Platform Scripts -->
   <script src="js/core/version-guard.js?v=fe368ccba0"></script>
   <script src="js/core/topic-registry.js?v=d0744913aa"></script>
-  <script src="js/core/student.js?v=8e6afbf4c2"></script>
+  <script src="js/core/student.js?v=6e662be05e"></script>
   <script src="js/core/qr.js?v=f90066046d"></script>
-  <script src="js/core/cloud.js?v=7eb3d344c3"></script>
+  <script src="js/core/cloud.js?v=e100c7aa15"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
@@ -854,10 +855,10 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
   <script src="js/modules/review-hk1/hk1-parser.js?v=c81f470625"></script>
   <script src="js/modules/review-hk1/hk1-curated-exams.js?v=74f6407555"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=9dc3c58f35"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=8e97d4fa9d"></script>
 
   <!-- App Shell Bootstrap -->
   <script src="js/core/fun-fx.js?v=dea8447369"></script>
-  <script src="js/core/app-shell.js?v=715deaea6d"></script>
+  <script src="js/core/app-shell.js?v=0add21144c"></script>
 </body>
 </html>

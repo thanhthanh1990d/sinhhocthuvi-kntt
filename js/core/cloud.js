@@ -1673,7 +1673,12 @@ window.APP_CLOUD = (function () {
       ownerUid: currentUser.uid,
       ownerEmail: currentUser.email || '',
       ownerName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+      ownerSchool: String(setData.ownerSchool || (cachedTeacherRecord && cachedTeacherRecord.school) || '').slice(0, 120),
       teacherCode: tCode,
+      publishToStudents: Boolean(setData.publishToStudents),
+      publishScope: setData.publishScope === 'class' ? 'class' : 'public',
+      assignType: setData.assignType === 'practice' ? 'practice' : 'exam',
+      dueAtMs: Number(setData.dueAtMs) || 0,
       poolTier: isSuperAdmin() && setData.isCuratedPool
         ? (setData.poolTier === 'vip' ? 'vip' : 'basic')
         : (setData.fromVipPoolId ? 'class_assign' : 'private'),
@@ -1716,6 +1721,86 @@ window.APP_CLOUD = (function () {
           : `Tài khoản chưa đủ quyền ghi Cloud (có thể đang tạm khóa/hết hạn hoặc Quản trị viên chưa Publish Rules mới trên sinhhoc12ab).`;
       }
       return { ok: false, isPermissionError: permErr, error: msg };
+    }
+  }
+
+  async function updateReviewSetPublishMeta(setId, meta = {}) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên.' };
+    const cleanId = String(setId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!cleanId) return { ok: false, error: 'Thiếu mã bộ đề.' };
+    const tCode = (cachedTeacherRecord && cachedTeacherRecord.teacherCode) || '';
+    const school = String(meta.ownerSchool || (cachedTeacherRecord && cachedTeacherRecord.school) || '').slice(0, 120);
+    const patch = sanitizeForFirestore({
+      publishToStudents: Boolean(meta.publishToStudents),
+      publishScope: meta.publishScope === 'class' ? 'class' : 'public',
+      assignType: meta.assignType === 'practice' ? 'practice' : 'exam',
+      dueAtMs: meta.publishToStudents
+        ? (Number(meta.dueAtMs) || (Date.now() + 7 * 86400000))
+        : 0,
+      ownerSchool: school,
+      ownerName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+      teacherCode: tCode,
+      isPublicShare: true,
+      updatedMs: Date.now(),
+      updatedIso: new Date().toISOString()
+    });
+    try {
+      await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).set(patch, { merge: true });
+      return { ok: true, id: cleanId, patch };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không thể cập nhật trạng thái phát hành.' };
+    }
+  }
+
+  async function fetchPublishedStudentSets({ grade = 12, teacherCode = '' } = {}) {
+    if (!fbDb) return { ok: false, myClassSets: [], otherPublicSets: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets)
+        .where('publishToStudents', '==', true)
+        .get();
+      const now = Date.now();
+      const targetGrade = [10, 11, 12].includes(Number(grade)) ? Number(grade) : 12;
+      const myGv = String(teacherCode || activeRefTeacherCode || '').trim().toLowerCase();
+      const myClassSets = [];
+      const otherPublicSets = [];
+      snap.forEach(doc => {
+        const d = doc.data() || {};
+        if (d.isCuratedPool) return;
+        if (!d.publishToStudents) return;
+        if (Number(d.grade || 12) !== targetGrade) return;
+        const due = Number(d.dueAtMs) || 0;
+        // Tự ẩn khi hết hạn
+        if (due > 0 && due <= now) return;
+        const dGv = String(d.teacherCode || '').trim().toLowerCase();
+        const isMyClass = Boolean(myGv && dGv && dGv === myGv);
+        const item = {
+          id: doc.id,
+          title: d.title || 'Đề ôn luyện',
+          description: d.description || '',
+          topicId: d.topicId || 'review-hk1',
+          grade: Number(d.grade || 12),
+          questionCount: Number(d.questionCount || (Array.isArray(d.questions) ? d.questions.length : 0)),
+          ownerName: d.ownerName || 'Giáo viên',
+          ownerSchool: d.ownerSchool || '',
+          teacherCode: d.teacherCode || '',
+          publishScope: d.publishScope === 'class' ? 'class' : 'public',
+          assignType: d.assignType === 'practice' ? 'practice' : 'exam',
+          dueAtMs: due,
+          updatedMs: Number(d.updatedMs) || 0
+        };
+        if (isMyClass) {
+          myClassSets.push(item);
+        } else if (item.publishScope !== 'class') {
+          otherPublicSets.push(item);
+        }
+      });
+      const sortFn = (a, b) => (a.dueAtMs || Infinity) - (b.dueAtMs || Infinity) || (b.updatedMs - a.updatedMs);
+      myClassSets.sort(sortFn);
+      otherPublicSets.sort(sortFn);
+      return { ok: true, myClassSets, otherPublicSets };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không tải được danh sách đề từ Giáo viên.', myClassSets: [], otherPublicSets: [] };
     }
   }
 
@@ -2333,6 +2418,8 @@ window.APP_CLOUD = (function () {
     fetchCrossDeviceReport,
     exportCloudReportCsv,
     saveReviewSet,
+    updateReviewSetPublishMeta,
+    fetchPublishedStudentSets,
     fetchMyReviewSets,
     fetchBasicPoolSets,
     fetchVipPoolSets,

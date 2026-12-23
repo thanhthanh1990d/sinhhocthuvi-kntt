@@ -134,8 +134,37 @@ window.APP_STUDENT = (function () {
     };
   }
 
+  function inferGradeFromName(rawName) {
+    const s = String(rawName || '').toUpperCase();
+    if (/(?:^|[\s\-_.,(])10(?:\s*[A-Z]\d*|$|[\s\-_.,)])/.test(s)) return 10;
+    if (/(?:^|[\s\-_.,(])11(?:\s*[A-Z]\d*|$|[\s\-_.,)])/.test(s)) return 11;
+    if (/(?:^|[\s\-_.,(])12(?:\s*[A-Z]\d*|$|[\s\-_.,)])/.test(s)) return 12;
+    return null;
+  }
+
+  function getGrade() {
+    const cur = ensureActiveProfile();
+    const g = Number(cur.grade);
+    if ([10, 11, 12].includes(g)) return g;
+    const inferred = inferGradeFromName(cur.nickname);
+    return inferred || 12;
+  }
+
+  function setGrade(grade) {
+    const g = [10, 11, 12].includes(Number(grade)) ? Number(grade) : 12;
+    const cur = ensureActiveProfile();
+    cur.grade = g;
+    cur.updatedAt = new Date().toISOString();
+    saveStore();
+    return g;
+  }
+
   function getActiveProfile() {
-    return formatProfile(ensureActiveProfile());
+    const p = ensureActiveProfile();
+    if (![10, 11, 12].includes(Number(p.grade))) {
+      p.grade = inferGradeFromName(p.nickname) || 12;
+    }
+    return formatProfile(p);
   }
 
   function findProfileByNickname(nickname) {
@@ -177,12 +206,14 @@ window.APP_STUDENT = (function () {
       return { ok: true, switched: true, profile: getActiveProfile() };
     }
 
+    const inferredG = inferGradeFromName(nickname);
     if (cur.isGuest) {
       const newId = makeProfileId(nickname);
       const promoted = {
         ...cur,
         id: newId,
         nickname,
+        grade: inferredG || cur.grade || 12,
         isGuest: false,
         updatedAt: new Date().toISOString()
       };
@@ -191,6 +222,7 @@ window.APP_STUDENT = (function () {
       store.activeId = newId;
     } else {
       cur.nickname = nickname;
+      if (inferredG) cur.grade = inferredG;
       cur.updatedAt = new Date().toISOString();
     }
 
@@ -451,6 +483,9 @@ window.APP_STUDENT = (function () {
     RANKS,
     todayDateKey,
     getRankForXp,
+    getGrade,
+    setGrade,
+    inferGradeFromName,
     getActiveProfile,
     getLastNamedProfile,
     saveNickname,

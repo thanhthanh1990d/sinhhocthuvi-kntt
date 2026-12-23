@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261223-df8c08c8";
+      window.__APP_BUILD_VERSION__ = "20261223-4ad4fad4";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -5340,6 +5340,7 @@ service cloud.firestore {
         || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
         || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
       allow list: if resource.data.poolTier == 'basic'
+        || resource.data.publishToStudents == true
         || (resource.data.isCuratedPool == true &amp;&amp; resource.data.poolTier != 'vip')
         || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
         || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
@@ -5920,8 +5921,37 @@ window.APP_STUDENT = (function () {
     };
   }
 
+  function inferGradeFromName(rawName) {
+    const s = String(rawName || '').toUpperCase();
+    if (/(?:^|[\s\-_.,(])10(?:\s*[A-Z]\d*|$|[\s\-_.,)])/.test(s)) return 10;
+    if (/(?:^|[\s\-_.,(])11(?:\s*[A-Z]\d*|$|[\s\-_.,)])/.test(s)) return 11;
+    if (/(?:^|[\s\-_.,(])12(?:\s*[A-Z]\d*|$|[\s\-_.,)])/.test(s)) return 12;
+    return null;
+  }
+
+  function getGrade() {
+    const cur = ensureActiveProfile();
+    const g = Number(cur.grade);
+    if ([10, 11, 12].includes(g)) return g;
+    const inferred = inferGradeFromName(cur.nickname);
+    return inferred || 12;
+  }
+
+  function setGrade(grade) {
+    const g = [10, 11, 12].includes(Number(grade)) ? Number(grade) : 12;
+    const cur = ensureActiveProfile();
+    cur.grade = g;
+    cur.updatedAt = new Date().toISOString();
+    saveStore();
+    return g;
+  }
+
   function getActiveProfile() {
-    return formatProfile(ensureActiveProfile());
+    const p = ensureActiveProfile();
+    if (![10, 11, 12].includes(Number(p.grade))) {
+      p.grade = inferGradeFromName(p.nickname) || 12;
+    }
+    return formatProfile(p);
   }
 
   function findProfileByNickname(nickname) {
@@ -5963,12 +5993,14 @@ window.APP_STUDENT = (function () {
       return { ok: true, switched: true, profile: getActiveProfile() };
     }
 
+    const inferredG = inferGradeFromName(nickname);
     if (cur.isGuest) {
       const newId = makeProfileId(nickname);
       const promoted = {
         ...cur,
         id: newId,
         nickname,
+        grade: inferredG || cur.grade || 12,
         isGuest: false,
         updatedAt: new Date().toISOString()
       };
@@ -5977,6 +6009,7 @@ window.APP_STUDENT = (function () {
       store.activeId = newId;
     } else {
       cur.nickname = nickname;
+      if (inferredG) cur.grade = inferredG;
       cur.updatedAt = new Date().toISOString();
     }
 
@@ -6237,6 +6270,9 @@ window.APP_STUDENT = (function () {
     RANKS,
     todayDateKey,
     getRankForXp,
+    getGrade,
+    setGrade,
+    inferGradeFromName,
     getActiveProfile,
     getLastNamedProfile,
     saveNickname,
@@ -8349,7 +8385,12 @@ window.APP_CLOUD = (function () {
       ownerUid: currentUser.uid,
       ownerEmail: currentUser.email || '',
       ownerName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+      ownerSchool: String(setData.ownerSchool || (cachedTeacherRecord && cachedTeacherRecord.school) || '').slice(0, 120),
       teacherCode: tCode,
+      publishToStudents: Boolean(setData.publishToStudents),
+      publishScope: setData.publishScope === 'class' ? 'class' : 'public',
+      assignType: setData.assignType === 'practice' ? 'practice' : 'exam',
+      dueAtMs: Number(setData.dueAtMs) || 0,
       poolTier: isSuperAdmin() && setData.isCuratedPool
         ? (setData.poolTier === 'vip' ? 'vip' : 'basic')
         : (setData.fromVipPoolId ? 'class_assign' : 'private'),
@@ -8392,6 +8433,86 @@ window.APP_CLOUD = (function () {
           : `Tài khoản chưa đủ quyền ghi Cloud (có thể đang tạm khóa/hết hạn hoặc Quản trị viên chưa Publish Rules mới trên sinhhoc12ab).`;
       }
       return { ok: false, isPermissionError: permErr, error: msg };
+    }
+  }
+
+  async function updateReviewSetPublishMeta(setId, meta = {}) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên.' };
+    const cleanId = String(setId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!cleanId) return { ok: false, error: 'Thiếu mã bộ đề.' };
+    const tCode = (cachedTeacherRecord && cachedTeacherRecord.teacherCode) || '';
+    const school = String(meta.ownerSchool || (cachedTeacherRecord && cachedTeacherRecord.school) || '').slice(0, 120);
+    const patch = sanitizeForFirestore({
+      publishToStudents: Boolean(meta.publishToStudents),
+      publishScope: meta.publishScope === 'class' ? 'class' : 'public',
+      assignType: meta.assignType === 'practice' ? 'practice' : 'exam',
+      dueAtMs: meta.publishToStudents
+        ? (Number(meta.dueAtMs) || (Date.now() + 7 * 86400000))
+        : 0,
+      ownerSchool: school,
+      ownerName: (cachedTeacherRecord && cachedTeacherRecord.fullName) || currentUser.displayName || currentUser.email || 'Giáo viên',
+      teacherCode: tCode,
+      isPublicShare: true,
+      updatedMs: Date.now(),
+      updatedIso: new Date().toISOString()
+    });
+    try {
+      await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).set(patch, { merge: true });
+      return { ok: true, id: cleanId, patch };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không thể cập nhật trạng thái phát hành.' };
+    }
+  }
+
+  async function fetchPublishedStudentSets({ grade = 12, teacherCode = '' } = {}) {
+    if (!fbDb) return { ok: false, myClassSets: [], otherPublicSets: [] };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.reviewSets)
+        .where('publishToStudents', '==', true)
+        .get();
+      const now = Date.now();
+      const targetGrade = [10, 11, 12].includes(Number(grade)) ? Number(grade) : 12;
+      const myGv = String(teacherCode || activeRefTeacherCode || '').trim().toLowerCase();
+      const myClassSets = [];
+      const otherPublicSets = [];
+      snap.forEach(doc => {
+        const d = doc.data() || {};
+        if (d.isCuratedPool) return;
+        if (!d.publishToStudents) return;
+        if (Number(d.grade || 12) !== targetGrade) return;
+        const due = Number(d.dueAtMs) || 0;
+        // Tự ẩn khi hết hạn
+        if (due > 0 && due <= now) return;
+        const dGv = String(d.teacherCode || '').trim().toLowerCase();
+        const isMyClass = Boolean(myGv && dGv && dGv === myGv);
+        const item = {
+          id: doc.id,
+          title: d.title || 'Đề ôn luyện',
+          description: d.description || '',
+          topicId: d.topicId || 'review-hk1',
+          grade: Number(d.grade || 12),
+          questionCount: Number(d.questionCount || (Array.isArray(d.questions) ? d.questions.length : 0)),
+          ownerName: d.ownerName || 'Giáo viên',
+          ownerSchool: d.ownerSchool || '',
+          teacherCode: d.teacherCode || '',
+          publishScope: d.publishScope === 'class' ? 'class' : 'public',
+          assignType: d.assignType === 'practice' ? 'practice' : 'exam',
+          dueAtMs: due,
+          updatedMs: Number(d.updatedMs) || 0
+        };
+        if (isMyClass) {
+          myClassSets.push(item);
+        } else if (item.publishScope !== 'class') {
+          otherPublicSets.push(item);
+        }
+      });
+      const sortFn = (a, b) => (a.dueAtMs || Infinity) - (b.dueAtMs || Infinity) || (b.updatedMs - a.updatedMs);
+      myClassSets.sort(sortFn);
+      otherPublicSets.sort(sortFn);
+      return { ok: true, myClassSets, otherPublicSets };
+    } catch (e) {
+      return { ok: false, isPermissionError: isPermissionErr(e), error: e.message || 'Không tải được danh sách đề từ Giáo viên.', myClassSets: [], otherPublicSets: [] };
     }
   }
 
@@ -9009,6 +9130,8 @@ window.APP_CLOUD = (function () {
     fetchCrossDeviceReport,
     exportCloudReportCsv,
     saveReviewSet,
+    updateReviewSetPublishMeta,
+    fetchPublishedStudentSets,
     fetchMyReviewSets,
     fetchBasicPoolSets,
     fetchVipPoolSets,
@@ -34963,6 +35086,14 @@ window.HK1_CURATED_EXAMS = (function () {
 
     if (mountContainer) {
       updateHeaderForGrade();
+      let urlMode = '';
+      try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
+      if (urlMode === 'practice') {
+        state.activeSubtab = 'practice';
+        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') shellCtx.setTeacherMode(false);
+      } else if (urlMode === 'exam') {
+        state.activeSubtab = 'exam';
+      }
       switchSubtab(state.activeSubtab || 'exam');
     }
   }
@@ -39556,6 +39687,95 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     });
 
+    box.querySelectorAll('[data-set-publish]').forEach(btn => {
+      btn.onclick = () => {
+        const sid = btn.dataset.setPublish;
+        const setObj = findSetById(sid);
+        if (!setObj) return;
+        let modal = document.getElementById('hk1-set-pub-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'hk1-set-pub-modal';
+          modal.className = 'modal hidden';
+          modal.innerHTML = '<div class="modal-card" style="max-width:480px"><div class="modal-header"><h3 style="margin:0">📢 Phát hành / Gia hạn trên giao diện Học sinh</h3><button type="button" id="btn-close-set-pub" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="hk1-set-pub-body"></div></div>';
+          document.body.appendChild(modal);
+          modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+        }
+        const curDue = Number(setObj.dueAtMs) || 0;
+        const defDate = curDue > Date.now()
+          ? new Date(curDue).toISOString().slice(0, 10)
+          : new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+        const mBody = document.getElementById('hk1-set-pub-body');
+        mBody.innerHTML = `
+          <div style="display:grid;gap:10px">
+            <div style="font-size:0.9rem"><strong>${escapeHtml(setObj.title)}</strong> <span class="badge purple">Khối ${Number(setObj.grade) || 12}</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <label class="export-field">
+                <span>Loại bài giao:</span>
+                <select id="inp-pub-type" class="compact-select" style="width:100%">
+                  <option value="exam" ${setObj.assignType !== 'practice' ? 'selected' : ''}>⏱️ Đề Thi thử</option>
+                  <option value="practice" ${setObj.assignType === 'practice' ? 'selected' : ''}>📘 Đề Luyện tập</option>
+                </select>
+              </label>
+              <label class="export-field">
+                <span>Phạm vi hiển thị:</span>
+                <select id="inp-pub-scope" class="compact-select" style="width:100%">
+                  <option value="public" ${setObj.publishScope !== 'class' ? 'selected' : ''}>🌐 Công khai cùng khối</option>
+                  <option value="class" ${setObj.publishScope === 'class' ? 'selected' : ''}>🏫 Chỉ lớp mình (?gv=)</option>
+                </select>
+              </label>
+            </div>
+            <label class="export-field">
+              <span>Thời hạn kết thúc (tự ẩn khỏi HS sau ngày này):</span>
+              <input type="date" id="inp-pub-due" class="practice-input" value="${defDate}" />
+            </label>
+            <div id="hk1-set-pub-fb" class="feedback-box hidden"></div>
+            <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+              ${setObj.publishToStudents ? '<button type="button" id="btn-pub-unpublish" class="small-btn danger-outline">🙈 Ẩn khỏi HS</button>' : '<span></span>'}
+              <div style="display:flex;gap:8px">
+                <button type="button" id="btn-cancel-set-pub" class="small-btn">Hủy</button>
+                <button type="button" id="btn-save-set-pub" class="ctrl-btn export-primary">📢 Lưu &amp; Mở cho HS</button>
+              </div>
+            </div>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        document.getElementById('btn-close-set-pub').onclick = () => modal.classList.add('hidden');
+        document.getElementById('btn-cancel-set-pub').onclick = () => modal.classList.add('hidden');
+        const applyPub = async (isPub) => {
+          const fb = document.getElementById('hk1-set-pub-fb');
+          if (!CLOUD || !CLOUD.updateReviewSetPublishMeta) return;
+          const dueVal = document.getElementById('inp-pub-due').value;
+          const dueAtMs = dueVal ? new Date(`${dueVal}T23:59:59`).getTime() : (Date.now() + 7 * 86400000);
+          const saveBtn = document.getElementById('btn-save-set-pub');
+          saveBtn.disabled = true;
+          try {
+            const res = await CLOUD.updateReviewSetPublishMeta(sid, {
+              publishToStudents: isPub,
+              assignType: document.getElementById('inp-pub-type').value,
+              publishScope: document.getElementById('inp-pub-scope').value,
+              dueAtMs
+            });
+            if (!res.ok) {
+              fb.className = 'feedback-box error';
+              fb.textContent = `❌ ${res.error || 'Không thể cập nhật Cloud.'}`;
+              fb.classList.remove('hidden');
+              return;
+            }
+            await refreshCloudSets();
+            modal.classList.add('hidden');
+            renderLibraryTab();
+          } finally {
+            saveBtn.disabled = false;
+          }
+        };
+        document.getElementById('btn-save-set-pub').onclick = () => applyPub(true);
+        if (document.getElementById('btn-pub-unpublish')) {
+          document.getElementById('btn-pub-unpublish').onclick = () => applyPub(false);
+        }
+      };
+    });
+
     box.querySelectorAll('[data-set-rename]').forEach(btn => {
       btn.onclick = () => {
         const sid = btn.dataset.setRename;
@@ -39895,6 +40115,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="badge purple">Khối ${g}</span>
             <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho tài nguyên cấp cao' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
+            ${(kind === 'cloud_mine' && s.publishToStudents) ? (() => {
+              const dueMs = Number(s.dueAtMs) || 0;
+              const isExp = dueMs > 0 && dueMs <= Date.now();
+              const dLeft = dueMs > Date.now() ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000)) : 0;
+              return isExp
+                ? '<span class="badge red">⏰ Hết hạn (đã ẩn HS)</span>'
+                : `<span class="badge green">🟢 Mở HS${dLeft ? ` (${dLeft}n)` : ''}</span>`;
+            })() : ''}
             ${(kind === 'admin_all' && s.curatedDone) ? '<span class="badge green">✅ Đã duyệt</span>' : ''}
           </div>
         </div>
@@ -39908,6 +40136,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
+          ${kind === 'cloud_mine' && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn primary-outline" data-set-publish="${escapeHtml(s.id)}" title="Phát hành hoặc gia hạn hiển thị trên giao diện học sinh">${s.publishToStudents ? '⏰ Gia hạn' : '📢 Mở cho HS'}</button>` : ''}
           ${(((kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề &amp; mô tả bộ tài liệu này">✏️ Đổi tên / Mô tả</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Mở vào Studio</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
@@ -40213,6 +40442,14 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       }
 
       updateHeaderForGrade();
+      let urlMode = '';
+      try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
+      if (urlMode === 'practice') {
+        state.activeSubtab = 'practice';
+        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') shellCtx.setTeacherMode(false);
+      } else if (urlMode === 'exam') {
+        state.activeSubtab = 'exam';
+      }
       switchSubtab(state.activeSubtab || 'exam');
     },
 
@@ -41318,6 +41555,25 @@ window.APP_SHELL = (function () {
         </div>
       </section>
 
+      <section class="hub-section" id="hub-teacher-feed-section" style="margin-top:14px">
+        <div class="section-title-row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
+          <div>
+            <h3 style="margin:0;font-size:1.08rem">📌 Đề thi thử &amp; Luyện tập từ Giáo viên</h3>
+            <p class="helper-text" style="margin:2px 0 0;font-size:0.82rem">Tự động ẩn khi hết thời hạn kết thúc. Ưu tiên đề từ giáo viên lớp mình ở trên cùng.</p>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+            ${[10, 11, 12].map(g => {
+              const curG = STUDENT && STUDENT.getGrade ? STUDENT.getGrade() : 12;
+              return `<button type="button" class="small-btn ${curG === g ? 'primary-outline' : ''}" data-feed-grade="${g}" style="min-height:30px;padding:2px 10px;font-weight:${curG === g ? '800' : '600'}">Khối ${g}</button>`;
+            }).join('')}
+            <button type="button" id="btn-hub-feed-refresh" class="small-btn" style="min-height:30px;padding:2px 8px" title="Tải lại danh sách đề">🔄</button>
+          </div>
+        </div>
+        <div id="hub-teacher-feed-body">
+          <p class="helper-text" style="margin:0">⏳ Đang tải đề thi thử &amp; luyện tập mới nhất...</p>
+        </div>
+      </section>
+
       <section class="hub-section">
         <div class="section-title-row" style="margin-bottom:12px">
           <div>
@@ -41382,9 +41638,109 @@ window.APP_SHELL = (function () {
     if ($('btn-hub-desc-toggle') && $('hub-hero-desc')) {
       $('btn-hub-desc-toggle').onclick = () => {
         const isOpen = $('hub-hero-desc').classList.toggle('open');
-        $('btn-hub-desc-toggle').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        $('hub-hero-desc').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       };
     }
+    const loadAndRenderHubTeacherFeed = async () => {
+      const feedBody = $('hub-teacher-feed-body');
+      if (!feedBody) return;
+      if (!CLOUD || !CLOUD.fetchPublishedStudentSets) {
+        feedBody.innerHTML = '<p class="helper-text" style="margin:0">Chưa kết nối Cloud để tải đề từ Giáo viên.</p>';
+        return;
+      }
+      const curG = STUDENT && STUDENT.getGrade ? STUDENT.getGrade() : 12;
+      const refGv = CLOUD.getActiveRefTeacherCode ? CLOUD.getActiveRefTeacherCode() : '';
+      const res = await CLOUD.fetchPublishedStudentSets({ grade: curG, teacherCode: refGv });
+      const curFeedBody = $('hub-teacher-feed-body');
+      if (!curFeedBody) return;
+      if (!res.ok) {
+        if (res.isPermissionError) {
+          curFeedBody.innerHTML = `<div class="helper-text" style="padding:10px 12px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;margin:0;color:#92400e">⏳ Danh sách đề công khai sẽ tự hiển thị sau khi Admin cập nhật <strong>Firestore Rules</strong> mới (mục <em>Quản trị → Thống kê trực tuyến</em>).</div>`;
+        } else {
+          curFeedBody.innerHTML = `<p class="helper-text" style="margin:0">Chưa tải được danh sách đề (${escapeHtml(res.error || 'mất kết nối')}).</p>`;
+        }
+        return;
+      }
+      const renderFeedCard = (item, isMine) => {
+        const dueDate = item.dueAtMs ? new Date(item.dueAtMs).toLocaleDateString('vi-VN') : '';
+        const daysLeft = item.dueAtMs ? Math.max(0, Math.ceil((item.dueAtMs - Date.now()) / 86400000)) : 0;
+        const typeBadge = item.assignType === 'practice'
+          ? '<span class="badge blue">📘 Luyện tập</span>'
+          : '<span class="badge purple">⏱️ Thi thử</span>';
+        return `
+          <div style="background:#fff;border:1.5px solid ${isMine ? '#38bdf8' : 'var(--border)'};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px">
+                ${typeBadge}
+                <span class="badge green">${item.questionCount} câu</span>
+                ${isMine ? '<span class="badge amber">🏫 Lớp mình</span>' : ''}
+              </div>
+              <strong style="display:block;font-size:0.93rem;color:#0f172a;word-break:break-word">${escapeHtml(item.title)}</strong>
+              <div class="helper-text" style="margin:2px 0 0;font-size:0.78rem">
+                👩‍🏫 GV: <strong>${escapeHtml(item.ownerName || 'Giáo viên')}</strong>${item.ownerSchool ? ` • 🏫 ${escapeHtml(item.ownerSchool)}` : ''}${dueDate ? ` • ⏰ Hạn: <strong>${dueDate}</strong>${daysLeft <= 2 ? ` (còn ${daysLeft} ngày)` : ''}` : ''}
+              </div>
+            </div>
+            <button type="button" class="ctrl-btn export-primary" data-feed-open-set="${escapeHtml(item.id)}" data-feed-open-type="${escapeHtml(item.assignType)}" data-feed-open-grade="${item.grade}" style="min-height:34px;padding:4px 12px;font-size:0.84rem;white-space:nowrap">
+              ${item.assignType === 'practice' ? '📘 Luyện ngay' : '⏱️ Làm đề'}
+            </button>
+          </div>
+        `;
+      };
+      const mine = res.myClassSets || [];
+      const others = res.otherPublicSets || [];
+      if (!mine.length && !others.length) {
+        curFeedBody.innerHTML = `<div class="helper-text" style="padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;margin:0">Hiện chưa có đề thi thử / luyện tập nào đang mở cho <strong>Khối ${curG}</strong>. Thầy/cô đăng đề có hạn kết thúc sẽ tự động xuất hiện tại đây!</div>`;
+        return;
+      }
+      curFeedBody.innerHTML = `
+        ${mine.length ? `
+          <div style="margin-bottom:${others.length ? '10px' : '0'}">
+            <div style="font-size:0.8rem;font-weight:800;color:#0369a1;margin-bottom:6px">🏫 Đề từ Giáo viên lớp mình (${mine.length})</div>
+            <div style="display:grid;gap:8px">${mine.map(it => renderFeedCard(it, true)).join('')}</div>
+          </div>
+        ` : ''}
+        ${others.length ? `
+          <div>
+            <div style="font-size:0.8rem;font-weight:800;color:#475569;margin-bottom:6px">🌐 Đề công khai từ các thầy/cô khác — Khối ${curG} (${others.length})</div>
+            <div style="display:grid;gap:8px">${others.map(it => renderFeedCard(it, false)).join('')}</div>
+          </div>
+        ` : ''}
+      `;
+      curFeedBody.querySelectorAll('[data-feed-open-set]').forEach(btn => {
+        btn.onclick = () => {
+          const sid = btn.dataset.feedOpenSet;
+          const g = Number(btn.dataset.feedOpenGrade) || 12;
+          const atype = btn.dataset.feedOpenType || 'exam';
+          state.pendingSetId = sid;
+          state.pendingAssignType = atype;
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tpc', 'review-hk1');
+            url.searchParams.set('grade', String(g));
+            url.searchParams.set('set', sid);
+            url.searchParams.set('mode', atype);
+            window.history.replaceState({}, '', url.toString());
+          } catch (e) {}
+          openTopic('review-hk1');
+        };
+      });
+    };
+    wrap.querySelectorAll('[data-feed-grade]').forEach(btn => {
+      btn.onclick = () => {
+        const g = Number(btn.dataset.feedGrade) || 12;
+        if (STUDENT && STUDENT.setGrade) STUDENT.setGrade(g);
+        wrap.querySelectorAll('[data-feed-grade]').forEach(b => {
+          const active = Number(b.dataset.feedGrade) === g;
+          b.classList.toggle('primary-outline', active);
+          b.style.fontWeight = active ? '800' : '600';
+        });
+        loadAndRenderHubTeacherFeed();
+      };
+    });
+    if ($('btn-hub-feed-refresh')) {
+      $('btn-hub-feed-refresh').onclick = () => loadAndRenderHubTeacherFeed();
+    }
+    loadAndRenderHubTeacherFeed();
     $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
     if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
     $('btn-hub-quick-challenge').onclick = () => {
@@ -43249,9 +43605,25 @@ window.APP_SHELL = (function () {
                   <span>Tên đợt giao bài:</span>
                   <input type="text" id="tp-assign-title" class="practice-input" placeholder="VD: Ôn tập HK1 - Tuần 15" value="${escapeHtml((prefill && prefill.title) || '')}" />
                 </label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+                  <label class="export-field">
+                    <span>Loại bài giao:</span>
+                    <select id="tp-assign-type" class="compact-select" style="width:100%">
+                      <option value="exam">⏱️ Đề Thi thử</option>
+                      <option value="practice">📘 Đề Luyện tập</option>
+                    </select>
+                  </label>
+                  <label class="export-field">
+                    <span>Hiển thị trên HS:</span>
+                    <select id="tp-assign-scope" class="compact-select" style="width:100%">
+                      <option value="public">🌐 Công khai cùng khối</option>
+                      <option value="class">🏫 Chỉ lớp mình (?gv=)</option>
+                    </select>
+                  </label>
+                </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
                   <label class="export-field">
-                    <span>Hạn nộp:</span>
+                    <span>Hạn kết thúc (trống = 7 ngày):</span>
                     <input type="date" id="tp-assign-due" class="practice-input" />
                   </label>
                   <label class="export-field">
@@ -43259,7 +43631,7 @@ window.APP_SHELL = (function () {
                     <input type="text" id="tp-assign-req" class="practice-input" placeholder="VD: ≥ 20 câu hoặc ≥ 7đ" />
                   </label>
                 </div>
-                <button type="button" id="btn-tp-save-assign" class="ctrl-btn export-primary" style="width:100%">📌 Lưu &amp; Phát hành đợt giao bài</button>
+                <button type="button" id="btn-tp-save-assign" class="ctrl-btn export-primary" style="width:100%">📌 Lưu &amp; Phát hành lên giao diện HS</button>
                 <div id="tp-assign-save-fb" class="feedback-box success hidden" style="margin-top:6px"></div>
               </div>
             </div>
@@ -43509,17 +43881,26 @@ window.APP_SHELL = (function () {
         };
       }
       if ($('btn-tp-save-assign')) {
-        $('btn-tp-save-assign').onclick = () => {
+        $('btn-tp-save-assign').onclick = async () => {
           const title = ($('tp-assign-title') && $('tp-assign-title').value.trim()) || 'Bài tập ôn luyện';
           const due = ($('tp-assign-due') && $('tp-assign-due').value) || '';
           const req = ($('tp-assign-req') && $('tp-assign-req').value.trim()) || '';
+          const assignType = ($('tp-assign-type') && $('tp-assign-type').value) === 'practice' ? 'practice' : 'exam';
+          const publishScope = ($('tp-assign-scope') && $('tp-assign-scope').value) === 'class' ? 'class' : 'public';
           const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
           const url = activeAssignUrl || buildCurrentAssignUrl(false);
+          const dueAtMs = due
+            ? new Date(`${due}T23:59:59`).getTime()
+            : (Date.now() + 7 * 86400000);
+          const dueDisplay = due || new Date(dueAtMs).toLocaleDateString('vi-VN');
           const newItem = {
             id: `asg_${Date.now()}`,
             title,
-            due,
+            due: dueDisplay,
+            dueAtMs,
             req,
+            assignType,
+            publishScope,
             topicId: tpc,
             url,
             grade: (prefill && prefill.grade) || '',
@@ -43531,11 +43912,26 @@ window.APP_SHELL = (function () {
           const arr = loadAssignList();
           arr.unshift(newItem);
           localStorage.setItem(assignStorageKey, JSON.stringify(arr.slice(0, 20)));
+          let cloudPubNote = '';
+          if (prefill && prefill.setId && CLOUD && CLOUD.updateReviewSetPublishMeta) {
+            const btn = $('btn-tp-save-assign');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang phát hành...'; }
+            const pubRes = await CLOUD.updateReviewSetPublishMeta(prefill.setId, {
+              publishToStudents: true,
+              publishScope,
+              assignType,
+              dueAtMs
+            });
+            if (btn) { btn.disabled = false; btn.textContent = '📌 Lưu & Phát hành lên giao diện HS'; }
+            cloudPubNote = pubRes.ok
+              ? ` Đã tự động đăng lên giao diện Học sinh Khối ${prefill.grade || 12} (tự ẩn sau ${dueDisplay}).`
+              : ` (Chưa đồng bộ Cloud: ${pubRes.error || 'lỗi quyền'})`;
+          }
           showActiveAssignHero(url, title, newItem.id);
           renderAssignList();
           const fb = $('tp-assign-save-fb');
           if (fb) {
-            fb.textContent = '✅ Đã lưu & phát hành! Bấm Copy Link / QR ngay trên cùng hoặc trong danh sách bên dưới.';
+            fb.textContent = `✅ Đã lưu & phát hành!${cloudPubNote} Thầy/cô cũng có thể Copy Link / QR ngay trên cùng.`;
             fb.classList.remove('hidden');
           }
         };
@@ -44618,6 +45014,13 @@ window.APP_SHELL = (function () {
             <input id="entry-name-input" type="text" class="practice-input" maxlength="32" placeholder="VD: Minh Anh 12A1..." autocomplete="off" />
             <button type="button" id="btn-entry-start-new" class="small-btn primary-outline">💾 Vào học</button>
           </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap">
+            <span style="font-size:0.78rem;font-weight:700;color:#334155">Khối lớp:</span>
+            ${[10, 11, 12].map(g => {
+              const curG = STUDENT && STUDENT.getGrade ? STUDENT.getGrade() : 12;
+              return `<button type="button" class="small-btn ${curG === g ? 'primary-outline' : ''}" data-entry-grade="${g}" style="min-height:28px;padding:2px 10px;font-size:0.78rem;font-weight:${curG === g ? '800' : '600'}">Khối ${g}</button>`;
+            }).join('')}
+          </div>
           <div id="entry-err-box" class="feedback-box error hidden" style="margin-top:6px"></div>
         </div>
 
@@ -44667,6 +45070,31 @@ window.APP_SHELL = (function () {
           setTimeout(() => openOnboardingTour(), 180);
         }
       };
+
+      body.querySelectorAll('[data-entry-grade]').forEach(btn => {
+        btn.onclick = () => {
+          const g = Number(btn.dataset.entryGrade) || 12;
+          if (STUDENT && STUDENT.setGrade) STUDENT.setGrade(g);
+          body.querySelectorAll('[data-entry-grade]').forEach(b => {
+            const act = Number(b.dataset.entryGrade) === g;
+            b.classList.toggle('primary-outline', act);
+            b.style.fontWeight = act ? '800' : '600';
+          });
+        };
+      });
+      if ($('entry-name-input') && STUDENT && STUDENT.inferGradeFromName) {
+        $('entry-name-input').addEventListener('input', e => {
+          const inf = STUDENT.inferGradeFromName(e.target.value);
+          if (inf) {
+            STUDENT.setGrade(inf);
+            body.querySelectorAll('[data-entry-grade]').forEach(b => {
+              const act = Number(b.dataset.entryGrade) === inf;
+              b.classList.toggle('primary-outline', act);
+              b.style.fontWeight = act ? '800' : '600';
+            });
+          }
+        });
+      }
 
       const handleEntrySignedInUser = async (user, fallbackName) => {
         if (CLOUD && user) {
