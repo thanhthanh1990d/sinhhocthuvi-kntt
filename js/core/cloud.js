@@ -101,11 +101,12 @@ window.APP_CLOUD = (function () {
     else if (/Macintosh|Mac OS/i.test(ua)) os = 'macOS';
     else if (/Linux/i.test(ua)) os = 'Linux';
 
-    const w = window.innerWidth || (screen && screen.width) || 0;
     let formFactor = 'Máy tính';
-    if (/Mobi|Android.*Mobile|iPhone|iPod/i.test(ua) || (w > 0 && w <= 768)) {
+    // Chỉ phân loại là Điện thoại/Máy tính bảng dựa theo User-Agent thiết bị thật
+    // (tránh gán nhầm Windows/macOS thành "Điện thoại" khi thu nhỏ cửa sổ trình duyệt trên PC)
+    if (/Mobi|Android.*Mobile|iPhone|iPod/i.test(ua)) {
       formFactor = 'Điện thoại';
-    } else if (/iPad|Tablet/i.test(ua) || (w > 768 && w <= 1024)) {
+    } else if (/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)) {
       formFactor = 'Máy tính bảng';
     }
 
@@ -1536,6 +1537,190 @@ window.APP_CLOUD = (function () {
     }
   }
 
+  function cleanTeacherCodeForReport(rawCode) {
+    const s = String(rawCode || '').trim();
+    if (!s || s === 'organic') return '';
+    if (/^gv_[a-z0-9_]+$/i.test(s)) return s;
+    return '';
+  }
+
+  function formatVnDateTime(isoOrMs) {
+    if (!isoOrMs) return '';
+    const d = new Date(isoOrMs);
+    if (!Number.isFinite(d.getTime())) return String(isoOrMs);
+    try {
+      return d.toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    } catch {
+      return d.toLocaleString('vi-VN');
+    }
+  }
+
+  function normalizeReportDevice(rawDev) {
+    const s = String(rawDev || '').trim();
+    if (/^Windows\s*\(Điện thoại\)/i.test(s)) return 'Windows (Máy tính)';
+    if (/^macOS\s*\(Điện thoại\)/i.test(s)) return 'macOS (Máy tính)';
+    return s || 'Không rõ';
+  }
+
+  function inferReportEvalTag(u) {
+    const total = Number(u.totalActions || 0);
+    const correct = Number(u.correctActions || 0);
+    if (total === 0) return 'Chưa làm bài';
+    const pct = Math.round((correct / total) * 100);
+    if (pct < 50) return 'Cần hỗ trợ';
+    if (total >= 10 && pct >= 70) return 'Tích cực';
+    return 'Đang học';
+  }
+
+  function deduplicateAndEnrichReportUsers(rawUsers, teacherEmailSet, teacherCodeNameMap) {
+    const adminEmails = new Set(['lythanhthanh1990d@gmail.com']);
+    const enriched = (rawUsers || []).map(u => {
+      const email = String(u.email || '').trim().toLowerCase();
+      const nick = String(u.nickname || u.displayName || '').trim();
+      const isGuest = !nick || /^khách(\s*\(thiết bị\))?$/i.test(nick);
+      let role = 'Học sinh';
+      if (email && adminEmails.has(email)) role = 'Admin';
+      else if (email && teacherEmailSet.has(email)) role = 'Giáo viên';
+      else if (isGuest && !email) role = 'Khách';
+      const cleanCode = cleanTeacherCodeForReport(u.teacherCode || u.teacherUid);
+      const lastDevice = normalizeReportDevice(u.lastDevice);
+      const lastSeenMs = u.lastSeenIso ? (Date.parse(u.lastSeenIso) || 0) : (Number(u.lastSeenMs) || 0);
+      return {
+        ...u,
+        _docId: u._docId || u.docId || '',
+        email,
+        nickname: isGuest ? 'Khách (Thiết bị)' : nick,
+        role,
+        teacherCodeClean: cleanCode,
+        teacherLabel: cleanCode
+          ? (teacherCodeNameMap.get(cleanCode.toLowerCase()) || cleanCode)
+          : 'Tự do (Không qua link GV)',
+        lastDevice,
+        lastSeenMs,
+        xp: Number(u.xp || 0),
+        dailyXp: Number(u.dailyXp || 0),
+        completedCount: Number(u.completedCount || 0),
+        correctActions: Number(u.correctActions || 0),
+        totalActions: Number(u.totalActions || 0),
+        level: Number(u.level || 1),
+        mergedCount: 1,
+        duplicateDocIds: []
+      };
+    });
+
+    const mergeInto = (target, src) => {
+      if (src._docId && src._docId !== target._docId) {
+        target.duplicateDocIds.push(src._docId);
+      }
+      if (Array.isArray(src.duplicateDocIds)) {
+        target.duplicateDocIds.push(...src.duplicateDocIds);
+      }
+      target.mergedCount += Number(src.mergedCount || 1);
+      if (!target.email && src.email) target.email = src.email;
+      if (target.role === 'Khách' && src.role !== 'Khách') target.role = src.role;
+      else if (target.role === 'Học sinh' && (src.role === 'Giáo viên' || src.role === 'Admin')) target.role = src.role;
+      if (!target.teacherCodeClean && src.teacherCodeClean) {
+        target.teacherCodeClean = src.teacherCodeClean;
+        target.teacherLabel = src.teacherLabel;
+      }
+      target.xp = Math.max(target.xp, src.xp);
+      target.dailyXp = Math.max(target.dailyXp, src.dailyXp);
+      target.level = Math.max(target.level, src.level);
+      target.completedCount = Math.max(target.completedCount, src.completedCount);
+      target.correctActions = Math.max(target.correctActions, src.correctActions);
+      target.totalActions = Math.max(target.totalActions, src.totalActions);
+      if (src.rankTitle && src.xp >= target.xp) target.rankTitle = src.rankTitle;
+      if (src.lastSeenMs > target.lastSeenMs) {
+        target.lastSeenMs = src.lastSeenMs;
+        target.lastSeenIso = src.lastSeenIso || target.lastSeenIso;
+        target.lastDevice = src.lastDevice || target.lastDevice;
+      }
+    };
+
+    const byKey = new Map();
+    const out = [];
+
+    // 1) Ưu tiên gộp bản ghi có Email trước để làm bản gốc chuẩn
+    enriched.sort((a, b) => {
+      const aHasEmail = a.email ? 1 : 0;
+      const bHasEmail = b.email ? 1 : 0;
+      if (aHasEmail !== bHasEmail) return bHasEmail - aHasEmail;
+      if (b.xp !== a.xp) return b.xp - a.xp;
+      return b.lastSeenMs - a.lastSeenMs;
+    });
+
+    enriched.forEach(item => {
+      let key = '';
+      if (item.email) {
+        key = `email::${item.email}`;
+      } else if (item.role === 'Khách') {
+        const osKey = (item.lastDevice.split('(')[0] || '').trim().toLowerCase();
+        key = `guest::${item.teacherCodeClean || 'organic'}::${osKey}`;
+      } else {
+        // Nếu người dùng không email nhưng trùng khớp chính xác XP + tổng câu + HĐH với 1 người đã có email -> gộp luôn!
+        const osKey = (item.lastDevice.split('(')[0] || '').trim().toLowerCase();
+        const emailMatch = item.xp > 0 ? out.find(x =>
+          x.email &&
+          x.xp === item.xp &&
+          x.totalActions === item.totalActions &&
+          ((x.lastDevice.split('(')[0] || '').trim().toLowerCase() === osKey)
+        ) : null;
+        if (emailMatch) {
+          mergeInto(emailMatch, item);
+          return;
+        }
+        key = `name::${item.nickname.toLowerCase()}`;
+      }
+
+      if (byKey.has(key)) {
+        mergeInto(byKey.get(key), item);
+      } else {
+        byKey.set(key, item);
+        out.push(item);
+      }
+    });
+
+    out.forEach(u => {
+      u.accuracyPct = u.totalActions > 0 ? Math.round((u.correctActions / u.totalActions) * 100) : null;
+      u.evalTag = inferReportEvalTag(u);
+      u.lastSeenVn = formatVnDateTime(u.lastSeenMs || u.lastSeenIso);
+    });
+
+    const roleRank = { Admin: 0, 'Giáo viên': 1, 'Học sinh': 2, 'Khách': 3 };
+    out.sort((a, b) => {
+      if (b.xp !== a.xp) return b.xp - a.xp;
+      const ra = roleRank[a.role] ?? 9;
+      const rb = roleRank[b.role] ?? 9;
+      if (ra !== rb) return ra - rb;
+      return b.lastSeenMs - a.lastSeenMs;
+    });
+    return out;
+  }
+
+  async function deleteUserDocsAdmin(docIds = []) {
+    if (!fbDb || !isSuperAdmin()) return { ok: false, error: 'Chỉ Admin mới có quyền dọn dữ liệu.' };
+    const cleanIds = [...new Set((docIds || []).filter(Boolean))];
+    if (!cleanIds.length) return { ok: true, deleted: 0 };
+    let deleted = 0;
+    try {
+      for (const id of cleanIds) {
+        await fbDb.collection(COLLECTIONS.users).doc(String(id)).delete();
+        deleted += 1;
+      }
+      return { ok: true, deleted };
+    } catch (e) {
+      return { ok: false, deleted, error: e.message || 'Lỗi xóa bản ghi trùng.' };
+    }
+  }
+
   async function fetchCrossDeviceReport({ teacherUid = 'all' } = {}) {
     if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase.' };
     if (!currentUser) return { ok: false, error: 'Vui lòng đăng nhập tài khoản trước khi tải báo cáo.' };
@@ -1545,7 +1730,21 @@ window.APP_CLOUD = (function () {
 
     try {
       let visits = [];
-      let users = [];
+      let rawUsers = [];
+      const teacherEmailSet = new Set();
+      const teacherCodeNameMap = new Map();
+
+      try {
+        const tSnap = await fbDb.collection(COLLECTIONS.teachers).limit(600).get();
+        tSnap.forEach(doc => {
+          const td = doc.data() || {};
+          if (td.email) teacherEmailSet.add(String(td.email).trim().toLowerCase());
+          if (td.teacherCode) {
+            const label = td.fullName ? `${td.fullName} (${td.teacherCode})` : td.teacherCode;
+            teacherCodeNameMap.set(String(td.teacherCode).trim().toLowerCase(), label);
+          }
+        });
+      } catch (e) {}
 
       if (teacherUid && teacherUid !== 'all' && teacherUid !== 'organic') {
         const [vSnap, sSnap] = await Promise.all([
@@ -1553,38 +1752,54 @@ window.APP_CLOUD = (function () {
           fbDb.collection(COLLECTIONS.classStats).where('teacherUid', '==', teacherUid).limit(1200).get()
         ]);
         vSnap.forEach(doc => visits.push(doc.data()));
-        sSnap.forEach(doc => users.push(doc.data()));
+        sSnap.forEach(doc => rawUsers.push({ _docId: doc.id, ...(doc.data() || {}) }));
       } else {
         const [vSnap, uSnap] = await Promise.all([
           fbDb.collection(COLLECTIONS.visits).orderBy('tsMs', 'desc').limit(1500).get(),
           fbDb.collection(COLLECTIONS.users).orderBy('xp', 'desc').limit(1500).get()
         ]);
         vSnap.forEach(doc => visits.push(doc.data()));
-        uSnap.forEach(doc => users.push(doc.data()));
+        uSnap.forEach(doc => rawUsers.push({ _docId: doc.id, ...(doc.data() || {}) }));
 
         if (teacherUid === 'organic') {
           visits = visits.filter(v => !v.teacherUid || v.teacherUid === 'organic');
-          users = users.filter(u => !u.teacherUid || u.teacherUid === 'organic');
+          rawUsers = rawUsers.filter(u => !u.teacherUid || u.teacherUid === 'organic');
         }
       }
 
       visits.sort((a, b) => (b.tsMs || 0) - (a.tsMs || 0));
-      users.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+      const users = deduplicateAndEnrichReportUsers(rawUsers, teacherEmailSet, teacherCodeNameMap);
+      const duplicateDocIds = users.flatMap(u => u.duplicateDocIds || []);
 
       const deviceCounts = {};
       const osCounts = {};
       visits.forEach(d => {
-        const ff = d.formFactor || 'Khác';
+        const devClean = normalizeReportDevice(`${d.os || 'Khác'} (${d.formFactor || 'Khác'})`);
+        const ff = (devClean.match(/\(([^)]+)\)/) || [])[1] || d.formFactor || 'Khác';
         deviceCounts[ff] = (deviceCounts[ff] || 0) + 1;
         const os = d.os || 'Khác';
         osCounts[os] = (osCounts[os] || 0) + 1;
+      });
+
+      const roleCounts = { Admin: 0, 'Giáo viên': 0, 'Học sinh': 0, 'Khách': 0 };
+      let activeLearners = 0;
+      let needSupport = 0;
+      users.forEach(u => {
+        roleCounts[u.role] = (roleCounts[u.role] || 0) + 1;
+        if (u.totalActions > 0 && u.role === 'Học sinh') activeLearners += 1;
+        if (u.evalTag === 'Cần hỗ trợ') needSupport += 1;
       });
 
       return {
         ok: true,
         scopeTeacherUid: teacherUid,
         totalVisits: visits.length,
+        rawUsersCount: rawUsers.length,
         uniqueUsers: users.length,
+        duplicateDocIds,
+        roleCounts,
+        activeLearners,
+        needSupport,
         deviceCounts,
         osCounts,
         users,
@@ -1598,30 +1813,41 @@ window.APP_CLOUD = (function () {
     }
   }
 
-  function exportCloudReportCsv(rep, filenamePrefix = 'bao-cao-da-thiet-bi-sinhhocthuvi') {
+  function exportCloudReportCsv(rep, filenamePrefix = 'bao-cao-da-thiet-bi-sinhhocthuvi', filteredUsers = null) {
     if (!rep || !rep.ok) return;
+    const rows = Array.isArray(filteredUsers) ? filteredUsers : (rep.users || []);
+    const rc = rep.roleCounts || {};
     const lines = [
-      ['Báo cáo Thống kê Đa Thiết Bị — Sinhhocthuvi-KNTT (Sinh học 12)'],
-      ['Thời điểm xuất', new Date().toLocaleString('vi-VN')],
-      ['Tổng lượt truy cập (Cloud)', rep.totalVisits, 'Số học sinh / thiết bị ghi nhận', rep.uniqueUsers],
+      ['Báo cáo Thống kê Đa Thiết Bị — Sinhhocthuvi-KNTT (Đã gộp trùng & chuẩn hóa giờ VN)'],
+      ['Thời điểm xuất', formatVnDateTime(Date.now())],
+      ['Tổng lượt truy cập (Cloud)', rep.totalVisits || 0, 'Số bản ghi gốc', rep.rawUsersCount || rep.uniqueUsers || 0, 'Số người/nhóm sau gộp', rep.uniqueUsers || 0],
+      ['Tóm tắt vai trò', `Học sinh: ${rc['Học sinh'] || 0} (có làm bài: ${rep.activeLearners || 0}) | Giáo viên: ${rc['Giáo viên'] || 0} | Admin: ${rc['Admin'] || 0} | Nhóm Khách: ${rc['Khách'] || 0}`],
       ['Phân bố thiết bị', Object.entries(rep.deviceCounts || {}).map(([k, v]) => `${k}: ${v}`).join(' | ')],
       ['Hệ điều hành', Object.entries(rep.osCounts || {}).map(([k, v]) => `${k}: ${v}`).join(' | ')],
       [],
-      ['Họ tên / Nickname', 'Email (nếu có)', 'Mã GV liên kết', 'Cấp độ', 'Danh hiệu', 'Tổng XP', 'XP hôm nay', 'Bài hoàn thành', 'Lượt đúng/Tổng', 'Thiết bị gần nhất', 'Hoạt động gần nhất']
+      ['Vai trò', 'Họ tên / Nickname', 'Email', 'GV liên kết', 'Cấp độ', 'Danh hiệu', 'Tổng XP', 'XP hôm nay', 'Bài hoàn thành', 'Số câu đúng', 'Tổng câu đã làm', 'Tỉ lệ đúng (%)', 'Đánh giá tự động', 'Số lượt/bản ghi gộp', 'Thiết bị gần nhất', 'Hoạt động gần nhất (Giờ VN)']
     ];
-    (rep.users || []).forEach(u => {
+    rows.forEach(u => {
+      const correct = Number(u.correctActions || 0);
+      const total = Number(u.totalActions || 0);
+      const pct = total > 0 ? Math.round((correct / total) * 100) : '';
       lines.push([
+        u.role || 'Học sinh',
         u.nickname || u.displayName || '',
         u.email || '',
-        u.teacherCode || u.teacherUid || 'organic',
+        u.teacherLabel || cleanTeacherCodeForReport(u.teacherCode || u.teacherUid) || 'Tự do (Không qua link GV)',
         `Lv.${u.level || 1}`,
         u.rankTitle || '',
         u.xp || 0,
         u.dailyXp || 0,
         u.completedCount || 0,
-        `${u.correctActions || 0}/${u.totalActions || 0}`,
-        u.lastDevice || '',
-        u.lastSeenIso || ''
+        correct,
+        total,
+        pct === '' ? '' : `${pct}%`,
+        u.evalTag || inferReportEvalTag(u),
+        u.mergedCount || 1,
+        normalizeReportDevice(u.lastDevice || ''),
+        u.lastSeenVn || formatVnDateTime(u.lastSeenMs || u.lastSeenIso)
       ]);
     });
     const csvText = '\uFEFF' + lines.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
@@ -1761,7 +1987,8 @@ window.APP_CLOUD = (function () {
         .get();
       const now = Date.now();
       const targetGrade = [10, 11, 12].includes(Number(grade)) ? Number(grade) : 12;
-      const myGv = String(teacherCode || activeRefTeacherCode || '').trim().toLowerCase();
+      const myRef = getActiveTeacherRef();
+      const myGv = String(teacherCode || (myRef && myRef.teacherCode) || '').trim().toLowerCase();
       const myClassSets = [];
       const otherPublicSets = [];
       snap.forEach(doc => {
@@ -2416,6 +2643,7 @@ window.APP_CLOUD = (function () {
     fetchAllTeachersAdmin,
     adminUpdateTeacherLifecycle,
     fetchCrossDeviceReport,
+    deleteUserDocsAdmin,
     exportCloudReportCsv,
     saveReviewSet,
     updateReviewSetPublishMeta,

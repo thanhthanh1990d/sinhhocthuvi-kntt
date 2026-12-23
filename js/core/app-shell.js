@@ -3579,9 +3579,47 @@ window.APP_SHELL = (function () {
         }
         const devSummary = Object.entries(rep.deviceCounts).map(([k, v]) => `${k}: <strong>${v}</strong>`).join(' • ') || 'Chưa có';
         const osSummary = Object.entries(rep.osCounts).map(([k, v]) => `${k}: <strong>${v}</strong>`).join(' • ') || 'Chưa có';
+        const rc = rep.roleCounts || {};
+        const dupCount = (rep.duplicateDocIds || []).length;
+        let roleFilter = 'all';
+        let statusFilter = 'all';
+        let kwFilter = '';
+
+        const getFilteredUsers = () => (rep.users || []).filter(u => {
+          if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+          if (statusFilter === 'support' && u.evalTag !== 'Cần hỗ trợ') return false;
+          if (statusFilter === 'active' && u.evalTag !== 'Tích cực' && u.evalTag !== 'Đang học') return false;
+          if (statusFilter === 'none' && u.evalTag !== 'Chưa làm bài') return false;
+          if (kwFilter) {
+            const hay = `${u.nickname || ''} ${u.email || ''} ${u.teacherLabel || ''} ${u.lastDevice || ''}`.toLowerCase();
+            if (!hay.includes(kwFilter)) return false;
+          }
+          return true;
+        });
+
+        const roleBadge = role => {
+          if (role === 'Admin') return '<span class="badge purple">👑 Admin</span>';
+          if (role === 'Giáo viên') return '<span class="badge blue">👩‍🏫 GV</span>';
+          if (role === 'Khách') return '<span class="badge amber">👤 Khách</span>';
+          return '<span class="badge green">🎓 HS</span>';
+        };
+        const evalBadge = tag => {
+          if (tag === 'Tích cực') return '<span class="badge green">✅ Tích cực</span>';
+          if (tag === 'Cần hỗ trợ') return '<span class="badge red">⚠️ Cần hỗ trợ</span>';
+          if (tag === 'Đang học') return '<span class="badge blue">📘 Đang học</span>';
+          return '<span class="badge">⏳ Chưa làm</span>';
+        };
+
         wrap.innerHTML = `
-          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-            <button type="button" id="btn-adm-export-cloud-csv" class="small-btn primary-outline">📥 Xuất Excel Báo cáo Đa thiết bị (.csv)</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <div style="font-size:0.82rem;color:#334155">
+              Gốc: <strong>${rep.rawUsersCount || rep.uniqueUsers}</strong> dòng → Sau gộp trùng: <strong>${rep.uniqueUsers}</strong> người/nhóm
+              ${dupCount ? `<span class="badge amber" style="margin-left:4px">Có ${dupCount} bản ghi trùng</span>` : '<span class="badge green" style="margin-left:4px">Đã sạch trùng</span>'}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${dupCount && CLOUD.deleteUserDocsAdmin ? `<button type="button" id="btn-adm-clean-dups" class="small-btn danger-outline">🧹 Dọn ${dupCount} dòng trùng trên Cloud</button>` : ''}
+              <button type="button" id="btn-adm-export-cloud-csv" class="small-btn primary-outline">📥 Xuất Excel chuẩn VN (.csv)</button>
+            </div>
           </div>
           <div class="kpi-grid">
             <div class="kpi-card">
@@ -3590,36 +3628,112 @@ window.APP_SHELL = (function () {
               <div class="kpi-sub">${devSummary}</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Thiết bị / Tài khoản ghi nhận</div>
-              <div class="kpi-val">${rep.uniqueUsers}</div>
-              <div class="kpi-sub">${osSummary}</div>
+              <div class="kpi-label">Người dùng sau gộp (${rep.uniqueUsers})</div>
+              <div class="kpi-val">${rep.activeLearners || 0} <span style="font-size:0.8rem;font-weight:600;color:#475569">HS có làm bài</span></div>
+              <div class="kpi-sub">HS: ${rc['Học sinh'] || 0} • GV: ${rc['Giáo viên'] || 0} • Admin: ${rc['Admin'] || 0} • Nhóm Khách: ${rc['Khách'] || 0}</div>
             </div>
           </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 8px">
+            <input type="text" id="adm-rep-search" class="practice-input" placeholder="Tìm tên, email, GV, thiết bị..." style="min-height:34px;padding:4px 10px;max-width:240px;flex:1 1 180px" />
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              ${[
+                ['all', `Tất cả (${rep.uniqueUsers})`],
+                ['Học sinh', `🎓 HS (${rc['Học sinh'] || 0})`],
+                ['Giáo viên', `👩‍🏫 GV (${rc['Giáo viên'] || 0})`],
+                ['Admin', `👑 Admin (${rc['Admin'] || 0})`],
+                ['Khách', `👤 Khách (${rc['Khách'] || 0})`]
+              ].map(([val, lbl]) => `<button type="button" class="small-btn ${val === 'all' ? 'primary-outline' : ''}" data-rep-role="${val}" style="min-height:30px;padding:2px 8px;font-size:0.78rem">${lbl}</button>`).join('')}
+            </div>
+            <select id="adm-rep-status" class="compact-select" style="min-height:32px;padding:2px 8px;font-size:0.8rem">
+              <option value="all">Mọi trạng thái</option>
+              <option value="support">⚠️ Cần hỗ trợ (&lt;50%)</option>
+              <option value="active">✅ Đang học / Tích cực</option>
+              <option value="none">⏳ Chưa làm bài</option>
+            </select>
+          </div>
+          <div id="adm-rep-clean-fb" class="feedback-box hidden" style="margin-bottom:8px"></div>
           <div class="admin-table-wrap">
             <table class="ws-geno-table">
               <thead>
                 <tr>
-                  <th>Họ tên / Nickname</th>
-                  <th>Mã GV / Nguồn</th>
-                  <th>Cấp & XP</th>
-                  <th>Thiết bị gần nhất</th>
+                  <th>Vai trò</th>
+                  <th>Họ tên &amp; Email</th>
+                  <th>GV liên kết</th>
+                  <th>XP / Cấp</th>
+                  <th>Đúng / Tổng (%)</th>
+                  <th>Đánh giá</th>
+                  <th>Thiết bị &amp; Hoạt động (Giờ VN)</th>
                 </tr>
               </thead>
-              <tbody>
-                ${rep.users.map(u => `
-                  <tr>
-                    <td><strong>${escapeHtml(u.nickname || u.displayName || '')}</strong>${u.email ? `<div style="font-size:0.76rem;color:#64748b">${escapeHtml(u.email)}</div>` : ''}</td>
-                    <td><code>${escapeHtml(u.teacherCode || u.teacherUid || 'organic')}</code></td>
-                    <td>Lv.${u.level || 1} (${u.xp || 0} XP)</td>
-                    <td>${escapeHtml(u.lastDevice || '')}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <tbody id="adm-rep-tbody"></tbody>
             </table>
           </div>
+          <div class="helper-text" style="margin-top:6px;font-size:0.78rem">Hệ điều hành: ${osSummary}</div>
         `;
+
+        const renderRows = () => {
+          const tb = $('adm-rep-tbody');
+          if (!tb) return;
+          const rows = getFilteredUsers();
+          if (!rows.length) {
+            tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:12px">Không có người dùng nào khớp bộ lọc.</td></tr>';
+            return;
+          }
+          tb.innerHTML = rows.map(u => {
+            const acc = u.totalActions > 0 ? `${u.correctActions}/${u.totalActions} (${u.accuracyPct}%)` : '0/0';
+            return `
+              <tr>
+                <td>${roleBadge(u.role)}</td>
+                <td>
+                  <strong>${escapeHtml(u.nickname || '')}</strong>
+                  ${u.mergedCount > 1 ? `<span class="badge amber" style="margin-left:4px;font-size:0.68rem" title="Đã gộp từ ${u.mergedCount} bản ghi">×${u.mergedCount}</span>` : ''}
+                  ${u.email ? `<div style="font-size:0.74rem;color:#64748b">${escapeHtml(u.email)}</div>` : ''}
+                </td>
+                <td style="font-size:0.78rem">${escapeHtml(u.teacherLabel || 'Tự do (Không qua link GV)')}</td>
+                <td><strong>Lv.${u.level || 1}</strong><div style="font-size:0.74rem;color:#475569">${u.xp || 0} XP</div></td>
+                <td style="font-size:0.8rem">${acc}</td>
+                <td>${evalBadge(u.evalTag)}</td>
+                <td style="font-size:0.76rem"><div>${escapeHtml(u.lastDevice || '')}</div><div style="color:#64748b">${escapeHtml(u.lastSeenVn || '')}</div></td>
+              </tr>
+            `;
+          }).join('');
+        };
+        renderRows();
+
+        if ($('adm-rep-search')) {
+          $('adm-rep-search').oninput = e => { kwFilter = (e.target.value || '').trim().toLowerCase(); renderRows(); };
+        }
+        if ($('adm-rep-status')) {
+          $('adm-rep-status').onchange = e => { statusFilter = e.target.value || 'all'; renderRows(); };
+        }
+        wrap.querySelectorAll('[data-rep-role]').forEach(btn => {
+          btn.onclick = () => {
+            roleFilter = btn.dataset.repRole || 'all';
+            wrap.querySelectorAll('[data-rep-role]').forEach(b => b.classList.toggle('primary-outline', b === btn));
+            renderRows();
+          };
+        });
         if ($('btn-adm-export-cloud-csv')) {
-          $('btn-adm-export-cloud-csv').onclick = () => CLOUD.exportCloudReportCsv(rep);
+          $('btn-adm-export-cloud-csv').onclick = () => CLOUD.exportCloudReportCsv(rep, 'bao-cao-da-thiet-bi-sinhhocthuvi', getFilteredUsers());
+        }
+        if ($('btn-adm-clean-dups')) {
+          $('btn-adm-clean-dups').onclick = async () => {
+            if (!window.confirm(`Xóa ${dupCount} bản ghi trùng lặp / rác khách trên Cloud (giữ lại đầy đủ bản chính có XP cao nhất)?`)) return;
+            const btn = $('btn-adm-clean-dups');
+            const fb = $('adm-rep-clean-fb');
+            btn.disabled = true;
+            btn.textContent = '⏳ Đang dọn...';
+            const cr = await CLOUD.deleteUserDocsAdmin(rep.duplicateDocIds);
+            if (fb) {
+              fb.className = cr.ok ? 'feedback-box success' : 'feedback-box error';
+              fb.textContent = cr.ok
+                ? `✅ Đã dọn xong ${cr.deleted} bản ghi trùng trên Cloud! Hãy bấm tải lại báo cáo để kiểm tra.`
+                : `❌ ${cr.error}`;
+              fb.classList.remove('hidden');
+            }
+            if (cr.ok) btn.classList.add('hidden');
+            else { btn.disabled = false; btn.textContent = `🧹 Dọn ${dupCount} dòng trùng trên Cloud`; }
+          };
         }
       };
     }
