@@ -461,17 +461,17 @@ window.APP_SHELL = (function () {
       ` : ''}
       <section class="hub-hero-card">
         <div class="hub-hero-main">
-          <div class="hub-hero-badge">📚 Sinh học 12 • Bộ sách Kết nối tri thức với cuộc sống</div>
+          <div class="hub-hero-badge" data-ui-label-key="hub_hero_badge">${escapeHtml(getUiLabel('hub_hero_badge'))}</div>
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-            <h2>Xin chào${stu && !stu.isGuest ? `, ${escapeHtml(stu.nickname)}` : ''}! Sẵn sàng chinh phục Sinh học 12?</h2>
+            <h2 data-ui-label-key="hub_hero_greeting">${escapeHtml(formatHeroGreeting(getUiLabel('hub_hero_greeting'), stu))}</h2>
             <button type="button" id="btn-hub-desc-toggle" class="mobile-desc-toggle" aria-expanded="false">ℹ️ Mô tả</button>
           </div>
-          <p id="hub-hero-desc" class="mobile-collapsible-desc">Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.</p>
+          <p id="hub-hero-desc" class="mobile-collapsible-desc" data-ui-label-key="hub_hero_desc">${escapeHtml(getUiLabel('hub_hero_desc'))}</p>
           <div class="hub-hero-actions">
-            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary">🩺 Phả hệ (40)</button>
-            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)">📝 Ôn cuối kỳ I</button>
-            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⏱️ Thử thách</button>
-            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)">🏆 Top 10</button>
+            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary" data-ui-label-key="hub_btn_pedigree">${escapeHtml(getUiLabel('hub_btn_pedigree'))}</button>
+            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)" data-ui-label-key="hub_btn_hk1">${escapeHtml(getUiLabel('hub_btn_hk1'))}</button>
+            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)" data-ui-label-key="hub_btn_challenge">${escapeHtml(getUiLabel('hub_btn_challenge'))}</button>
+            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)" data-ui-label-key="hub_btn_top10">${escapeHtml(getUiLabel('hub_btn_top10'))}</button>
           </div>
         </div>
         <div class="hub-hero-stats">
@@ -493,8 +493,8 @@ window.APP_SHELL = (function () {
       <section class="hub-section">
         <div class="section-title-row" style="margin-bottom:12px">
           <div>
-            <h3 style="margin:0;font-size:1.15rem">🗺️ Lộ trình 6 Chuyên đề Sinh học 12 (KNTT)</h3>
-            <p class="helper-text" style="margin:2px 0 0">Hiện đã mở khóa ${readyTopics.length}/${roadmap.length} chuyên đề tương tác hoàn chỉnh. Các chuyên đề tiếp theo đang được cập nhật lần lượt.</p>
+            <h3 style="margin:0;font-size:1.15rem" data-ui-label-key="hub_roadmap_title">${escapeHtml(getUiLabel('hub_roadmap_title'))}</h3>
+            <p class="helper-text" style="margin:2px 0 0" data-ui-label-key="hub_roadmap_sub">${escapeHtml(getUiLabel('hub_roadmap_sub').replace(/\{ready\}/g, String(readyTopics.length)).replace(/\{total\}/g, String(roadmap.length)))}</p>
           </div>
           ${state.userRole === 'teacher' ? ((CLOUD && CLOUD.isSuperAdmin()) ? '<span class="badge purple">👑 Admin: lythanhthanh1990d@gmail.com</span>' : `<span class="badge ${(tState && tState.badgeColor) || 'green'}">${escapeHtml((tState && tState.statusLabel) || '👩‍🏫 Đang ở chế độ Giáo viên')}</span>`) : ''}
         </div>
@@ -511,13 +511,13 @@ window.APP_SHELL = (function () {
                   <div class="hub-topic-icon">${t.icon}</div>
                   <span class="badge ${ready ? 'green' : 'amber'}">${ready ? '🟢 Sẵn sàng' : '🚧 Sắp ra mắt'}</span>
                 </div>
-                <div class="hub-topic-unit">${escapeHtml(t.sgkUnit || '')}</div>
+                <div class="hub-topic-unit" data-ui-label-key="topic_${escapeHtml(t.id)}_unit">${escapeHtml(getUiLabel(`topic_${t.id}_unit`, t.sgkUnit || ''))}</div>
                 <h4 class="hub-topic-title" data-ui-label-key="topic_${escapeHtml(t.id)}_title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
-                <p class="hub-topic-desc">${escapeHtml(t.summary || '')}</p>
+                <p class="hub-topic-desc" data-ui-label-key="topic_${escapeHtml(t.id)}_summary">${escapeHtml(getUiLabel(`topic_${t.id}_summary`, t.summary || ''))}</p>
                 ${progInfo ? `
                   <div class="hub-topic-progress">
                     <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px">
-                      <span>${escapeHtml(progInfo.label)}</span>
+                      <span data-ui-label-key="topic_${escapeHtml(t.id)}_prog">${escapeHtml(getUiLabel(`topic_${t.id}_prog`, progInfo.label))}</span>
                       <strong>${progInfo.done}/${progInfo.total}</strong>
                     </div>
                     <div class="bar-track"><div class="bar-fill" style="width:${progInfo.pct}%"></div></div>
@@ -528,8 +528,8 @@ window.APP_SHELL = (function () {
                   </div>
                 `}
                 <div class="hub-topic-foot">
-                  <button type="button" class="${ready ? 'ctrl-btn export-primary' : 'small-btn'}" data-hub-open="${escapeHtml(t.id)}" style="width:100%;justify-content:center">
-                    ${ready ? '🚀 Mở chuyên đề ngay' : '👀 Xem lộ trình dự kiến'}
+                  <button type="button" class="${ready ? 'ctrl-btn export-primary' : 'small-btn'}" data-hub-open="${escapeHtml(t.id)}" style="width:100%;justify-content:center" data-ui-label-key="${ready ? 'hub_topic_open_btn' : 'hub_topic_soon_btn'}">
+                    ${escapeHtml(getUiLabel(ready ? 'hub_topic_open_btn' : 'hub_topic_soon_btn'))}
                   </button>
                 </div>
               </article>
@@ -4361,6 +4361,17 @@ window.APP_SHELL = (function () {
   const BASE_UI_LABELS = {
     brand_title: 'Sinhhocthuvi-KNTT',
     brand_subtitle: 'Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề',
+    hub_hero_badge: '📚 Sinh học 12 • Bộ sách Kết nối tri thức với cuộc sống',
+    hub_hero_greeting: 'Xin chào, {ten}! Sẵn sàng chinh phục Sinh học 12?',
+    hub_hero_desc: 'Nền tảng mô hình tương tác, suy luận trực quan, thi thử tính giờ chuẩn TN THPT 2025 và thách đấu cùng bạn bè theo mã đề đồng bộ.',
+    hub_btn_pedigree: '🩺 Phả hệ (40)',
+    hub_btn_hk1: '📝 Ôn cuối kỳ I',
+    hub_btn_challenge: '⏱️ Thử thách',
+    hub_btn_top10: '🏆 Top 10',
+    hub_roadmap_title: '🗺️ Lộ trình 6 Chuyên đề Sinh học 12 (KNTT)',
+    hub_roadmap_sub: 'Hiện đã mở khóa {ready}/{total} chuyên đề tương tác hoàn chỉnh. Các chuyên đề tiếp theo đang được cập nhật lần lượt.',
+    hub_topic_open_btn: '🚀 Mở chuyên đề ngay',
+    hub_topic_soon_btn: '👀 Xem lộ trình dự kiến',
     mode_practice: 'Luyện tập',
     mode_challenge: 'Thử thách',
     ctrl_sound: 'Âm thanh',
@@ -4381,6 +4392,13 @@ window.APP_SHELL = (function () {
     hk1_library: '5. Kho đề & Nguồn chung'
   };
 
+  function formatHeroGreeting(tpl, stu) {
+    const raw = String(tpl || BASE_UI_LABELS.hub_hero_greeting);
+    const hasName = stu && !stu.isGuest && stu.nickname;
+    if (hasName) return raw.replace(/\{ten\}/g, stu.nickname);
+    return raw.replace(/,?\s*\{ten\}/g, '').replace(/\s+!/g, '!');
+  }
+
   let labelEditMode = false;
   let editBannerEl = null;
 
@@ -4390,6 +4408,14 @@ window.APP_SHELL = (function () {
     baseRoad.forEach(t => {
       map[`topic_${t.id}_title`] = t.title || '';
       map[`topic_${t.id}_short`] = t.shortTitle || t.title || '';
+      map[`topic_${t.id}_unit`] = t.sgkUnit || '';
+      map[`topic_${t.id}_summary`] = t.summary || '';
+      if (typeof t.getProgressSummary === 'function') {
+        try {
+          const ps = t.getProgressSummary(STUDENT);
+          if (ps && ps.label) map[`topic_${t.id}_prog`] = ps.label;
+        } catch (e) {}
+      }
     });
     return map;
   }
@@ -4413,7 +4439,7 @@ window.APP_SHELL = (function () {
     }
     document.querySelectorAll('[data-ui-label-key]').forEach(el => {
       const k = el.getAttribute('data-ui-label-key');
-      if (!k || k.startsWith('topic_')) return;
+      if (!k || k.startsWith('topic_') || k.startsWith('hub_')) return;
       const val = getUiLabel(k);
       if (!val) return;
       const lblSpan = el.querySelector('.ui-lbl');
@@ -4428,7 +4454,7 @@ window.APP_SHELL = (function () {
     const defaults = getLabelDefaultCatalog();
     const clean = {};
     Object.entries(newMap || {}).forEach(([k, v]) => {
-      const val = String(v || '').trim().slice(0, 180);
+      const val = String(v || '').trim().slice(0, 320);
       if (val && val !== defaults[k]) clean[k] = val;
     });
     if (CLOUD && CLOUD.isReady() && CLOUD.isSuperAdmin()) {
@@ -4449,24 +4475,32 @@ window.APP_SHELL = (function () {
 
   function openSingleLabelEditModal(key) {
     const defaults = getLabelDefaultCatalog();
-    const isTopic = key.startsWith('topic_');
-    const topicId = isTopic ? key.replace(/^topic_/, '').replace(/_(short|title)$/, '') : '';
-    const titleKey = isTopic ? `topic_${topicId}_title` : key;
-    const shortKey = isTopic ? `topic_${topicId}_short` : '';
+    const isTopicPair = key.startsWith('topic_') && (key.endsWith('_short') || key.endsWith('_title'));
+    const topicId = isTopicPair ? key.replace(/^topic_/, '').replace(/_(short|title)$/, '') : '';
+    const titleKey = isTopicPair ? `topic_${topicId}_title` : key;
+    const shortKey = isTopicPair ? `topic_${topicId}_short` : '';
+    const curVal = getUiLabel(key);
+    const defVal = defaults[key] || '';
+    const useTextarea = !isTopicPair && (defVal.length > 65 || curVal.length > 65 || key.endsWith('_summary') || key === 'hub_hero_desc' || key === 'hub_roadmap_sub');
+    const tipText = key === 'hub_hero_greeting'
+      ? 'Mẹo: giữ biến <code>{ten}</code> để hệ thống tự thay bằng tên riêng của từng học sinh/giáo viên.'
+      : (key === 'hub_roadmap_sub'
+        ? 'Mẹo: giữ biến <code>{ready}</code> và <code>{total}</code> để tự đếm số chuyên đề đang mở.'
+        : '');
 
     let modal = $('sh12-label-rename-modal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'sh12-label-rename-modal';
       modal.className = 'modal hidden';
-      modal.innerHTML = '<div class="modal-card" style="max-width:460px"><div class="modal-header"><h3 style="margin:0">✏️ Đổi tên tính năng</h3><button type="button" id="btn-close-lbl-rename" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="sh12-lbl-rename-body"></div></div>';
+      modal.innerHTML = '<div class="modal-card" style="max-width:500px"><div class="modal-header"><h3 style="margin:0">✏️ Chỉnh sửa nội dung hiển thị</h3><button type="button" id="btn-close-lbl-rename" class="small-btn">✕ Đóng</button></div><div class="modal-body" id="sh12-lbl-rename-body"></div></div>';
       document.body.appendChild(modal);
       modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
     }
     const body = $('sh12-lbl-rename-body');
     body.innerHTML = `
       <div style="display:grid;gap:10px">
-        ${isTopic ? `
+        ${isTopicPair ? `
           <label class="export-field">
             <span>Tên ngắn trên thanh menu (mặc định: <code>${escapeHtml(defaults[shortKey] || '')}</code>):</span>
             <input type="text" id="inp-lbl-short" class="practice-input" value="${escapeHtml(getUiLabel(shortKey))}" />
@@ -4477,9 +4511,12 @@ window.APP_SHELL = (function () {
           </label>
         ` : `
           <label class="export-field">
-            <span>Tên hiển thị mới (mặc định: <code>${escapeHtml(defaults[key] || '')}</code>):</span>
-            <input type="text" id="inp-lbl-main" class="practice-input" value="${escapeHtml(getUiLabel(key))}" />
+            <span>Nội dung hiển thị mới (mặc định: <code>${escapeHtml(defVal)}</code>):</span>
+            ${useTextarea
+              ? `<textarea id="inp-lbl-main" class="practice-input" rows="3" style="min-height:76px;resize:vertical">${escapeHtml(curVal)}</textarea>`
+              : `<input type="text" id="inp-lbl-main" class="practice-input" value="${escapeHtml(curVal)}" />`}
           </label>
+          ${tipText ? `<div class="helper-text" style="margin:0;font-size:0.8rem">${tipText}</div>` : ''}
         `}
         <div id="lbl-rename-fb" class="feedback-box hidden"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
