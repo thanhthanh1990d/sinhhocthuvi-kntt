@@ -206,6 +206,10 @@ window.APP_SHELL = (function () {
       escapeHtml,
       getRole: () => state.userRole,
       isTeacherMode: () => state.teacherMode,
+      setTeacherMode: val => {
+        state.teacherMode = Boolean(val);
+        if ($('btn-teacher')) $('btn-teacher').classList.toggle('active', state.teacherMode);
+      },
       isExamMode: () => Boolean(ANALYTICS && ANALYTICS.getAdminConfig().examMode),
       getAdminConfig: () => (ANALYTICS ? ANALYTICS.getAdminConfig() : {}),
       ensureTeacherGate,

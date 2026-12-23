@@ -5060,6 +5060,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const setObj = findSetById(btn.dataset.setUse);
         if (setObj) switchGrade(Number(setObj.grade) || 12, { keepExamState: true });
         state.activeSetId = btn.dataset.setUse;
+        // Khi bấm "Luyện tập" trên bộ tài liệu, mặc định ẩn đáp án để tự làm trước
+        // (GV vẫn có thể bấm nút "👁️ Hiện/Ẩn đáp án" trên thanh công cụ nếu muốn xem nhanh).
+        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') {
+          shellCtx.setTeacherMode(false);
+        }
         switchSubtab('practice');
       };
     });

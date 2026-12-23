@@ -114,18 +114,39 @@
     const bk = getBucketKey(topicId, scopeKey);
     if (!runtimeSessions[bk]) {
       runtimeSessions[bk] = {
-        limit: 10,          // mặc định 10 câu mỗi lượt luyện tập để gọn và không nản
+        limit: 30,          // mặc định 30 câu mỗi lượt luyện tập để học sinh thuận tiện ôn luyện
         mode: 'unseen',     // 'unseen' | 'wrong' | 'all'
         pickedIds: null,    // mảng ID cố định trong phiên hiện tại
         finished: false,
-        startedAt: Date.now()
+        startedAt: null     // chỉ bắt đầu đếm giờ khi người dùng chọn đáp án đầu tiên
       };
     }
     return runtimeSessions[bk];
   }
 
+  function startPracticeClockIfNeeded(topicId, scopeKey) {
+    const sess = getSession(topicId, scopeKey);
+    if (sess.finished || sess.startedAt) return;
+    sess.startedAt = Date.now();
+    const pId = `ps_${topicId}`;
+    const el = $(`${pId}-clock`);
+    if (el && !activePracticeTimerId) {
+      const tick = () => {
+        const curEl = $(`${pId}-clock`);
+        if (!curEl || !document.body.contains(curEl) || sess.finished || !sess.startedAt) {
+          clearInterval(activePracticeTimerId);
+          activePracticeTimerId = null;
+          return;
+        }
+        curEl.textContent = `⏱️ ${fmtPracticeClock((Date.now() - sess.startedAt) / 1000)}`;
+      };
+      activePracticeTimerId = setInterval(tick, 1000);
+    }
+  }
+
   function markAttempt(topicId, scopeKey, qId, isCorrect) {
     if (!qId) return;
+    startPracticeClockIfNeeded(topicId, scopeKey);
     const b = getHistoryBucket(topicId, scopeKey);
     if (!b.seenIds.includes(qId)) b.seenIds.push(qId);
     if (isCorrect) {
@@ -180,7 +201,7 @@
     const picked = (lim > 0 && ordered.length > lim) ? ordered.slice(0, lim) : ordered;
     sess.pickedIds = picked.map(q => q.id);
     sess.finished = false;
-    sess.startedAt = Date.now();
+    sess.startedAt = null;
 
     return {
       items: picked,
@@ -197,6 +218,7 @@
     sess.mode = 'unseen';
     sess.pickedIds = null;
     sess.finished = false;
+    sess.startedAt = null;
     if (typeof clearAnswersFn === 'function') clearAnswersFn();
   }
 
@@ -213,6 +235,7 @@
     sess.mode = 'all';
     sess.pickedIds = null;
     sess.finished = false;
+    sess.startedAt = null;
     if (typeof clearAnswersFn === 'function') clearAnswersFn();
   }
 
@@ -266,7 +289,7 @@
               • Tổng tiến độ kho hiện tại: Đã làm <strong>${info.seenCount}/${totalPool} câu</strong> • Còn lại chưa làm: <strong>${info.unseenCount} câu</strong>${info.wrongCount ? ` • Cần ôn lại: <strong>${info.wrongCount} câu từng sai</strong>` : ''}.
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${info.unseenCount > 0 ? `<button type="button" id="${pId}-next-batch" class="ctrl-btn export-primary">🚀 Luyện tiếp ${Math.min(Number(sess.limit) || 10, info.unseenCount)} câu chưa làm</button>` : ''}
+              ${info.unseenCount > 0 ? `<button type="button" id="${pId}-next-batch" class="ctrl-btn export-primary">🚀 Luyện tiếp ${Math.min(Number(sess.limit) || 30, info.unseenCount)} câu chưa làm</button>` : ''}
               ${info.wrongCount > 0 ? `<button type="button" id="${pId}-retry-wrong" class="small-btn accent-outline">🎯 Ôn lại ${info.wrongCount} câu từng sai</button>` : ''}
               <button type="button" id="${pId}-restart-all-done" class="small-btn">🔄 Làm lại từ đầu (${totalPool} câu)</button>
               <button type="button" id="${pId}-continue-view" class="small-btn">👀 Xem lại bài vừa làm</button>
@@ -275,7 +298,7 @@
         ` : `
           <div class="ps-live-bar">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span id="${pId}-clock" class="ps-clock-pill">⏱️ ${fmtPracticeClock((Date.now() - (sess.startedAt || Date.now())) / 1000)}</span>
+              <span id="${pId}-clock" class="ps-clock-pill" title="Đồng hồ tự đếm khi bạn chọn đáp án đầu tiên">⏱️ ${sess.startedAt ? fmtPracticeClock((Date.now() - sess.startedAt) / 1000) : '00:00'}</span>
               <span style="font-size:0.8rem;color:#0369a1;font-weight:700">Đã làm ${answeredInBatch}/${items.length}</span>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -341,11 +364,10 @@
       activePracticeTimerId = null;
     }
     const clockEl = $(`${pId}-clock`);
-    if (clockEl && !sess.finished) {
-      if (!sess.startedAt) sess.startedAt = Date.now();
+    if (clockEl && !sess.finished && sess.startedAt) {
       const tick = () => {
         const el = $(`${pId}-clock`);
-        if (!el || !document.body.contains(el)) {
+        if (!el || !document.body.contains(el) || sess.finished || !sess.startedAt) {
           clearInterval(activePracticeTimerId);
           activePracticeTimerId = null;
           return;
@@ -383,6 +405,7 @@
         sess.limit = Number(e.target.value) || 0;
         sess.pickedIds = null;
         sess.finished = false;
+        sess.startedAt = null;
         if (typeof onRerender === 'function') onRerender();
       };
     }
@@ -392,6 +415,7 @@
         sess.mode = e.target.value || 'unseen';
         sess.pickedIds = null;
         sess.finished = false;
+        sess.startedAt = null;
         if (typeof onRerender === 'function') onRerender();
       };
     }

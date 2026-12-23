@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261223-19c175ca";
+      window.__APP_BUILD_VERSION__ = "20261223-fc7b5bb3";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -11295,18 +11295,39 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     const bk = getBucketKey(topicId, scopeKey);
     if (!runtimeSessions[bk]) {
       runtimeSessions[bk] = {
-        limit: 10,          // mặc định 10 câu mỗi lượt luyện tập để gọn và không nản
+        limit: 30,          // mặc định 30 câu mỗi lượt luyện tập để học sinh thuận tiện ôn luyện
         mode: 'unseen',     // 'unseen' | 'wrong' | 'all'
         pickedIds: null,    // mảng ID cố định trong phiên hiện tại
         finished: false,
-        startedAt: Date.now()
+        startedAt: null     // chỉ bắt đầu đếm giờ khi người dùng chọn đáp án đầu tiên
       };
     }
     return runtimeSessions[bk];
   }
 
+  function startPracticeClockIfNeeded(topicId, scopeKey) {
+    const sess = getSession(topicId, scopeKey);
+    if (sess.finished || sess.startedAt) return;
+    sess.startedAt = Date.now();
+    const pId = `ps_${topicId}`;
+    const el = $(`${pId}-clock`);
+    if (el && !activePracticeTimerId) {
+      const tick = () => {
+        const curEl = $(`${pId}-clock`);
+        if (!curEl || !document.body.contains(curEl) || sess.finished || !sess.startedAt) {
+          clearInterval(activePracticeTimerId);
+          activePracticeTimerId = null;
+          return;
+        }
+        curEl.textContent = `⏱️ ${fmtPracticeClock((Date.now() - sess.startedAt) / 1000)}`;
+      };
+      activePracticeTimerId = setInterval(tick, 1000);
+    }
+  }
+
   function markAttempt(topicId, scopeKey, qId, isCorrect) {
     if (!qId) return;
+    startPracticeClockIfNeeded(topicId, scopeKey);
     const b = getHistoryBucket(topicId, scopeKey);
     if (!b.seenIds.includes(qId)) b.seenIds.push(qId);
     if (isCorrect) {
@@ -11361,7 +11382,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     const picked = (lim > 0 && ordered.length > lim) ? ordered.slice(0, lim) : ordered;
     sess.pickedIds = picked.map(q => q.id);
     sess.finished = false;
-    sess.startedAt = Date.now();
+    sess.startedAt = null;
 
     return {
       items: picked,
@@ -11378,6 +11399,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     sess.mode = 'unseen';
     sess.pickedIds = null;
     sess.finished = false;
+    sess.startedAt = null;
     if (typeof clearAnswersFn === 'function') clearAnswersFn();
   }
 
@@ -11394,6 +11416,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
     sess.mode = 'all';
     sess.pickedIds = null;
     sess.finished = false;
+    sess.startedAt = null;
     if (typeof clearAnswersFn === 'function') clearAnswersFn();
   }
 
@@ -11447,7 +11470,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
               • Tổng tiến độ kho hiện tại: Đã làm <strong>${info.seenCount}/${totalPool} câu</strong> • Còn lại chưa làm: <strong>${info.unseenCount} câu</strong>${info.wrongCount ? ` • Cần ôn lại: <strong>${info.wrongCount} câu từng sai</strong>` : ''}.
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${info.unseenCount > 0 ? `<button type="button" id="${pId}-next-batch" class="ctrl-btn export-primary">🚀 Luyện tiếp ${Math.min(Number(sess.limit) || 10, info.unseenCount)} câu chưa làm</button>` : ''}
+              ${info.unseenCount > 0 ? `<button type="button" id="${pId}-next-batch" class="ctrl-btn export-primary">🚀 Luyện tiếp ${Math.min(Number(sess.limit) || 30, info.unseenCount)} câu chưa làm</button>` : ''}
               ${info.wrongCount > 0 ? `<button type="button" id="${pId}-retry-wrong" class="small-btn accent-outline">🎯 Ôn lại ${info.wrongCount} câu từng sai</button>` : ''}
               <button type="button" id="${pId}-restart-all-done" class="small-btn">🔄 Làm lại từ đầu (${totalPool} câu)</button>
               <button type="button" id="${pId}-continue-view" class="small-btn">👀 Xem lại bài vừa làm</button>
@@ -11456,7 +11479,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
         ` : `
           <div class="ps-live-bar">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span id="${pId}-clock" class="ps-clock-pill">⏱️ ${fmtPracticeClock((Date.now() - (sess.startedAt || Date.now())) / 1000)}</span>
+              <span id="${pId}-clock" class="ps-clock-pill" title="Đồng hồ tự đếm khi bạn chọn đáp án đầu tiên">⏱️ ${sess.startedAt ? fmtPracticeClock((Date.now() - sess.startedAt) / 1000) : '00:00'}</span>
               <span style="font-size:0.8rem;color:#0369a1;font-weight:700">Đã làm ${answeredInBatch}/${items.length}</span>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -11522,11 +11545,10 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
       activePracticeTimerId = null;
     }
     const clockEl = $(`${pId}-clock`);
-    if (clockEl && !sess.finished) {
-      if (!sess.startedAt) sess.startedAt = Date.now();
+    if (clockEl && !sess.finished && sess.startedAt) {
       const tick = () => {
         const el = $(`${pId}-clock`);
-        if (!el || !document.body.contains(el)) {
+        if (!el || !document.body.contains(el) || sess.finished || !sess.startedAt) {
           clearInterval(activePracticeTimerId);
           activePracticeTimerId = null;
           return;
@@ -11564,6 +11586,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
         sess.limit = Number(e.target.value) || 0;
         sess.pickedIds = null;
         sess.finished = false;
+        sess.startedAt = null;
         if (typeof onRerender === 'function') onRerender();
       };
     }
@@ -11573,6 +11596,7 @@ Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không thêm markdown).
         sess.mode = e.target.value || 'unseen';
         sess.pickedIds = null;
         sess.finished = false;
+        sess.startedAt = null;
         if (typeof onRerender === 'function') onRerender();
       };
     }
@@ -39491,6 +39515,11 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const setObj = findSetById(btn.dataset.setUse);
         if (setObj) switchGrade(Number(setObj.grade) || 12, { keepExamState: true });
         state.activeSetId = btn.dataset.setUse;
+        // Khi bấm "Luyện tập" trên bộ tài liệu, mặc định ẩn đáp án để tự làm trước
+        // (GV vẫn có thể bấm nút "👁️ Hiện/Ẩn đáp án" trên thanh công cụ nếu muốn xem nhanh).
+        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') {
+          shellCtx.setTeacherMode(false);
+        }
         switchSubtab('practice');
       };
     });
@@ -40959,6 +40988,10 @@ window.APP_SHELL = (function () {
       escapeHtml,
       getRole: () => state.userRole,
       isTeacherMode: () => state.teacherMode,
+      setTeacherMode: val => {
+        state.teacherMode = Boolean(val);
+        if ($('btn-teacher')) $('btn-teacher').classList.toggle('active', state.teacherMode);
+      },
       isExamMode: () => Boolean(ANALYTICS && ANALYTICS.getAdminConfig().examMode),
       getAdminConfig: () => (ANALYTICS ? ANALYTICS.getAdminConfig() : {}),
       ensureTeacherGate,
