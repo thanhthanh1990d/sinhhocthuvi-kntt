@@ -541,10 +541,86 @@
         return;
       }
 
-      // PLAY phase
-      const q = match.questions[match.idx];
-      const letters = ['A', 'B', 'C', 'D'];
-      const correctIdx = typeof q.answer === 'number' ? q.answer : (typeof q.answerIndex === 'number' ? q.answerIndex : letters.indexOf(String(q.answer || '').toUpperCase()));
+      // PLAY phase (tương thích đầy đủ mọi dạng câu từ APP_CHALLENGE: prompt, options {value,label}, 2-8 lựa chọn, Đ/S, số/ngắn, hình minh họa SVG)
+      const q = match.questions[match.idx] || {};
+      const chApi = window.APP_CHALLENGE;
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+      const hasOpts = Array.isArray(q.options) && q.options.length > 0;
+      const promptHtml = q.prompt || q.question || q.stem || 'Đang tải nội dung câu hỏi...';
+      const visHtml = (chApi && chApi.renderVisualHtml) ? chApi.renderVisualHtml(q) : '';
+      const qKindLabel = q.kindLabel ? `<span class="cls-badge" style="background:#e0f2fe;color:#0369a1;margin-bottom:8px;display:inline-block">${esc(q.kindLabel)}${q.topicTitle ? ` • ${esc(q.topicTitle)}` : ''}</span>` : '';
+
+      const advanceAfter = delayMs => {
+        setTimeout(() => {
+          if (!match || match.phase !== 'play') return;
+          if (match.idx < match.questions.length - 1) {
+            match.idx += 1;
+            match.answered = false;
+            match.lastPicked = null;
+            match.lastCorrect = null;
+            match.lastUserText = '';
+            render();
+          } else {
+            finishMatch();
+          }
+        }, delayMs);
+      };
+
+      const submitAnswer = (userVal, displayVal) => {
+        if (match.answered) return;
+        match.answered = true;
+        match.lastPicked = userVal;
+        match.lastUserText = displayVal !== undefined ? displayVal : String(userVal ?? '');
+        let ok = false;
+        if (chApi && typeof chApi.gradeQuestion === 'function') {
+          const gRes = chApi.gradeQuestion(q, userVal);
+          ok = Boolean(gRes && gRes.isCorrect);
+        } else {
+          ok = String(userVal).trim().toLowerCase() === String(q.correctValue ?? q.answer ?? '').trim().toLowerCase();
+        }
+        match.lastCorrect = ok;
+        if (ok) { match.myScore += 1; playSfx('correct'); }
+        else playSfx('wrong');
+        pushMyProgress(false);
+        render();
+        advanceAfter(850);
+      };
+
+      let inputAreaHtml = '';
+      if (hasOpts) {
+        inputAreaHtml = `
+          <div class="da-opts-grid">
+            ${q.options.map((opt, i) => {
+              const optVal = (opt && typeof opt === 'object') ? (opt.value !== undefined ? opt.value : i) : opt;
+              const optLabel = (opt && typeof opt === 'object')
+                ? (opt.label !== undefined ? opt.label : (opt.text !== undefined ? opt.text : String(optVal)))
+                : String(opt);
+              const lbl = letters[i] || String(i + 1);
+              const isCorrVal = String(optVal) === String(q.correctValue !== undefined ? q.correctValue : q.answer);
+              const isPicked = match.answered && String(match.lastPicked) === String(optVal);
+              const cls = match.answered
+                ? (isCorrVal ? 'correct' : (isPicked ? 'wrong' : ''))
+                : '';
+              return `
+                <button type="button" class="da-opt-btn ${cls}" data-da-opt="${i}" ${match.answered ? 'disabled' : ''}>
+                  <b>${lbl}.</b> ${esc(optLabel)}
+                </button>
+              `;
+            }).join('')}
+          </div>`;
+      } else {
+        inputAreaHtml = `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+            <input type="text" id="da-short-inp" class="practice-input" style="flex:1;min-width:180px;font-size:1.05rem;padding:10px 12px" placeholder="Nhập đáp án của bạn..." value="${esc(match.lastUserText || '')}" ${match.answered ? 'disabled' : ''} />
+            <button type="button" id="da-short-submit" class="cls-btn primary" ${match.answered ? 'disabled' : ''}>✅ Trả lời</button>
+            <button type="button" id="da-short-skip" class="cls-btn" ${match.answered ? 'disabled' : ''}>⏭ Bỏ qua</button>
+          </div>
+          ${match.answered ? `
+            <div style="margin-top:10px;padding:8px 12px;border-radius:10px;font-weight:700;background:${match.lastCorrect ? '#dcfce7;color:#166534' : '#fee2e2;color:#991b1b'}">
+              ${match.lastCorrect ? '✅ Chính xác!' : `❌ Chưa đúng — Đáp án đúng: ${esc(q.correctLabel || q.correctValue || '')}`}
+            </div>` : ''}`;
+      }
+
       overlayEl.innerHTML = `
         <div class="da-topbar">
           <div style="font-weight:900;margin-right:auto">⚔️ ${esc(match.me.name)} vs ${esc(match.oppName)}</div>
@@ -563,41 +639,35 @@
                 <div class="da-prog-bar"><div id="da-opp-bar" class="da-prog-fill" style="width:${Math.round((match.oppScore / match.questions.length) * 100)}%;background:#ef4444"></div></div>
               </div>
             </div>
-            <div style="font-size:1.18rem;font-weight:700;line-height:1.5;margin-bottom:10px">${esc(q.question || q.stem || '')}</div>
-            <div class="da-opts-grid">
-              ${(q.options || []).map((opt, i) => `
-                <button type="button" class="da-opt-btn ${match.answered && i === correctIdx ? 'correct' : ''} ${match.answered && match.lastPicked === i && i !== correctIdx ? 'wrong' : ''}" data-da-opt="${i}" ${match.answered ? 'disabled' : ''}>
-                  <b>${letters[i]}.</b> ${esc(typeof opt === 'object' ? opt.text : opt)}
-                </button>
-              `).join('')}
-            </div>
+            ${qKindLabel}
+            ${visHtml ? `<div style="margin:6px 0 10px;text-align:center;overflow-x:auto">${visHtml}</div>` : ''}
+            <div style="font-size:1.12rem;font-weight:700;line-height:1.5;margin-bottom:12px;color:#0f172a">${promptHtml}</div>
+            ${inputAreaHtml}
           </div>
         </div>`;
       overlayEl.querySelector('#da-quit').onclick = close;
-      overlayEl.querySelectorAll('[data-da-opt]').forEach(b => {
-        b.onclick = () => {
-          if (match.answered) return;
-          const idx = Number(b.dataset.daOpt);
-          match.lastPicked = idx;
-          match.answered = true;
-          const ok = idx === correctIdx;
-          if (ok) { match.myScore += 1; playSfx('correct'); }
-          else playSfx('wrong');
-          pushMyProgress(false);
-          render();
-          setTimeout(() => {
-            if (!match || match.phase !== 'play') return;
-            if (match.idx < match.questions.length - 1) {
-              match.idx += 1;
-              match.answered = false;
-              match.lastPicked = null;
-              render();
-            } else {
-              finishMatch();
-            }
-          }, 700);
-        };
-      });
+      if (hasOpts) {
+        overlayEl.querySelectorAll('[data-da-opt]').forEach(b => {
+          b.onclick = () => {
+            const idx = Number(b.dataset.daOpt);
+            const opt = q.options[idx];
+            const val = (opt && typeof opt === 'object') ? (opt.value !== undefined ? opt.value : idx) : opt;
+            const lbl = (opt && typeof opt === 'object') ? (opt.label || opt.text || String(val)) : String(opt);
+            submitAnswer(val, lbl);
+          };
+        });
+      } else {
+        const inp = overlayEl.querySelector('#da-short-inp');
+        const subBtn = overlayEl.querySelector('#da-short-submit');
+        const skipBtn = overlayEl.querySelector('#da-short-skip');
+        const doSub = () => submitAnswer((inp && inp.value) ? inp.value.trim() : '');
+        if (subBtn) subBtn.onclick = doSub;
+        if (skipBtn) skipBtn.onclick = () => submitAnswer('', 'Bỏ qua');
+        if (inp) {
+          inp.focus();
+          inp.onkeydown = e => { if (e.key === 'Enter') doSub(); };
+        }
+      }
       return;
     }
 

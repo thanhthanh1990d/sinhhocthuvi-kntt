@@ -1,7 +1,7 @@
 {
-  "version": "20261224-514898e9",
-  "hash": "514898e9",
-  "builtAt": "2026-12-24T21:02:32+07:00",
+  "version": "20261224-d168d6c0",
+  "hash": "d168d6c0",
+  "builtAt": "2026-12-24T21:19:03+07:00",
   "assetCount": 56,
   "assets": {
     "css/core.css": "4ffca6d697",
@@ -58,7 +58,7 @@
     "js/core/classroom-games.js": "ae94b263f4",
     "js/core/classroom-seating.js": "948564eb73",
     "js/core/classroom-journal.js": "301a3099f2",
-    "js/core/duel-arena.js": "aad1626ece",
-    "js/core/app-shell.js": "934fef8ddc"
+    "js/core/duel-arena.js": "7e1347859c",
+    "js/core/app-shell.js": "2aac395a5a"
   }
 }

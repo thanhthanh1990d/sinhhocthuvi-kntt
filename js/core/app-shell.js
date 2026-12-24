@@ -1858,6 +1858,7 @@ window.APP_SHELL = (function () {
               <div id="share-qr-svg-wrap" class="share-qr-svg-wrap">${qrSvg}</div>
               <strong style="font-size:0.88rem">📱 Quét QR vào ngay</strong>
               <p class="helper-text" style="margin:0;font-size:0.76rem;line-height:1.35">${isDuelShare ? 'Bạn bè quét bằng camera hoặc Zalo là vào đúng mã đề này!' : 'Đưa camera quét trực tiếp mã QR để mở ngay trên điện thoại.'}</p>
+              <button type="button" id="btn-share-copy-card" class="small-btn primary-outline" style="width:100%;justify-content:center;font-size:0.78rem">🖼️ Copy thiệp QR (dán Zalo)</button>
             </div>
           </div>
         ` : ''}
@@ -1892,12 +1893,112 @@ window.APP_SHELL = (function () {
     if ($('btn-share-zalo')) {
       $('btn-share-zalo').onclick = async () => {
         const textToCopy = getCurrentInviteText();
+        // Trên điện thoại: ưu tiên mở bảng chia sẻ hệ thống để gửi THẲNG vào app Zalo (không cần tự dán)
+        if (isMobileShare && navigator.share) {
+          try {
+            await navigator.share({
+              title: isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT',
+              text: textToCopy.replace(url, '').trim() || textToCopy,
+              url
+            });
+            if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_zalo_native' : 'zalo_native');
+            showShareFeedback('✅ Đã mở bảng chia sẻ — chọn Zalo → chọn bạn/nhóm rồi bấm Gửi!');
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
         const ok = await copyTextToClipboard(textToCopy);
         if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_zalo' : 'zalo');
         showShareFeedback(ok
-          ? `✅ Đã sao chép sẵn lời mời & link! Đang mở Zalo — ${pasteTargetLabel}.`
+          ? `✅ Đã sao chép sẵn lời mời & link! Zalo Web không cho điền sẵn tự động — sang tab Zalo ${pasteTargetLabel}.`
           : '⚠️ Vui lòng sao chép link ở ô bên trên rồi dán vào Zalo.');
         window.open(zaloShareUrl, '_blank', 'noopener,noreferrer');
+      };
+    }
+
+    if ($('btn-share-copy-card')) {
+      $('btn-share-copy-card').onclick = async () => {
+        const btnCard = $('btn-share-copy-card');
+        const svgEl = $('share-qr-svg-wrap') ? $('share-qr-svg-wrap').querySelector('svg') : null;
+        if (!svgEl) return;
+        btnCard.disabled = true;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 760;
+          canvas.height = 380;
+          const ctx = canvas.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, 760, 380);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(1, '#1d4ed8');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 760, 380);
+
+          // Left text panel
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 20px system-ui, Segoe UI, Arial, sans-serif';
+          ctx.fillText(isDuelShare ? '⚔️ KÈO THÁCH ĐẤU CÙNG MÃ ĐỀ' : '🧬 SINHHOCTHUVI-KNTT', 38, 66);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 34px system-ui, Segoe UI, Arial, sans-serif';
+          ctx.fillText(isDuelShare ? `Mã đề: #${duelMeta.seed}` : 'Sinh học tương tác KNTT', 38, 120);
+          ctx.fillStyle = '#dbeafe';
+          ctx.font = '22px system-ui, Segoe UI, Arial, sans-serif';
+          if (isDuelShare) {
+            ctx.fillText(`${duelMeta.count || 6} câu hỏi${duelMeta.grade ? ` • Khối ${duelMeta.grade}` : ''}`, 38, 168);
+            if (typeof duelMeta.creatorScore === 'number') {
+              ctx.fillStyle = '#86efac';
+              ctx.font = 'bold 24px system-ui, Segoe UI, Arial, sans-serif';
+              ctx.fillText(`Mốc điểm: ${duelMeta.creatorScore}/${duelMeta.creatorTotal || duelMeta.count} câu`, 38, 212);
+            }
+          } else {
+            ctx.fillText('Quét QR để mở đúng bộ câu hỏi', 38, 168);
+          }
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = '18px system-ui, Segoe UI, Arial, sans-serif';
+          ctx.fillText('📱 Mở Zalo / Camera quét mã QR bên phải', 38, 286);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '15px system-ui, Segoe UI, Arial, sans-serif';
+          ctx.fillText('thanhthanh1990d.github.io/sinhhocthuvi-kntt', 38, 326);
+
+          // White QR card on right
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(466, 56, 256, 256);
+          const svgData = new XMLSerializer().serializeToString(svgEl);
+          const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+          const blobUrl = URL.createObjectURL(svgBlob);
+          await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => {
+              ctx.drawImage(img, 480, 70, 228, 228);
+              URL.revokeObjectURL(blobUrl);
+              resolve();
+            };
+            img.onerror = e => { URL.revokeObjectURL(blobUrl); reject(e); };
+            img.src = blobUrl;
+          });
+
+          const pngBlob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (pngBlob && navigator.clipboard && window.ClipboardItem) {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+              showShareFeedback('✅ Đã copy ẢNH THIỆP QR! Sang Zalo bấm Ctrl+V là gửi ngay được thiệp đẹp kèm mã QR.');
+              return;
+            } catch (e) {}
+          }
+          // Fallback: download PNG
+          if (pngBlob) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(pngBlob);
+            a.download = `thiep-qr-${isDuelShare ? duelMeta.seed : 'sinhhocthuvi'}.png`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            showShareFeedback('✅ Đã tải ảnh Thiệp QR về máy — kéo thả ảnh vào Zalo để gửi cho bạn bè!');
+          }
+        } catch (err) {
+          showShareFeedback('⚠️ Không thể tạo ảnh thiệp QR trên trình duyệt này.');
+        } finally {
+          btnCard.disabled = false;
+        }
       };
     }
 
