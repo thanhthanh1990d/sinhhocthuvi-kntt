@@ -1208,6 +1208,41 @@ window.APP_CLOUD = (function () {
     return getTeacherAccountRecord(userOverride, false);
   }
 
+  async function saveClassroomToolsData(payload) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên để đồng bộ Cloud.' };
+    try {
+      const clean = sanitizeForFirestore({
+        updatedAtMs: Date.now(),
+        activeClassId: String((payload && payload.activeClassId) || ''),
+        classes: Array.isArray(payload && payload.classes) ? payload.classes : [],
+        calledIdsByClass: (payload && payload.calledIdsByClass) || {},
+        scoreboard: (payload && payload.scoreboard) || { teams: [], history: [] },
+        settings: (payload && payload.settings) || {}
+      });
+      await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).set({
+        classroomTools: clean,
+        updatedMs: Date.now()
+      }, { merge: true });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || 'Không lưu được dữ liệu lớp lên Cloud.' };
+    }
+  }
+
+  async function loadClassroomToolsData() {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên.' };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).get();
+      if (!snap.exists) return { ok: true, data: null };
+      const d = snap.data() || {};
+      return { ok: true, data: d.classroomTools || null };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || 'Không tải được dữ liệu lớp từ Cloud.' };
+    }
+  }
+
   async function saveTeacherProfile(profileData) {
     const user = currentUser;
     if (!user || !user.uid) return { ok: false, error: 'Chưa đăng nhập tài khoản.' };
@@ -2640,6 +2675,8 @@ window.APP_CLOUD = (function () {
     getTeacherAccountRecord,
     getTeacherProfile,
     saveTeacherProfile,
+    saveClassroomToolsData,
+    loadClassroomToolsData,
     requestTeacherRenewal,
     submitTeacherLockAppeal,
     requestVipAccess,

@@ -6,7 +6,7 @@
   <title>Sinhhocthuvi-KNTT — Sinh học 12 Kết nối tri thức với cuộc sống</title>
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261224-584aa329";
+      window.__APP_BUILD_VERSION__ = "20261224-fccc5884";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -53,6 +53,7 @@
     })();
   </script>
   <link rel="stylesheet" href="css/core.css?v=31dda83989" />
+  <link rel="stylesheet" href="css/classroom-tools.css?v=1d4da522a9" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -113,6 +114,10 @@
         <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_portal" title="Chia sẻ link lớp học (?gv=...), mã QR và xem thống kê học sinh của riêng thầy/cô">
           <span class="btn-icon">📤</span>
           <span class="ui-lbl">Chia sẻ</span>
+        </button>
+        <button id="btn-classroom-tools" class="ctrl-btn teacher-only" type="button" title="Công cụ đứng lớp: Danh sách lớp, Gọi tên, Đồng hồ, Chia nhóm, Ghi điểm tổ (Ctrl+K)">
+          <span class="btn-icon">🧰</span>
+          <span class="ui-lbl">Công cụ lớp</span>
         </button>
         <button id="btn-teacher-account" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_account" title="Xem hồ sơ, thời hạn tài khoản, gia hạn, Kho tài nguyên cấp cao và Đổi câu 1:1">
           <span class="btn-icon">👤</span>
@@ -808,7 +813,7 @@ service cloud.firestore {
   <script src="js/core/topic-registry.js?v=d0744913aa"></script>
   <script src="js/core/student.js?v=6e662be05e"></script>
   <script src="js/core/qr.js?v=f90066046d"></script>
-  <script src="js/core/cloud.js?v=95fb049887"></script>
+  <script src="js/core/cloud.js?v=e8ab1eba23"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
@@ -856,10 +861,11 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-extra.js?v=57c8403d9f"></script>
   <script src="js/modules/review-hk1/hk1-parser.js?v=c81f470625"></script>
   <script src="js/modules/review-hk1/hk1-curated-exams.js?v=74f6407555"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=9fb9589c21"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=366113f03e"></script>
 
   <!-- App Shell Bootstrap -->
   <script src="js/core/fun-fx.js?v=dea8447369"></script>
-  <script src="js/core/app-shell.js?v=c6faa977f7"></script>
+  <script src="js/core/classroom-tools.js?v=a500fa32bf"></script>
+  <script src="js/core/app-shell.js?v=798cf8f952"></script>
 </body>
 </html>

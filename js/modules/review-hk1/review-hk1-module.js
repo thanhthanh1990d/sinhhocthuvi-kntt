@@ -5084,6 +5084,20 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     });
 
+    box.querySelectorAll('[data-set-slide]').forEach(btn => {
+      btn.onclick = () => {
+        const sid = btn.dataset.setSlide;
+        const setObj = findSetById(sid);
+        if (!setObj || !window.APP_CLASSROOM_TOOLS) return;
+        const shareBtn = box.querySelector(`[data-set-share="${sid}"]`);
+        window.APP_CLASSROOM_TOOLS.openSlidePresenter({
+          title: setObj.title || 'Trình chiếu câu hỏi',
+          questions: Array.isArray(setObj.questions) ? setObj.questions : [],
+          onShareQr: shareBtn ? () => shareBtn.click() : null
+        });
+      };
+    });
+
     box.querySelectorAll('[data-set-exam]').forEach(btn => {
       btn.onclick = () => {
         const setObj = findSetById(btn.dataset.setExam);
@@ -5561,6 +5575,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
           <button type="button" class="small-btn" data-set-exam="${escapeHtml(s.id)}">⏱️ Thi thử</button>
+          ${shellCtx && shellCtx.getRole && (shellCtx.getRole() === 'teacher' || shellCtx.getRole() === 'admin') ? `<button type="button" class="small-btn primary-outline" data-set-slide="${escapeHtml(s.id)}" title="Trình chiếu từng câu hỏi lên máy chiếu (←/→, Space hiện đáp án, gọi tên, đồng hồ)">📽️ Chiếu slide</button>` : ''}
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}

@@ -4551,6 +4551,11 @@ window.APP_SHELL = (function () {
     if ($('btn-teacher-portal')) {
       $('btn-teacher-portal').addEventListener('click', () => ensureTeacherGate(openTeacherPortalModal));
     }
+    if ($('btn-classroom-tools')) {
+      $('btn-classroom-tools').addEventListener('click', () => ensureTeacherGate(() => {
+        if (window.APP_CLASSROOM_TOOLS) window.APP_CLASSROOM_TOOLS.open();
+      }));
+    }
     if ($('btn-teacher-account')) {
       $('btn-teacher-account').addEventListener('click', () => ensureTeacherGate(openTeacherAccountModal));
     }

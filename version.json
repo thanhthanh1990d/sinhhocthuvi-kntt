@@ -1,10 +1,11 @@
 {
-  "version": "20261224-584aa329",
-  "hash": "584aa329",
-  "builtAt": "2026-12-24T08:35:58+07:00",
-  "assetCount": 49,
+  "version": "20261224-fccc5884",
+  "hash": "fccc5884",
+  "builtAt": "2026-12-24T15:52:08+07:00",
+  "assetCount": 51,
   "assets": {
     "css/core.css": "31dda83989",
+    "css/classroom-tools.css": "1d4da522a9",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -16,7 +17,7 @@
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "6e662be05e",
     "js/core/qr.js": "f90066046d",
-    "js/core/cloud.js": "95fb049887",
+    "js/core/cloud.js": "e8ab1eba23",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "7103ef3708",
@@ -50,8 +51,9 @@
     "js/modules/review-hk1/hk1-extra.js": "57c8403d9f",
     "js/modules/review-hk1/hk1-parser.js": "c81f470625",
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
-    "js/modules/review-hk1/review-hk1-module.js": "9fb9589c21",
+    "js/modules/review-hk1/review-hk1-module.js": "366113f03e",
     "js/core/fun-fx.js": "dea8447369",
-    "js/core/app-shell.js": "c6faa977f7"
+    "js/core/classroom-tools.js": "a500fa32bf",
+    "js/core/app-shell.js": "798cf8f952"
   }
 }
