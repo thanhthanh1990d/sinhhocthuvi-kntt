@@ -5098,6 +5098,29 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       };
     });
 
+    if (window.APP_CLASSROOM_GAMES && window.APP_CLASSROOM_GAMES.setSetsProvider) {
+      window.APP_CLASSROOM_GAMES.setSetsProvider(() => {
+        const all = [
+          ...(state.library.localSets || []),
+          ...(state.library.cloudMine || []),
+          ...(state.library.poolSets || [])
+        ];
+        const seen = new Set();
+        return all.filter(s => s && s.id && !seen.has(s.id) && (seen.add(s.id), true));
+      });
+    }
+
+    box.querySelectorAll('[data-set-game]').forEach(btn => {
+      btn.onclick = () => {
+        const setObj = findSetById(btn.dataset.setGame);
+        if (!setObj || !window.APP_CLASSROOM_GAMES) return;
+        window.APP_CLASSROOM_GAMES.openGamePickerModal({
+          title: setObj.title || 'Trò chơi lớp học',
+          questions: Array.isArray(setObj.questions) ? setObj.questions : []
+        });
+      };
+    });
+
     box.querySelectorAll('[data-set-exam]').forEach(btn => {
       btn.onclick = () => {
         const setObj = findSetById(btn.dataset.setExam);
@@ -5576,6 +5599,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
           <button type="button" class="small-btn" data-set-exam="${escapeHtml(s.id)}">⏱️ Thi thử</button>
           ${shellCtx && shellCtx.getRole && (shellCtx.getRole() === 'teacher' || shellCtx.getRole() === 'admin') ? `<button type="button" class="small-btn primary-outline" data-set-slide="${escapeHtml(s.id)}" title="Trình chiếu từng câu hỏi lên máy chiếu (←/→, Space hiện đáp án, gọi tên, đồng hồ)">📽️ Chiếu slide</button>` : ''}
+          ${shellCtx && shellCtx.getRole && (shellCtx.getRole() === 'teacher' || shellCtx.getRole() === 'admin') ? `<button type="button" class="small-btn accent-outline" data-set-game="${escapeHtml(s.id)}" title="Chơi Lật thẻ câu hỏi, Đố vui ABCD hoặc Đúng/Sai chiếu trực tiếp lên lớp">🎮 Trò chơi</button>` : ''}
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}

@@ -297,7 +297,8 @@
       { id: 'picker', label: '🎯 Gọi tên' },
       { id: 'timer', label: '⏱️ Đồng hồ' },
       { id: 'groups', label: '🧩 Chia nhóm' },
-      { id: 'scoreboard', label: '🏆 Ghi điểm tổ' }
+      { id: 'scoreboard', label: '🏆 Ghi điểm tổ' },
+      { id: 'games', label: '🎮 Trò chơi lớp' }
     ];
     overlayEl.innerHTML = `
       <div class="cls-dialog" role="dialog" aria-label="Công cụ đứng lớp">
@@ -355,6 +356,11 @@
     else if (activeTab === 'timer') renderTimerTab(body);
     else if (activeTab === 'groups') renderGroupsTab(body);
     else if (activeTab === 'scoreboard') renderScoreboardTab(body);
+    else if (activeTab === 'games') {
+      if (window.APP_CLASSROOM_GAMES && window.APP_CLASSROOM_GAMES.renderGamesTab) {
+        window.APP_CLASSROOM_GAMES.renderGamesTab(body);
+      }
+    }
   }
 
   /* ================= TAB 1: ROSTER & CLOUD SYNC ================= */
@@ -1453,10 +1459,34 @@
     }
   });
 
+  function getSharedApi() {
+    return {
+      getTeams: () => data.scoreboard.teams,
+      adjustTeamScore,
+      pickRandomStudent: () => {
+        const list = getEligibleForPicker();
+        const cls = getActiveClass();
+        if (!list.length) return null;
+        const pick = list[Math.floor(Math.random() * list.length)];
+        if (data.settings.noRepeat && cls) {
+          const arr = data.calledIdsByClass[cls.id] || [];
+          if (!arr.includes(pick.id)) arr.push(pick.id);
+          data.calledIdsByClass[cls.id] = arr;
+          saveLocal();
+        }
+        return { ...pick, className: cls ? cls.name : '' };
+      },
+      beep,
+      fanfare,
+      showToast
+    };
+  }
+
   window.APP_CLASSROOM_TOOLS = {
     open,
     close,
     openSlidePresenter,
-    closeSlidePresenter
+    closeSlidePresenter,
+    getSharedApi
   };
 })();
