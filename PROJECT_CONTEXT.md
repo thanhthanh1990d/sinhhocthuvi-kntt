@@ -10,9 +10,9 @@
 | **Thư mục mã nguồn** | `C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt` |
 | **Kiến trúc** | 100% Static Web (HTML + CSS + Vanilla JS thuần) — Không cần backend |
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
-| **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
+| **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261224-584aa329` |
+| **Phiên bản mới nhất đã đóng gói** | `20261224-e8e80a9c` *(commit `2b50c29`, đã xuất bản GitHub Pages)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -31,6 +31,8 @@
 - `teacher-bank.js` & `curated-curator.js`: Quản lý bộ đề GV, chống trùng lặp, Kho 2 cấp Cơ bản (60% NB-TH / 40% VD) & Kho tài nguyên cấp cao (`openCuratorWorkbenchModal`), Trao đổi câu hỏi 1:1 (`openQuestionExchangeModal`), `buildQuestionsWorksheetHtml`, `buildExamMatrixHtml` (Ma trận 2 chiều) & `buildExamSpecTableHtml` (Bảng Đặc tả chuẩn CV 7991), `shuffleQuestionsForVariant` (Mã đề `101..104`).
 - `worksheet-export.js` & `docx-exporter.js`: Xuất phiếu chuẩn đề thi Bộ GD&ĐT (`Times New Roman`, header Sở/Trường/Tổ + Mã đề `101..104`, hỗ trợ `colspan`/`w:gridSpan`, `rowspan`/`w:vMerge`, `ws-page-break`, `hideStudentMeta` để in riêng Ma trận & Bảng đặc tả, nhúng SVG → PNG vào `.docx`, in PDF A4).
 - `fun-fx.js`: Web Audio SFX, cảnh báo lỗi (`playAlert`, `startAlertObserver`), Confetti, nhãn `+XP`/`Combo` *(đã tắt linh vật Chibi từ `20261219-d74b88dc`)*.
+- `classroom-tools.js` + `classroom-games.js` + `classroom-seating.js` + `classroom-journal.js` + `css/classroom-tools.css`: Trọn bộ **8 tab Công cụ đứng lớp Giáo viên** (*Danh sách lớp* ghép 2 cột Excel VN, *Sơ đồ chỗ ngồi* 2–4 dãy/kéo-thả/khóa ghế/PNG+PDF A4, *Gọi tên* 4 hiệu ứng Vòng quay/Lật thẻ/Đua vịt/Bóng bay + Vé an toàn, *Đồng hồ*, *Chia nhóm*, *Ghi điểm tổ*, *Trò chơi lớp* Lật thẻ/ABCD/Đúng-Sai tốc độ, *Nhật ký dạy học* gắn thẻ/⭐/CSV) + **Trình chiếu Slide** (nền động Canvas ADN, mở đồng thời nhiều widget, `QR mở đề` nổi trên Slide).
+- `duel-arena.js` + `css/duel-arena.css`: **Đấu trường Sinh học 2.0** (tái sử dụng `hub_duels`, KHÔNG cần đổi Firestore Rules): Sảnh Online thời gian thực (heartbeat 45s), lời mời trực tiếp, 3 mức cược XP (`+15/0`, `+30/−10`, `+50/−20`), giới hạn `5 lượt/ngày` & `2 lượt/đối thủ/ngày`, VS Card, đếm ngược `3–2–1`, tiến độ song song, chuỗi thắng, Bot Sinh học & banner vàng thông báo người thắng toàn hệ thống.
 
 ### B. 7 Chuyên Đề (`js/modules/`)
 | Chuyên đề | Tệp Logic | Tệp Dữ liệu gốc + Mở rộng (100 câu) |
@@ -46,7 +48,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261224-584aa329`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261224-e8e80a9c`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -102,8 +104,18 @@
   - **Cập nhật Phiên sáng 24/12/2026 (`20261224-d834fbb3` → `20261224-584aa329`):**
     - **Quyền xóa trùng `hub_users`, mô tả feed HS & badge bảng (`5f03fc3`):** thêm `allow delete: if isAdmin();` cho `hub_users/{docId}` trong mẫu Firestore Rules (`index.html`), thông báo tiếng Việt hướng dẫn Publish khi lỗi quyền (`cloud.js`), viết lại mô tả thân thiện HS cho thẻ **`📌 Đề thi thử & Luyện tập từ Giáo viên`** + gắn `data-ui-label-key` (`hub_feed_title`, `hub_feed_desc`), thêm `white-space: nowrap` cho badge vai trò/đánh giá trong bảng thống kê.
     - **Tối ưu Toàn màn hình laptop & tự bật khi vào bài (`f3072b8`, `core.css`, `app-shell.js`, `review-hk1-module.js`):** mở rộng layout fullscreen lên **`max-width: 96vw`**, tăng cỡ chữ đọc câu hỏi/lựa chọn lên **`17.5px`** (`16.5px` tổng thể trên `>= 1025px`), thu gọn thanh tiêu đề/banner lớp; thêm `tryEnterFullscreen()` tự bật fullscreen trên PC/Laptop (bỏ qua điện thoại/iOS Safari) khi bấm **`Bắt đầu thi thử`**, **`Luyện tập`**, **`Làm đề`/`Luyện ngay`**, và **`Thử thách`**.
+  - **Cập nhật Công cụ Lớp học & Mini-game (`55252c4` → `aaa6459`, `20261224-8b6808bc`):**
+    - Bổ sung **Công cụ Lớp học Giáo viên (5 tab)** & **Trình chiếu Slide** (`classroom-tools.js`, `css/classroom-tools.css`).
+    - Sửa lỗi ghép tên 2 cột Excel tiếng Việt & tránh nhận nhầm tên `"Nam"` thành giới tính (`305a2bb`).
+    - Bổ sung **Mini-game lớp học** (`classroom-games.js`: *Lật ô Tiles*, *ABCD Quiz*, *Đúng/Sai Tốc độ*) liên kết đồng bộ với Chia đội & Bốc thăm học sinh.
+  - **Cập nhật Phiên tối 24/12/2026 (`bd3bb13` → `2b50c29`, `20261224-e8e80a9c`):**
+    - **Sơ đồ chỗ ngồi lớp học (`bd3bb13`, `classroom-seating.js`):** chuẩn lớp THPT VN (2–4 dãy × 4–8 bàn × 2/4 ghế), kéo-thả / chạm đổi chỗ, khóa ghế `🔒`, xếp ngẫu nhiên / xen kẽ Nam–Nữ / thứ tự DS, đổi góc nhìn Bảng/Cuối lớp, xuất PNG (Canvas offline 1800px) & in PDF A4 ngang; đồng bộ qua `classroomTools.seatingByClass`.
+    - **Nhật ký dạy học nhanh (`cde2fa5`, `classroom-journal.js`):** ghi chú theo Lớp/Ngày/Tiết (`1–10`), thẻ gắn nhanh, `⭐ Quan trọng`, phím `Ctrl+Enter`, lọc & tìm kiếm, xuất Excel CSV UTF-8 BOM; đồng bộ qua `classroomTools.journal`.
+    - **Hiệu ứng Gọi tên mới (`0d077bb`, `classroom-tools.js`):** bổ sung **🦆 Đua vịt** (4–10 tay đua bứt tốc kịch tính) & **🎈 Bóng bay** (nổ bóng chọn HS) cùng âm thanh & confetti.
+    - **Gói A — Sửa 3 lỗi & Nền động ADN (`e244d40`):** sửa trắng chữ modal chọn Mini-game, sửa thông báo **`🎯 Gọi tên HS`** bị ẩn sau game (`z-index: 13200`, append `document.body`), sửa **`📲 QR mở đề`** bị ẩn sau Slide (`#share-modal { z-index: 13350 !important; }`); thêm **nền động Canvas 2D ADN & phân tử bokeh** (nút bật/tắt `✨ Nền động`), khóa lưới cân đối **`4×4`** (Lật thẻ) & **`2×2`** (ABCD), và **mở đồng thời nhiều widget** (`⏱️ Đồng hồ`, `🏆 Điểm tổ`, `🎯 Gọi tên`, `Chuyển câu`) trên `📽️ Chiếu slide`.
+    - **Gói B — `⚔️ Đấu trường Sinh học 2.0` (`2b50c29`, `duel-arena.js`, `css/duel-arena.css`):** Sảnh Online thời gian thực (tái sử dụng `hub_duels`, không cần sửa Rules), lời mời trực tiếp, 3 mức cược XP có khiên bảo vệ không âm XP, giới hạn `5 lượt/ngày` & `2 lượt/đối thủ/ngày`, VS Card, đếm ngược `3–2–1`, tiến độ song song, chuỗi thắng, Bot Sinh học & banner vàng thông báo người thắng toàn hệ thống.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
-  1. Kiểm chứng thực tế: Thử đăng nhập bằng tài khoản **Giáo viên** và **Quản trị** trực tiếp trên bản web GitHub Pages để xác nhận luồng tự vào thẳng chế độ GV/Admin & nút **`⚙️ Khác ▾`** / **`👁️ Xem đề`**.
+  1. Kiểm chứng thực tế trên web GitHub Pages (`v20261224-e8e80a9c`): thử *Sơ đồ chỗ ngồi*, *Nhật ký dạy học*, *Đua vịt/Bóng bay*, *Slide nền động mở 3 widget + QR*, và *⚔️ Đấu Online* với 2 tài khoản/tab học sinh.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
   3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, `publishToStudents == true` cho `hub_review_sets`, `allow delete: if isAdmin();` cho `hub_users`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
   4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
