@@ -4719,6 +4719,11 @@ window.APP_SHELL = (function () {
         if (window.APP_CLASSROOM_TOOLS) window.APP_CLASSROOM_TOOLS.open();
       }));
     }
+    if ($('btn-lesson-planner')) {
+      $('btn-lesson-planner').addEventListener('click', () => ensureTeacherGate(() => {
+        if (window.APP_LESSON_PLANNER) window.APP_LESSON_PLANNER.open();
+      }));
+    }
     if ($('btn-teacher-account')) {
       $('btn-teacher-account').addEventListener('click', () => ensureTeacherGate(openTeacherAccountModal));
     }

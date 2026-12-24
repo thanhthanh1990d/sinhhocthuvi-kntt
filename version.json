@@ -1,11 +1,12 @@
 {
-  "version": "20261224-d168d6c0",
-  "hash": "d168d6c0",
-  "builtAt": "2026-12-24T21:19:03+07:00",
-  "assetCount": 56,
+  "version": "20261224-f36e53c6",
+  "hash": "f36e53c6",
+  "builtAt": "2026-12-24T22:23:55+07:00",
+  "assetCount": 60,
   "assets": {
     "css/core.css": "4ffca6d697",
     "css/classroom-tools.css": "92e3b14ab1",
+    "css/lesson-planner.css": "6f19934c78",
     "css/duel-arena.css": "881724f6bd",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
@@ -18,7 +19,7 @@
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "6e662be05e",
     "js/core/qr.js": "f90066046d",
-    "js/core/cloud.js": "6345ee058e",
+    "js/core/cloud.js": "a6636c0a01",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "7103ef3708",
@@ -58,7 +59,10 @@
     "js/core/classroom-games.js": "ae94b263f4",
     "js/core/classroom-seating.js": "948564eb73",
     "js/core/classroom-journal.js": "301a3099f2",
+    "js/core/lesson-curriculum.js": "577e16cba5",
+    "js/core/lesson-kit.js": "69cc6ca595",
+    "js/core/lesson-planner.js": "f18133bca9",
     "js/core/duel-arena.js": "7e1347859c",
-    "js/core/app-shell.js": "2aac395a5a"
+    "js/core/app-shell.js": "8e42fdf467"
   }
 }

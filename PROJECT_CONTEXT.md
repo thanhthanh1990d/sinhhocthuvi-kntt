@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261224-d168d6c0` *(đã xuất bản GitHub Pages)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261224-f36e53c6` *(đã xuất bản GitHub Pages)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -48,7 +48,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261224-d168d6c0`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261224-f36e53c6`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -119,8 +119,9 @@
     - **Đợt 1 tối ưu 4 tab Chuyên đề 7 (`review-hk1-module.js`, `css/modules/review-hk1.css`):** khóa thanh **5 tab gọn 1 hàng** (`display: flex !important; flex-wrap: nowrap`); sửa lỗi làm tròn `101%` (dùng phần dư lớn nhất luôn đúng **100%**), trừ điểm **`CL`** cho câu thiếu ảnh/bảng (`-25đ`) & trùng ý (`-15đ`), sửa ký tự ô vuông lỗi font (`📊`), xưng hô trung tính `thầy/cô`; đổi nhãn Tab 2 thành `🔎 Bộ lọc luyện tập (4 dạng)`; thêm bộ lọc `Tất cả / ⭐ Trường Chuyên / 📘 Chuẩn / Sở GD&ĐT` + ô tìm kiếm & căn đều đáy thẻ ở Tab 3; chuẩn hóa hiển thị `"tài khoảng"` → `"tài khoản"`, `"SH 11"` → `"SH11"`, đổi `✕` → **`🗑️`**, làm mờ nút `☁️ Xuất bản` khi disabled, đổi `Xem thô 500 GV` → `Quản lý bài nộp GV`.
     - **Đợt 2 thao tác Giáo viên (`review-hk1-module.js`):** Tab 2 thêm **`💾 Lưu thành Bộ đề riêng`** & **`📤 Giao bộ lọc cho lớp`** (tự tạo & mở Link/QR); Tab 3 thêm **`📥 Mở Studio`** (nạp thẳng 28 câu vào Tab 4 chỉnh sửa) & **`💾 Lưu riêng`** trên từng thẻ đề sưu tầm.
     - **Sửa triệt để `⚔️ Đấu Online` & Nâng cấp `Thiệp QR Zalo` (`20261224-d168d6c0`, `duel-arena.js`, `app-shell.js`):** khớp đúng schema `APP_CHALLENGE` (`q.prompt`, `opt.label`, nhãn `A–H`, hình minh họa SVG `renderVisualHtml`, hỗ trợ câu trả lời số/ngắn có ô nhập + `Trả lời`/`Bỏ qua`, chấm điểm chuẩn `CHALLENGE.gradeQuestion`); nút `💬 Gửi qua Zalo` trên điện thoại ưu tiên `navigator.share` gửi thẳng vào app Zalo; trên PC thêm nút **`🖼️ Copy thiệp QR (dán Zalo)`** (Canvas PNG 760×380, fallback tải PNG).
+    - **`📘 Xưởng Soạn KHBD 2026` — Bộ Hồ sơ Dạy học 7-trong-1 (`20261224-f36e53c6`, `lesson-curriculum.js`, `lesson-planner.js`, `lesson-kit.js`, `css/lesson-planner.css`, `cloud.js`):** nút **`📘 Soạn KHBD`** trên thanh công cụ GV (đồng bộ `hub_teachers/{uid}.lessonPlans`, không cần đổi Firestore Rules). Hỗ trợ **3 mô hình bài dạy**: `CV 5512` (4 hoạt động), `🧪 STEM` & `🎨 STEAM` (CV 3089 — 5 hoạt động + bảng `S–T–E–(A)–M` + tiêu chí sản phẩm); **Checklist kiểm định 2026 (`100/100`)** + 8 chip Năng lực số **TT 02/2025**; **nâng cấp chuẩn sư phạm thực tế**: bỏ quốc hiệu/ghi chú kỹ thuật, dùng dấu gạch `-`, đề mục **khớp SGK KNTT** (`I/II/III`), **sơ đồ DNA SVG** & ô chọn/dán **`Ctrl+V` ảnh SGK** dùng chung; **`PHT & Rubric`** 100% hướng HS + thang điểm chi tiết **`10,0đ`** (`4,0+2,5+2,0+1,5`); **`Vở ghi điền khuyết`** 100% từ khóa Sinh học thật (Bản HS/GV); **`Bài giảng PowerPoint`** phong cách **Canva 16:9** trực quan cho HS (`📽️ Chiếu web` + xuất `.pptx` thật qua `PptxGenJS`); **`Câu hỏi 4 phần`** chuẩn tỉ lệ nhận thức **`4:3:2:1`** (dữ liệu chuẩn vàng **19 câu DNA thật** cho Bài 1 Sinh 12, thẩm định đẩy thẳng vào Kho GV) + 1 chạm **`📓 Ghi Nhật ký dạy học`**.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
-  1. Kiểm chứng thực tế trên web GitHub Pages (`v20261224-d168d6c0`): thử **`⚔️ Đấu Online`** 6/6 câu giữa 2 tài khoản HS, **`🖼️ Copy thiệp QR (dán Zalo)`**, 5 tab Chuyên đề 7, `💾 Lưu bộ lọc`/`📤 Giao bộ lọc cho lớp`, `📥 Mở Studio`/`💾 Lưu riêng`.
+  1. Kiểm chứng thực tế trên web GitHub Pages (`v20261224-f36e53c6`): thử **`📘 Soạn KHBD 2026`** (*CV 5512 / STEM / STEAM*, *dán ảnh SGK*, *PHT & Rubric 10đ*, *Vở ghi điền khuyết*, *PowerPoint Canva `.pptx`*, *Câu hỏi 4 phần `4:3:2:1` đẩy vào Kho GV*), **`⚔️ Đấu Online`** 6/6 câu & **`🖼️ Copy thiệp QR (dán Zalo)`**.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
   3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, `publishToStudents == true` cho `hub_review_sets`, `allow delete: if isAdmin();` cho `hub_users`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
   4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.

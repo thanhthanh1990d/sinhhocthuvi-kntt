@@ -1256,6 +1256,34 @@ window.APP_CLOUD = (function () {
     }
   }
 
+  async function saveLessonPlansData(plansArr) {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên để đồng bộ Cloud.' };
+    try {
+      const clean = sanitizeForFirestore(Array.isArray(plansArr) ? plansArr.slice(0, 60) : []);
+      await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).set({
+        lessonPlans: clean,
+        updatedMs: Date.now()
+      }, { merge: true });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || 'Không lưu được KHBD lên Cloud.' };
+    }
+  }
+
+  async function loadLessonPlansData() {
+    if (!fbDb) return { ok: false, error: 'Chưa kết nối Firebase Cloud.' };
+    if (!currentUser || !currentUser.uid) return { ok: false, error: 'Vui lòng đăng nhập tài khoản Giáo viên.' };
+    try {
+      const snap = await fbDb.collection(COLLECTIONS.teachers).doc(currentUser.uid).get();
+      if (!snap.exists) return { ok: true, data: [] };
+      const d = snap.data() || {};
+      return { ok: true, data: Array.isArray(d.lessonPlans) ? d.lessonPlans : [] };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || 'Không tải được KHBD từ Cloud.' };
+    }
+  }
+
   async function saveTeacherProfile(profileData) {
     const user = currentUser;
     if (!user || !user.uid) return { ok: false, error: 'Chưa đăng nhập tài khoản.' };
@@ -2690,6 +2718,8 @@ window.APP_CLOUD = (function () {
     saveTeacherProfile,
     saveClassroomToolsData,
     loadClassroomToolsData,
+    saveLessonPlansData,
+    loadLessonPlansData,
     requestTeacherRenewal,
     submitTeacherLockAppeal,
     requestVipAccess,
