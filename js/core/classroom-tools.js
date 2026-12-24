@@ -32,6 +32,7 @@
       ],
       calledIdsByClass: { cls_sample: [] },
       seatingByClass: {},
+      journal: [],
       scoreboard: {
         teams: [
           { id: 't1', name: 'Tổ 1', score: 0, color: TEAM_COLORS[0] },
@@ -300,7 +301,8 @@
       { id: 'timer', label: '⏱️ Đồng hồ' },
       { id: 'groups', label: '🧩 Chia nhóm' },
       { id: 'scoreboard', label: '🏆 Ghi điểm tổ' },
-      { id: 'games', label: '🎮 Trò chơi lớp' }
+      { id: 'games', label: '🎮 Trò chơi lớp' },
+      { id: 'journal', label: '📓 Nhật ký dạy học' }
     ];
     overlayEl.innerHTML = `
       <div class="cls-dialog" role="dialog" aria-label="Công cụ đứng lớp">
@@ -366,6 +368,10 @@
     else if (activeTab === 'games') {
       if (window.APP_CLASSROOM_GAMES && window.APP_CLASSROOM_GAMES.renderGamesTab) {
         window.APP_CLASSROOM_GAMES.renderGamesTab(body);
+      }
+    } else if (activeTab === 'journal') {
+      if (window.APP_CLASSROOM_JOURNAL && window.APP_CLASSROOM_JOURNAL.renderJournalTab) {
+        window.APP_CLASSROOM_JOURNAL.renderJournalTab(body);
       }
     }
   }
@@ -1502,12 +1508,27 @@
     };
   }
 
+  function getJournalApi() {
+    return {
+      getClasses: () => data.classes || [],
+      getActiveClass,
+      getJournalList: () => {
+        if (!Array.isArray(data.journal)) data.journal = [];
+        return data.journal;
+      },
+      save: saveLocal,
+      beep,
+      showToast
+    };
+  }
+
   window.APP_CLASSROOM_TOOLS = {
     open,
     close,
     openSlidePresenter,
     closeSlidePresenter,
     getSharedApi,
-    getSeatingApi
+    getSeatingApi,
+    getJournalApi
   };
 })();
