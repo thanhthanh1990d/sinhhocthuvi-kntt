@@ -1,11 +1,11 @@
 {
-  "version": "20261224-8b6808bc",
-  "hash": "8b6808bc",
-  "builtAt": "2026-12-24T16:16:58+07:00",
-  "assetCount": 52,
+  "version": "20261224-ddf01b9a",
+  "hash": "ddf01b9a",
+  "builtAt": "2026-12-24T18:16:01+07:00",
+  "assetCount": 53,
   "assets": {
     "css/core.css": "31dda83989",
-    "css/classroom-tools.css": "33ee4d61da",
+    "css/classroom-tools.css": "fbdb3bfc76",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -17,7 +17,7 @@
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "6e662be05e",
     "js/core/qr.js": "f90066046d",
-    "js/core/cloud.js": "e8ab1eba23",
+    "js/core/cloud.js": "2d0da7883c",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "7103ef3708",
@@ -53,8 +53,9 @@
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
     "js/modules/review-hk1/review-hk1-module.js": "9d38053347",
     "js/core/fun-fx.js": "dea8447369",
-    "js/core/classroom-tools.js": "7263a931a9",
+    "js/core/classroom-tools.js": "e519afd543",
     "js/core/classroom-games.js": "384e46de0e",
+    "js/core/classroom-seating.js": "948564eb73",
     "js/core/app-shell.js": "798cf8f952"
   }
 }

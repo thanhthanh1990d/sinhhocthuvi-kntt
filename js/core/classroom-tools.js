@@ -31,6 +31,7 @@
         { id: 'cls_sample', name: '12A1 (Danh sách mẫu)', students: SAMPLE_STUDENTS.map(s => ({ ...s })) }
       ],
       calledIdsByClass: { cls_sample: [] },
+      seatingByClass: {},
       scoreboard: {
         teams: [
           { id: 't1', name: 'Tổ 1', score: 0, color: TEAM_COLORS[0] },
@@ -294,6 +295,7 @@
     ).join('');
     const tabs = [
       { id: 'roster', label: '👥 Danh sách lớp' },
+      { id: 'seating', label: '🪑 Sơ đồ chỗ ngồi' },
       { id: 'picker', label: '🎯 Gọi tên' },
       { id: 'timer', label: '⏱️ Đồng hồ' },
       { id: 'groups', label: '🧩 Chia nhóm' },
@@ -352,6 +354,11 @@
     const body = overlayEl && overlayEl.querySelector('#cls-body');
     if (!body) return;
     if (activeTab === 'roster') renderRosterTab(body);
+    else if (activeTab === 'seating') {
+      if (window.APP_CLASSROOM_SEATING && window.APP_CLASSROOM_SEATING.renderSeatingTab) {
+        window.APP_CLASSROOM_SEATING.renderSeatingTab(body);
+      }
+    }
     else if (activeTab === 'picker') renderPickerTab(body);
     else if (activeTab === 'timer') renderTimerTab(body);
     else if (activeTab === 'groups') renderGroupsTab(body);
@@ -1482,11 +1489,25 @@
     };
   }
 
+  function getSeatingApi() {
+    return {
+      getActiveClass,
+      getSeatingMap: () => {
+        if (!data.seatingByClass || typeof data.seatingByClass !== 'object') data.seatingByClass = {};
+        return data.seatingByClass;
+      },
+      save: saveLocal,
+      beep,
+      showToast
+    };
+  }
+
   window.APP_CLASSROOM_TOOLS = {
     open,
     close,
     openSlidePresenter,
     closeSlidePresenter,
-    getSharedApi
+    getSharedApi,
+    getSeatingApi
   };
 })();

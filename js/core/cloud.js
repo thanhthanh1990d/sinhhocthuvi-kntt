@@ -1217,6 +1217,7 @@ window.APP_CLOUD = (function () {
         activeClassId: String((payload && payload.activeClassId) || ''),
         classes: Array.isArray(payload && payload.classes) ? payload.classes : [],
         calledIdsByClass: (payload && payload.calledIdsByClass) || {},
+        seatingByClass: (payload && payload.seatingByClass) || {},
         scoreboard: (payload && payload.scoreboard) || { teams: [], history: [] },
         settings: (payload && payload.settings) || {}
       });
