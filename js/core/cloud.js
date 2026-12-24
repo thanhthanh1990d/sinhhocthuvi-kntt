@@ -1717,7 +1717,11 @@ window.APP_CLOUD = (function () {
       }
       return { ok: true, deleted };
     } catch (e) {
-      return { ok: false, deleted, error: e.message || 'Lỗi xóa bản ghi trùng.' };
+      const permErr = isPermissionErr(e);
+      const msg = permErr
+        ? 'Firebase chưa cấp quyền xóa trên "hub_users". Anh/chị vào Quản trị → Bảo mật Firestore, sao chép Rules mới (đã thêm dòng "allow delete: if isAdmin();") và bấm Publish trên Firebase Console rồi thử lại nhé.'
+        : (e.message || 'Lỗi xóa bản ghi trùng.');
+      return { ok: false, isPermissionError: permErr, deleted, error: msg };
     }
   }
 

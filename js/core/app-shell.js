@@ -498,8 +498,8 @@ window.APP_SHELL = (function () {
       <section class="hub-section" id="hub-teacher-feed-section" style="margin-top:14px">
         <div class="section-title-row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
           <div>
-            <h3 style="margin:0;font-size:1.08rem">📌 Đề thi thử &amp; Luyện tập từ Giáo viên</h3>
-            <p class="helper-text" style="margin:2px 0 0;font-size:0.82rem">Tự động ẩn khi hết thời hạn kết thúc. Ưu tiên đề từ giáo viên lớp mình ở trên cùng.</p>
+            <h3 style="margin:0;font-size:1.08rem" data-ui-label-key="hub_feed_title">${escapeHtml(getUiLabel('hub_feed_title', '📌 Đề thi thử & Luyện tập từ Giáo viên'))}</h3>
+            <p class="helper-text" style="margin:2px 0 0;font-size:0.82rem" data-ui-label-key="hub_feed_desc">${escapeHtml(getUiLabel('hub_feed_desc', 'Chọn đúng khối lớp để làm đề thầy/cô giao. Đề của lớp mình luôn hiển thị trên cùng.'))}</p>
           </div>
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
             ${[10, 11, 12].map(g => {
@@ -629,7 +629,7 @@ window.APP_SHELL = (function () {
       const mine = res.myClassSets || [];
       const others = res.otherPublicSets || [];
       if (!mine.length && !others.length) {
-        curFeedBody.innerHTML = `<div class="helper-text" style="padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;margin:0">Hiện chưa có đề thi thử / luyện tập nào đang mở cho <strong>Khối ${curG}</strong>. Thầy/cô đăng đề có hạn kết thúc sẽ tự động xuất hiện tại đây!</div>`;
+        curFeedBody.innerHTML = `<div class="helper-text" style="padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;margin:0">Hiện chưa có đề mới nào cho <strong>Khối ${curG}</strong>. Em có thể ôn tập ngay ở các chuyên đề bên dưới hoặc quay lại sau nhé!</div>`;
         return;
       }
       curFeedBody.innerHTML = `
@@ -3598,16 +3598,16 @@ window.APP_SHELL = (function () {
         });
 
         const roleBadge = role => {
-          if (role === 'Admin') return '<span class="badge purple">👑 Admin</span>';
-          if (role === 'Giáo viên') return '<span class="badge blue">👩‍🏫 GV</span>';
-          if (role === 'Khách') return '<span class="badge amber">👤 Khách</span>';
-          return '<span class="badge green">🎓 HS</span>';
+          if (role === 'Admin') return '<span class="badge purple" style="white-space:nowrap">👑 Admin</span>';
+          if (role === 'Giáo viên') return '<span class="badge blue" style="white-space:nowrap">👩‍🏫 GV</span>';
+          if (role === 'Khách') return '<span class="badge amber" style="white-space:nowrap">👤 Khách</span>';
+          return '<span class="badge green" style="white-space:nowrap">🎓 HS</span>';
         };
         const evalBadge = tag => {
-          if (tag === 'Tích cực') return '<span class="badge green">✅ Tích cực</span>';
-          if (tag === 'Cần hỗ trợ') return '<span class="badge red">⚠️ Cần hỗ trợ</span>';
-          if (tag === 'Đang học') return '<span class="badge blue">📘 Đang học</span>';
-          return '<span class="badge">⏳ Chưa làm</span>';
+          if (tag === 'Tích cực') return '<span class="badge green" style="white-space:nowrap">✅ Tích cực</span>';
+          if (tag === 'Cần hỗ trợ') return '<span class="badge red" style="white-space:nowrap">⚠️ Cần hỗ trợ</span>';
+          if (tag === 'Đang học') return '<span class="badge blue" style="white-space:nowrap">📘 Đang học</span>';
+          return '<span class="badge" style="white-space:nowrap">⏳ Chưa làm</span>';
         };
 
         wrap.innerHTML = `
@@ -4729,6 +4729,8 @@ window.APP_SHELL = (function () {
     hub_btn_top10: '🏆 Top 10',
     hub_roadmap_title: '🗺️ Lộ trình 6 Chuyên đề Sinh học 12 (KNTT)',
     hub_roadmap_sub: 'Hiện đã mở khóa {ready}/{total} chuyên đề tương tác hoàn chỉnh. Các chuyên đề tiếp theo đang được cập nhật lần lượt.',
+    hub_feed_title: '📌 Đề thi thử & Luyện tập từ Giáo viên',
+    hub_feed_desc: 'Chọn đúng khối lớp để làm đề thầy/cô giao. Đề của lớp mình luôn hiển thị trên cùng.',
     hub_topic_open_btn: '🚀 Mở chuyên đề ngay',
     hub_topic_soon_btn: '👀 Xem lộ trình dự kiến',
     mode_practice: 'Luyện tập',

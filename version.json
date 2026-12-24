@@ -1,7 +1,7 @@
 {
-  "version": "20261223-42617797",
-  "hash": "42617797",
-  "builtAt": "2026-12-23T22:12:07+07:00",
+  "version": "20261224-d834fbb3",
+  "hash": "d834fbb3",
+  "builtAt": "2026-12-24T07:52:36+07:00",
   "assetCount": 49,
   "assets": {
     "css/core.css": "e74f0723f9",
@@ -16,7 +16,7 @@
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "6e662be05e",
     "js/core/qr.js": "f90066046d",
-    "js/core/cloud.js": "f1a024a8d1",
+    "js/core/cloud.js": "95fb049887",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "7103ef3708",
@@ -52,6 +52,6 @@
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
     "js/modules/review-hk1/review-hk1-module.js": "8e97d4fa9d",
     "js/core/fun-fx.js": "dea8447369",
-    "js/core/app-shell.js": "4f623a7cb1"
+    "js/core/app-shell.js": "38d4e81587"
   }
 }
