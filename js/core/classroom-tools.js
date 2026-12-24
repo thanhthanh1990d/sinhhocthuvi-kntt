@@ -186,13 +186,96 @@
     [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.14, 'triangle', 0.1), i * 95));
   }
 
-  function showToast(msg, ms = 2600) {
-    const host = (slideState.open && slideEl) ? slideEl : document.body;
+  function showToast(msg, ms = 3200) {
     const t = document.createElement('div');
     t.className = 'cls-slide-toast';
     t.textContent = msg;
-    host.appendChild(t);
+    document.body.appendChild(t);
     setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, ms);
+  }
+
+  /* Lightweight 2D ambient Biology canvas (DNA helix + bokeh cells) */
+  function createAmbientBioBg(container) {
+    if (!container) return () => {};
+    let canvas = container.querySelector(':scope > .cls-ambient-canvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.className = 'cls-ambient-canvas';
+      container.insertBefore(canvas, container.firstChild);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
+    let raf = null;
+    let active = true;
+    let t = 0;
+
+    const bubbles = Array.from({ length: 24 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 8 + Math.random() * 34,
+      vx: (Math.random() - 0.5) * 0.00035,
+      vy: -(0.0002 + Math.random() * 0.00045),
+      hue: i % 2 === 0 ? '56, 189, 248' : '52, 211, 153',
+      alpha: 0.06 + Math.random() * 0.11
+    }));
+
+    const resize = () => {
+      canvas.width = container.clientWidth || window.innerWidth;
+      canvas.height = container.clientHeight || window.innerHeight;
+    };
+    resize();
+
+    const drawHelix = (cx, tilt, scale, phaseShift) => {
+      const h = canvas.height;
+      const steps = 26;
+      ctx.save();
+      ctx.translate(cx, h / 2);
+      ctx.rotate(tilt);
+      for (let i = -steps / 2; i <= steps / 2; i++) {
+        const y = i * (h / 20) * scale;
+        const angle = i * 0.42 + t + phaseShift;
+        const x1 = Math.sin(angle) * 44 * scale;
+        const x2 = Math.sin(angle + Math.PI) * 44 * scale;
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.34)';
+        ctx.beginPath(); ctx.arc(x1, y, 4.5 * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.34)';
+        ctx.beginPath(); ctx.arc(x2, y, 4.5 * scale, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    const tick = () => {
+      if (!active || container.classList.contains('hidden')) return;
+      if (data.settings.ambientBg === false) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      if (canvas.width !== (container.clientWidth || window.innerWidth)) resize();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      bubbles.forEach(b => {
+        b.x += b.vx; b.y += b.vy;
+        if (b.y < -0.1) { b.y = 1.1; b.x = Math.random(); }
+        if (b.x < -0.1) b.x = 1.1;
+        if (b.x > 1.1) b.x = -0.1;
+        const grad = ctx.createRadialGradient(b.x * canvas.width, b.y * canvas.height, 2, b.x * canvas.width, b.y * canvas.height, b.r);
+        grad.addColorStop(0, `rgba(${b.hue}, ${b.alpha})`);
+        grad.addColorStop(1, `rgba(${b.hue}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x * canvas.width, b.y * canvas.height, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      drawHelix(canvas.width * 0.1, -0.22, 1.05, 0);
+      drawHelix(canvas.width * 0.9, 0.18, 0.95, 1.7);
+      t += 0.016;
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => { active = false; if (raf) cancelAnimationFrame(raf); };
   }
 
   function fmtMMSS(sec) {
@@ -1318,7 +1401,10 @@
       idx: 0,
       showAnswer: false,
       onShareQr: typeof onShareQr === 'function' ? onShareQr : null,
-      activePop: '',
+      showJump: false,
+      showTimer: false,
+      showScore: false,
+      pickedBanner: '',
       miniTimerSec: 60,
       miniTimerRunning: false,
       miniTimerIv: null
@@ -1326,6 +1412,8 @@
     slideEl.classList.remove('hidden');
     slideEl.style.setProperty('--cls-slide-scale', String(data.settings.slideScale || 1));
     renderSlide();
+    if (slideState.stopAmbient) slideState.stopAmbient();
+    slideState.stopAmbient = createAmbientBioBg(slideEl);
     // Attempt native fullscreen on laptop/PC
     if (window.innerWidth > 768 && document.documentElement.requestFullscreen && !document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -1334,6 +1422,7 @@
 
   function closeSlidePresenter() {
     stopMiniTimer();
+    if (slideState.stopAmbient) { slideState.stopAmbient(); slideState.stopAmbient = null; }
     slideState.open = false;
     if (slideEl) slideEl.classList.add('hidden');
   }
@@ -1399,44 +1488,55 @@
       ? `<div class="cls-slide-explain"><b>💡 Giải thích:</b> ${formatRichText(expText)}</div>`
       : '';
 
-    let popHtml = '';
-    if (slideState.activePop === 'jump') {
-      popHtml = `<div class="cls-slide-pop" style="width:min(90vw,520px)">
-        <div style="font-weight:800;margin-bottom:8px">Chuyển nhanh đến câu:</div>
+    let widgetsHtml = '';
+    if (slideState.showJump) {
+      widgetsHtml += `<div class="cls-slide-pop" style="width:min(90vw,540px)">
+        <div class="cls-row" style="justify-content:space-between;margin-bottom:8px"><b>Chuyển nhanh đến câu:</b><button type="button" class="cls-pin-close" id="cls-sl-close-jump">✕</button></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${slideState.questions.map((_, i) => `<button type="button" class="cls-btn ${i === slideState.idx ? 'primary' : ''}" data-sl-jump="${i}" style="min-width:44px">${i + 1}</button>`).join('')}
         </div>
       </div>`;
-    } else if (slideState.activePop === 'timer') {
-      popHtml = `<div class="cls-slide-pop" style="text-align:center;min-width:260px">
-        <div id="cls-sl-mt" style="font-size:2.4rem;font-weight:900;font-variant-numeric:tabular-nums">${fmtMMSS(slideState.miniTimerSec)}</div>
-        <div class="cls-row" style="justify-content:center;margin-top:8px">
-          <button type="button" class="cls-btn" data-sl-mset="30">30s</button>
-          <button type="button" class="cls-btn" data-sl-mset="60">1p</button>
-          <button type="button" class="cls-btn" data-sl-mset="120">2p</button>
-          <button type="button" class="cls-btn" data-sl-mset="300">5p</button>
+    }
+    if (slideState.showTimer) {
+      widgetsHtml += `<div class="cls-pin-widget cls-pin-timer">
+        <div class="cls-row" style="justify-content:space-between;margin-bottom:2px"><span style="font-size:0.76rem;font-weight:800;color:#0369a1">⏱️ ĐỒNG HỒ</span><button type="button" class="cls-pin-close" id="cls-sl-close-timer">✕</button></div>
+        <div id="cls-sl-mt" style="font-size:2.3rem;font-weight:900;font-variant-numeric:tabular-nums;color:${slideState.miniTimerSec <= 10 && slideState.miniTimerRunning ? '#dc2626' : '#0f172a'}">${fmtMMSS(slideState.miniTimerSec)}</div>
+        <div class="cls-row" style="justify-content:center;gap:4px;margin-top:6px">
+          <button type="button" class="cls-btn" data-sl-mset="30" style="padding:3px 7px;font-size:0.76rem">30s</button>
+          <button type="button" class="cls-btn" data-sl-mset="60" style="padding:3px 7px;font-size:0.76rem">1p</button>
+          <button type="button" class="cls-btn" data-sl-mset="120" style="padding:3px 7px;font-size:0.76rem">2p</button>
+          <button type="button" class="cls-btn" data-sl-mset="300" style="padding:3px 7px;font-size:0.76rem">5p</button>
         </div>
-        <div class="cls-row" style="justify-content:center;margin-top:8px">
-          <button type="button" class="cls-btn amber" id="cls-sl-mt-toggle">${slideState.miniTimerRunning ? '⏸ Dừng' : '▶ Bắt đầu'}</button>
-        </div>
+        <button type="button" class="cls-btn amber" id="cls-sl-mt-toggle" style="width:100%;margin-top:6px;padding:4px 10px">${slideState.miniTimerRunning ? '⏸ Dừng' : '▶ Bắt đầu'}</button>
       </div>`;
-    } else if (slideState.activePop === 'score') {
-      popHtml = `<div class="cls-slide-pop">
-        <div style="font-weight:800;margin-bottom:8px">➕ Cộng / trừ điểm nhanh:</div>
-        <div class="cls-row">
+    }
+    if (slideState.showScore) {
+      widgetsHtml += `<div class="cls-pin-widget cls-pin-score">
+        <div class="cls-row" style="justify-content:space-between;margin-bottom:6px"><span style="font-size:0.76rem;font-weight:800;color:#0369a1">🏆 ĐIỂM TỔ (bấm +1)</span><button type="button" class="cls-pin-close" id="cls-sl-close-score">✕</button></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
           ${data.scoreboard.teams.map((t, i) => `
-            <button type="button" class="cls-btn emerald" data-sl-sc="${i}:1" style="background:${t.color};border-color:${t.color};color:#fff">
-              ${esc(t.name)}: <b>${t.score}</b> (+1)
+            <button type="button" class="cls-btn" data-sl-sc="${i}:1" style="background:${t.color};border-color:${t.color};color:#fff;padding:4px 9px;font-size:0.8rem">
+              ${esc(t.name)}: <b>${t.score}</b>
             </button>
           `).join('')}
         </div>
       </div>`;
     }
+    if (slideState.pickedBanner) {
+      widgetsHtml += `<div class="cls-pin-widget cls-pin-picker">
+        <div class="cls-row" style="justify-content:space-between;gap:8px">
+          <span>🎯 ${esc(slideState.pickedBanner)}</span>
+          <button type="button" class="cls-pin-close" id="cls-sl-close-pick" style="color:#78350f">✕</button>
+        </div>
+      </div>`;
+    }
 
+    const oldCanvas = slideEl.querySelector(':scope > .cls-ambient-canvas');
     slideEl.innerHTML = `
       <div class="cls-slide-topbar">
         <div style="font-weight:800;margin-right:auto">📽️ ${esc(slideState.title)}</div>
         <span class="cls-badge" style="background:#334155;color:#f8fafc;font-size:0.8rem">Câu ${slideState.idx + 1} / ${total}</span>
+        <button type="button" class="cls-header-btn" id="cls-sl-bg" title="Bật/tắt nền động ADN">${data.settings.ambientBg === false ? '🌙 Nền tĩnh' : '✨ Nền động'}</button>
         <button type="button" class="cls-header-btn" id="cls-sl-zout" title="Thu nhỏ chữ">A−</button>
         <button type="button" class="cls-header-btn" id="cls-sl-zin" title="Phóng to chữ">A+</button>
         ${slideState.onShareQr ? `<button type="button" class="cls-header-btn" id="cls-sl-qr">📲 QR mở đề</button>` : ''}
@@ -1455,20 +1555,28 @@
           ${explainHtml}
         </div>
       </div>
-      ${popHtml}
+      ${widgetsHtml}
       <div class="cls-slide-dock">
         <button type="button" class="cls-btn" id="cls-sl-prev" ${slideState.idx === 0 ? 'disabled' : ''}>◀ Trước</button>
-        <button type="button" class="cls-btn" id="cls-sl-jump-btn">${slideState.idx + 1} / ${total}</button>
+        <button type="button" class="cls-btn ${slideState.showJump ? 'primary' : ''}" id="cls-sl-jump-btn">${slideState.idx + 1} / ${total}</button>
         <button type="button" class="cls-btn" id="cls-sl-next" ${slideState.idx >= total - 1 ? 'disabled' : ''}>Sau ▶</button>
         <button type="button" class="cls-btn amber" id="cls-sl-ans">${showAns ? '🙈 Ẩn đáp án' : '👁️ Đáp án (Space)'}</button>
-        <button type="button" class="cls-btn" id="cls-sl-timer-btn">⏱️ ${slideState.miniTimerRunning ? fmtMMSS(slideState.miniTimerSec) : 'Đồng hồ'}</button>
-        <button type="button" class="cls-btn" id="cls-sl-pick-btn">🎯 Gọi tên</button>
-        <button type="button" class="cls-btn" id="cls-sl-score-btn">➕ Điểm tổ</button>
+        <button type="button" class="cls-btn ${slideState.showTimer ? 'primary' : ''}" id="cls-sl-timer-btn">⏱️ ${slideState.miniTimerRunning ? fmtMMSS(slideState.miniTimerSec) : 'Đồng hồ'}</button>
+        <button type="button" class="cls-btn ${slideState.pickedBanner ? 'primary' : ''}" id="cls-sl-pick-btn">🎯 Gọi tên</button>
+        <button type="button" class="cls-btn ${slideState.showScore ? 'primary' : ''}" id="cls-sl-score-btn">🏆 Điểm tổ</button>
       </div>
     `;
+    if (oldCanvas) slideEl.insertBefore(oldCanvas, slideEl.firstChild);
 
     slideEl.querySelector('#cls-sl-close').onclick = closeSlidePresenter;
     slideEl.querySelector('#cls-sl-fs').onclick = toggleFs;
+    slideEl.querySelector('#cls-sl-bg').onclick = () => {
+      data.settings.ambientBg = data.settings.ambientBg === false ? true : false;
+      saveLocal();
+      if (slideState.stopAmbient) slideState.stopAmbient();
+      slideState.stopAmbient = createAmbientBioBg(slideEl);
+      renderSlide();
+    };
     slideEl.querySelector('#cls-sl-zout').onclick = () => {
       data.settings.slideScale = Math.max(0.75, Math.round(((data.settings.slideScale || 1) - 0.1) * 10) / 10);
       saveLocal();
@@ -1488,9 +1596,13 @@
     slideEl.querySelector('#cls-sl-prev').onclick = () => { if (slideState.idx > 0) { slideState.idx--; slideState.showAnswer = false; renderSlide(); } };
     slideEl.querySelector('#cls-sl-next').onclick = () => { if (slideState.idx < total - 1) { slideState.idx++; slideState.showAnswer = false; renderSlide(); } };
     slideEl.querySelector('#cls-sl-ans').onclick = () => { slideState.showAnswer = !slideState.showAnswer; renderSlide(); };
-    slideEl.querySelector('#cls-sl-jump-btn').onclick = () => { slideState.activePop = slideState.activePop === 'jump' ? '' : 'jump'; renderSlide(); };
-    slideEl.querySelector('#cls-sl-timer-btn').onclick = () => { slideState.activePop = slideState.activePop === 'timer' ? '' : 'timer'; renderSlide(); };
-    slideEl.querySelector('#cls-sl-score-btn').onclick = () => { slideState.activePop = slideState.activePop === 'score' ? '' : 'score'; renderSlide(); };
+    slideEl.querySelector('#cls-sl-jump-btn').onclick = () => { slideState.showJump = !slideState.showJump; renderSlide(); };
+    slideEl.querySelector('#cls-sl-timer-btn').onclick = () => { slideState.showTimer = !slideState.showTimer; renderSlide(); };
+    slideEl.querySelector('#cls-sl-score-btn').onclick = () => { slideState.showScore = !slideState.showScore; renderSlide(); };
+    if (slideEl.querySelector('#cls-sl-close-jump')) slideEl.querySelector('#cls-sl-close-jump').onclick = () => { slideState.showJump = false; renderSlide(); };
+    if (slideEl.querySelector('#cls-sl-close-timer')) slideEl.querySelector('#cls-sl-close-timer').onclick = () => { slideState.showTimer = false; renderSlide(); };
+    if (slideEl.querySelector('#cls-sl-close-score')) slideEl.querySelector('#cls-sl-close-score').onclick = () => { slideState.showScore = false; renderSlide(); };
+    if (slideEl.querySelector('#cls-sl-close-pick')) slideEl.querySelector('#cls-sl-close-pick').onclick = () => { slideState.pickedBanner = ''; renderSlide(); };
     slideEl.querySelector('#cls-sl-pick-btn').onclick = () => {
       const list = getEligibleForPicker();
       const cls = getActiveClass();
@@ -1503,11 +1615,12 @@
         saveLocal();
       }
       fanfare();
-      showToast(`🎯 Mời bạn: ${pick.name} (${cls ? cls.name : ''})`, 4200);
+      slideState.pickedBanner = `Mời: ${pick.name}${cls ? ` (${cls.name})` : ''}`;
+      renderSlide();
     };
 
     slideEl.querySelectorAll('[data-sl-jump]').forEach(b => {
-      b.onclick = () => { slideState.idx = Number(b.dataset.slJump); slideState.showAnswer = false; slideState.activePop = ''; renderSlide(); };
+      b.onclick = () => { slideState.idx = Number(b.dataset.slJump); slideState.showAnswer = false; slideState.showJump = false; renderSlide(); };
     });
     slideEl.querySelectorAll('[data-sl-mset]').forEach(b => {
       b.onclick = () => { stopMiniTimer(); slideState.miniTimerSec = Number(b.dataset.slMset); renderSlide(); };
@@ -1611,7 +1724,8 @@
       },
       beep,
       fanfare,
-      showToast
+      showToast,
+      createAmbientBioBg
     };
   }
 

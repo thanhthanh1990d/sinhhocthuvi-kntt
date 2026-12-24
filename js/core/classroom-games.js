@@ -181,10 +181,16 @@
       document.documentElement.requestFullscreen().catch(() => {});
     }
     render();
+    const a = api();
+    if (a && a.createAmbientBioBg) {
+      if (game.stopAmbient) game.stopAmbient();
+      game.stopAmbient = a.createAmbientBioBg(overlayEl);
+    }
   }
 
   function close() {
     stopTimer();
+    if (game.stopAmbient) { game.stopAmbient(); game.stopAmbient = null; }
     game.open = false;
     if (overlayEl) overlayEl.classList.add('hidden');
   }
@@ -354,6 +360,7 @@
       `;
     }
 
+    const oldCanvas = overlayEl.querySelector(':scope > .cls-ambient-canvas');
     overlayEl.innerHTML = `
       <div class="cg-topbar">
         <div style="font-weight:900;font-size:1.05rem;margin-right:auto">${modeLabel} — ${esc(game.title)}</div>
@@ -365,6 +372,7 @@
       ${renderScoresBar()}
       <div class="cg-main">${contentHtml}</div>
     `;
+    if (oldCanvas) overlayEl.insertBefore(oldCanvas, overlayEl.firstChild);
 
     // Wire common buttons
     overlayEl.querySelector('#cg-close').onclick = close;
@@ -535,9 +543,9 @@
     overlayEl.classList.remove('hidden');
     overlayEl.innerHTML = `
       <div class="cls-overlay" style="z-index:12650">
-        <div class="cls-card" style="width:min(94vw,760px)">
+        <div class="cls-card" style="width:min(94vw,760px);color:#0f172a">
           <div class="cls-row" style="justify-content:space-between;margin-bottom:12px">
-            <h3 style="margin:0">🎮 Chọn Mini-game chiếu lớp — ${esc(title || 'Bộ đề')}</h3>
+            <h3 style="margin:0;color:#0f172a">🎮 Chọn Mini-game chiếu lớp — ${esc(title || 'Bộ đề')}</h3>
             <button type="button" class="cls-btn danger" id="cg-pk-close">✕ Đóng</button>
           </div>
           <div class="cg-picker-cards">

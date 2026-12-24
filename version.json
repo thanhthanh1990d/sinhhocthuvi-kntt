@@ -1,11 +1,11 @@
 {
-  "version": "20261224-8a0673c3",
-  "hash": "8a0673c3",
-  "builtAt": "2026-12-24T18:22:48+07:00",
+  "version": "20261224-fe7c5fa5",
+  "hash": "fe7c5fa5",
+  "builtAt": "2026-12-24T18:58:58+07:00",
   "assetCount": 54,
   "assets": {
     "css/core.css": "31dda83989",
-    "css/classroom-tools.css": "2d3681da7b",
+    "css/classroom-tools.css": "92e3b14ab1",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -53,8 +53,8 @@
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
     "js/modules/review-hk1/review-hk1-module.js": "9d38053347",
     "js/core/fun-fx.js": "dea8447369",
-    "js/core/classroom-tools.js": "8f9941bf37",
-    "js/core/classroom-games.js": "384e46de0e",
+    "js/core/classroom-tools.js": "d39e1ffe7b",
+    "js/core/classroom-games.js": "ae94b263f4",
     "js/core/classroom-seating.js": "948564eb73",
     "js/core/classroom-journal.js": "301a3099f2",
     "js/core/app-shell.js": "798cf8f952"
