@@ -1641,6 +1641,9 @@
   }
 
   function startExamRun(overrideQuestions = null, overrideDurationMin = 0) {
+    if (shellCtx && typeof shellCtx.enterFullscreen === 'function') {
+      shellCtx.enterFullscreen();
+    }
     const ex = state.exam;
     if (Array.isArray(overrideQuestions) && overrideQuestions.length) {
       ex.questions = overrideQuestions;
@@ -5073,6 +5076,9 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         // (GV vẫn có thể bấm nút "👁️ Hiện/Ẩn đáp án" trên thanh công cụ nếu muốn xem nhanh).
         if (shellCtx && typeof shellCtx.setTeacherMode === 'function') {
           shellCtx.setTeacherMode(false);
+        }
+        if (shellCtx && typeof shellCtx.enterFullscreen === 'function') {
+          shellCtx.enterFullscreen();
         }
         switchSubtab('practice');
       };

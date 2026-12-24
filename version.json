@@ -1,10 +1,10 @@
 {
-  "version": "20261224-d834fbb3",
-  "hash": "d834fbb3",
-  "builtAt": "2026-12-24T07:52:36+07:00",
+  "version": "20261224-584aa329",
+  "hash": "584aa329",
+  "builtAt": "2026-12-24T08:35:58+07:00",
   "assetCount": 49,
   "assets": {
-    "css/core.css": "e74f0723f9",
+    "css/core.css": "31dda83989",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -50,8 +50,8 @@
     "js/modules/review-hk1/hk1-extra.js": "57c8403d9f",
     "js/modules/review-hk1/hk1-parser.js": "c81f470625",
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
-    "js/modules/review-hk1/review-hk1-module.js": "8e97d4fa9d",
+    "js/modules/review-hk1/review-hk1-module.js": "9fb9589c21",
     "js/core/fun-fx.js": "dea8447369",
-    "js/core/app-shell.js": "38d4e81587"
+    "js/core/app-shell.js": "c6faa977f7"
   }
 }

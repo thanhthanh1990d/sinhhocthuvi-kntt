@@ -2322,13 +2322,82 @@ body.role-admin .non-admin-only {
   text-align: center;
 }
 
-/* Fullscreen adjustments */
+/* Fullscreen adjustments — mở rộng gần kín màn hình laptop & tăng cỡ chữ dễ đọc */
 :fullscreen body,
-body.fullscreen-active { background: var(--bg); }
+body.fullscreen-active {
+  background: var(--bg);
+}
+
 :fullscreen .brand-subtitle,
-body.fullscreen-active .brand-subtitle { display: none; }
+body.fullscreen-active .brand-subtitle {
+  display: none;
+}
+
 :fullscreen .topbar,
-body.fullscreen-active .topbar { padding: 8px 18px; }
+body.fullscreen-active .topbar {
+  padding: 6px 18px;
+}
+
+:fullscreen .topbar-inner,
+body.fullscreen-active .topbar-inner,
+:fullscreen .topic-bar-inner,
+body.fullscreen-active .topic-bar-inner,
+:fullscreen .hub-dashboard,
+body.fullscreen-active .hub-dashboard,
+:fullscreen .workspace,
+body.fullscreen-active .workspace,
+:fullscreen .challenge-workspace,
+body.fullscreen-active .challenge-workspace,
+:fullscreen #topic-mount,
+body.fullscreen-active #topic-mount {
+  max-width: 96vw !important;
+  width: 96vw !important;
+}
+
+@media (min-width: 1025px) {
+  :fullscreen .hub-dashboard,
+  body.fullscreen-active .hub-dashboard,
+  :fullscreen .workspace,
+  body.fullscreen-active .workspace {
+    font-size: 16.5px;
+  }
+
+  :fullscreen .hub-hero-card h2,
+  body.fullscreen-active .hub-hero-card h2 {
+    font-size: 1.75rem;
+  }
+
+  :fullscreen .hub-topic-title,
+  body.fullscreen-active .hub-topic-title {
+    font-size: 1.12rem;
+  }
+
+  :fullscreen .hub-topic-desc,
+  body.fullscreen-active .hub-topic-desc {
+    font-size: 0.96rem;
+    line-height: 1.5;
+  }
+
+  :fullscreen .hk1-q-text,
+  body.fullscreen-active .hk1-q-text,
+  :fullscreen .prac-q-text,
+  body.fullscreen-active .prac-q-text,
+  :fullscreen .mcq-opt,
+  body.fullscreen-active .mcq-opt,
+  :fullscreen .hk1-opt-btn,
+  body.fullscreen-active .hk1-opt-btn,
+  :fullscreen .challenge-q-text,
+  body.fullscreen-active .challenge-q-text {
+    font-size: 17.5px;
+    line-height: 1.55;
+  }
+
+  :fullscreen .teacher-ref-bar,
+  body.fullscreen-active .teacher-ref-bar {
+    padding: 4px 14px;
+    font-size: 0.8rem;
+  }
+}
 
 /* Responsive Breakpoints */
 @media (max-width: 1024px) {

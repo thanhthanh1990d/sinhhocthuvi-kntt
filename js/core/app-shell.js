@@ -201,6 +201,25 @@ window.APP_SHELL = (function () {
     }
   }
 
+  function tryEnterFullscreen() {
+    const ua = navigator.userAgent || '';
+    const isMobileLike = /iPhone|iPad|iPod|Android.*Mobile/i.test(ua);
+    if (isMobileLike) return; // Không ép trên điện thoại / iOS Safari vì trình duyệt chặn
+    const docEl = document.documentElement;
+    const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (isNativeFs) return;
+    state.fullscreenActive = true;
+    updateFullscreenUI();
+    try {
+      if (docEl.requestFullscreen) {
+        const p = docEl.requestFullscreen();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen();
+      }
+    } catch (err) {}
+  }
+
   function createTopicContext() {
     return {
       escapeHtml,
@@ -210,6 +229,7 @@ window.APP_SHELL = (function () {
         state.teacherMode = Boolean(val);
         if ($('btn-teacher')) $('btn-teacher').classList.toggle('active', state.teacherMode);
       },
+      enterFullscreen: tryEnterFullscreen,
       isExamMode: () => Boolean(ANALYTICS && ANALYTICS.getAdminConfig().examMode),
       getAdminConfig: () => (ANALYTICS ? ANALYTICS.getAdminConfig() : {}),
       ensureTeacherGate,
@@ -653,6 +673,7 @@ window.APP_SHELL = (function () {
           const atype = btn.dataset.feedOpenType || 'exam';
           state.pendingSetId = sid;
           state.pendingAssignType = atype;
+          tryEnterFullscreen();
           try {
             const url = new URL(window.location.href);
             url.searchParams.set('tpc', 'review-hk1');
@@ -684,6 +705,7 @@ window.APP_SHELL = (function () {
     $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
     if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
     $('btn-hub-quick-challenge').onclick = () => {
+      tryEnterFullscreen();
       state.challenge.topicId = 'all';
       state.challenge.scopeId = 'all';
       state.challenge.phase = 'setup';
