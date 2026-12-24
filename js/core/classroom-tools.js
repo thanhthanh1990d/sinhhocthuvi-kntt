@@ -63,6 +63,10 @@
   let wheelSpinning = false;
   let lastWinner = null;
   let revealedCardIds = new Set();
+  let duckRacers = [];
+  let duckRacing = false;
+  let duckCount = 8;
+  let duckRafId = null;
 
   // Timer state
   let timerDurationSec = 180;
@@ -586,6 +590,8 @@
           <div class="cls-row">
             <button type="button" class="cls-btn ${mode === 'wheel' ? 'primary' : ''}" id="cls-mode-wheel">🎡 Vòng quay</button>
             <button type="button" class="cls-btn ${mode === 'cards' ? 'primary' : ''}" id="cls-mode-cards">🃏 Lật thẻ bí ẩn</button>
+            <button type="button" class="cls-btn ${mode === 'ducks' ? 'primary' : ''}" id="cls-mode-ducks">🦆 Đua vịt</button>
+            <button type="button" class="cls-btn ${mode === 'balloons' ? 'primary' : ''}" id="cls-mode-balloons">🎈 Bóng bay</button>
             <select id="cls-suspense" class="cls-select" title="Mức độ hồi hộp">
               <option value="fast" ${data.settings.suspense === 'fast' ? 'selected' : ''}>Nhanh (2s)</option>
               <option value="medium" ${data.settings.suspense === 'medium' ? 'selected' : ''}>Vừa (4s)</option>
@@ -611,6 +617,43 @@
           <div class="cls-row" style="margin-top:14px">
             <button type="button" class="cls-btn amber" id="cls-btn-spin" style="font-size:1.05rem;padding:10px 26px">🎯 Quay gọi tên! (Space)</button>
           </div>
+        ` : mode === 'ducks' ? `
+          <div class="cls-row" style="margin-bottom:10px">
+            <label style="font-size:0.84rem;font-weight:700">Số vịt đua:</label>
+            <select id="cls-duck-count" class="cls-select" style="width:92px">
+              ${[4, 6, 8, 10].map(n => `<option value="${n}" ${duckCount === n ? 'selected' : ''}>${n} bạn</option>`).join('')}
+            </select>
+            <button type="button" class="cls-btn amber" id="cls-btn-duck-go" ${duckRacing ? 'disabled' : ''}>🏁 Xuất phát! (Space)</button>
+            <button type="button" class="cls-btn" id="cls-btn-duck-reroll" ${duckRacing ? 'disabled' : ''}>🔀 Chọn lại vịt</button>
+          </div>
+          <div class="cls-duck-track" id="cls-duck-track">
+            <div class="cls-duck-finish"></div>
+            ${(() => {
+              if (!duckRacers.length || duckRacers.some(r => !eligible.some(e => e.id === r.id))) {
+                duckRacers = shuffleCopy(eligible).slice(0, duckCount);
+              }
+              return duckRacers.map((r, i) => `
+                <div class="cls-duck-lane">
+                  <div class="cls-duck-racer" id="cls-duck-r-${i}" style="left:0%">
+                    <span class="cls-duck-emoji">🦆</span>
+                    <span class="cls-duck-label">${esc(r.name.split(/\s+/).slice(-2).join(' '))}</span>
+                  </div>
+                </div>
+              `).join('') || '<div style="color:#fff;padding:18px;text-align:center">Tất cả học sinh có mặt đã được gọi. Bấm "Làm mới lượt"!</div>';
+            })()}
+          </div>
+        ` : mode === 'balloons' ? `
+          <div class="cls-row" style="margin-bottom:10px">
+            <button type="button" class="cls-btn amber" id="cls-btn-pop-rand">🎈 Làm nổ ngẫu nhiên 1 bóng (Space)</button>
+            <button type="button" class="cls-btn" id="cls-btn-balloon-reset">🔄 Thổi lại bóng mới</button>
+          </div>
+          <div class="cls-balloons-grid">
+            ${shuffleCopy(eligible).map((s, idx) => `
+              <div class="cls-balloon ${revealedCardIds.has(s.id) ? 'popped' : ''}" data-balloon-stu="${esc(s.id)}" style="background:${WHEEL_COLORS[idx % WHEEL_COLORS.length]}">
+                ${revealedCardIds.has(s.id) ? esc(s.name) : `#${idx + 1}`}
+              </div>
+            `).join('') || '<div style="color:#64748b">Tất cả học sinh có mặt đã được gọi. Bấm "Làm mới lượt"!</div>'}
+          </div>
         ` : `
           <div class="cls-row" style="margin-bottom:10px">
             <button type="button" class="cls-btn amber" id="cls-btn-pick-card">🎲 Chọn ngẫu nhiên 1 thẻ (Space)</button>
@@ -634,8 +677,10 @@
       <div id="cls-ticket-modal-slot"></div>
     `;
 
-    body.querySelector('#cls-mode-wheel').onclick = () => { data.settings.pickerMode = 'wheel'; saveLocal(); renderModalBody(); };
-    body.querySelector('#cls-mode-cards').onclick = () => { data.settings.pickerMode = 'cards'; saveLocal(); renderModalBody(); };
+    body.querySelector('#cls-mode-wheel').onclick = () => { stopDuckRace(); data.settings.pickerMode = 'wheel'; saveLocal(); renderModalBody(); };
+    body.querySelector('#cls-mode-cards').onclick = () => { stopDuckRace(); data.settings.pickerMode = 'cards'; saveLocal(); renderModalBody(); };
+    body.querySelector('#cls-mode-ducks').onclick = () => { stopDuckRace(); duckRacers = []; data.settings.pickerMode = 'ducks'; saveLocal(); renderModalBody(); };
+    body.querySelector('#cls-mode-balloons').onclick = () => { stopDuckRace(); data.settings.pickerMode = 'balloons'; saveLocal(); renderModalBody(); };
     body.querySelector('#cls-suspense').onchange = e => { data.settings.suspense = e.target.value; saveLocal(); };
     body.querySelector('#cls-opt-norepeat').onchange = e => { data.settings.noRepeat = e.target.checked; saveLocal(); renderModalBody(); };
     body.querySelector('#cls-opt-reverse').onchange = e => { data.settings.reverseSpin = e.target.checked; saveLocal(); };
@@ -666,6 +711,34 @@
     if (mode === 'wheel') {
       drawWheel(body.querySelector('#cls-wheel-canvas'), eligible, wheelAngle);
       body.querySelector('#cls-btn-spin').onclick = () => spinWheel();
+    } else if (mode === 'ducks') {
+      body.querySelector('#cls-duck-count').onchange = e => {
+        duckCount = Number(e.target.value) || 8;
+        duckRacers = shuffleCopy(eligible).slice(0, duckCount);
+        renderModalBody();
+      };
+      body.querySelector('#cls-btn-duck-reroll').onclick = () => {
+        duckRacers = shuffleCopy(eligible).slice(0, duckCount);
+        lastWinner = null;
+        renderModalBody();
+      };
+      body.querySelector('#cls-btn-duck-go').onclick = () => startDuckRace();
+    } else if (mode === 'balloons') {
+      body.querySelector('#cls-btn-balloon-reset').onclick = () => {
+        revealedCardIds.clear();
+        lastWinner = null;
+        renderModalBody();
+      };
+      body.querySelector('#cls-btn-pop-rand').onclick = () => {
+        beep(240, 0.06, 'sawtooth', 0.1);
+        pickRandomCard();
+      };
+      body.querySelectorAll('[data-balloon-stu]').forEach(el => {
+        el.onclick = () => {
+          beep(240, 0.06, 'sawtooth', 0.1);
+          revealStudentById(el.dataset.balloonStu);
+        };
+      });
     } else {
       body.querySelector('#cls-btn-shuffle-cards').onclick = () => {
         revealedCardIds.clear();
@@ -776,6 +849,51 @@
       }
     };
     requestAnimationFrame(frame);
+  }
+
+  function stopDuckRace() {
+    duckRacing = false;
+    if (duckRafId) { cancelAnimationFrame(duckRafId); duckRafId = null; }
+  }
+
+  function startDuckRace() {
+    if (duckRacing) return;
+    if (!duckRacers.length) {
+      showToast('Tất cả học sinh có mặt đã được gọi. Bấm "Làm mới lượt"!');
+      return;
+    }
+    duckRacing = true;
+    const goBtn = overlayEl && overlayEl.querySelector('#cls-btn-duck-go');
+    if (goBtn) goBtn.disabled = true;
+    const pos = duckRacers.map(() => 0);
+    const speedBase = data.settings.suspense === 'fast' ? 0.85 : data.settings.suspense === 'high' ? 0.38 : 0.55;
+    let tickSound = 0;
+
+    const step = () => {
+      if (!duckRacing) return;
+      let winnerIdx = -1;
+      for (let i = 0; i < duckRacers.length; i++) {
+        const surge = Math.random() < 0.1 ? (Math.random() * 1.15) : (Math.random() * 0.72);
+        pos[i] += speedBase * surge;
+        const el = overlayEl && overlayEl.querySelector(`#cls-duck-r-${i}`);
+        if (el) {
+          el.style.left = `${Math.min(78, pos[i]).toFixed(2)}%`;
+          el.style.transform = `translateY(${Math.sin(pos[i] * 0.6 + i) * 3}px)`;
+        }
+        if (pos[i] >= 78 && winnerIdx < 0) winnerIdx = i;
+      }
+      tickSound++;
+      if (tickSound % 10 === 0) beep(520 + Math.random() * 180, 0.03, 'triangle', 0.03);
+      if (winnerIdx >= 0) {
+        const winner = duckRacers[winnerIdx];
+        stopDuckRace();
+        duckRacers = [];
+        markPicked(winner);
+        return;
+      }
+      duckRafId = requestAnimationFrame(step);
+    };
+    duckRafId = requestAnimationFrame(step);
   }
 
   function pickRandomCard() {
@@ -1458,7 +1576,9 @@
     if (e.key.toLowerCase() === 'f') { toggleFs(); return; }
     if (activeTab === 'picker' && e.key === ' ') {
       e.preventDefault();
-      if ((data.settings.pickerMode || 'wheel') === 'wheel') spinWheel();
+      const pm = data.settings.pickerMode || 'wheel';
+      if (pm === 'wheel') spinWheel();
+      else if (pm === 'ducks') startDuckRace();
       else pickRandomCard();
     } else if (activeTab === 'timer') {
       if (e.key === ' ') { e.preventDefault(); toggleTimer(); }
