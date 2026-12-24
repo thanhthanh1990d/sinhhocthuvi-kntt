@@ -371,8 +371,9 @@
             <button type="button" class="cls-btn" id="cls-ren-class">✏️ Đổi tên</button>
             <button type="button" class="cls-btn danger" id="cls-del-class">🗑️ Xóa lớp</button>
           </div>
-          <label style="font-size:0.82rem;font-weight:700;display:block;margin-bottom:4px">Dán nhanh danh sách (mỗi dòng 1 HS, có thể kèm cột Tab giới tính Nam/Nữ):</label>
-          <textarea id="cls-paste-box" class="cls-textarea" placeholder="Nguyễn Văn A&#9;Nam&#10;Trần Thị B&#9;Nữ"></textarea>
+          <label style="font-size:0.82rem;font-weight:700;display:block;margin-bottom:4px">Dán nhanh từ Excel (hỗ trợ 1 cột, 2 cột Họ đệm + Tên, kèm STT / Giới tính):</label>
+          <textarea id="cls-paste-box" class="cls-textarea" placeholder="Dán trực tiếp từ Excel (SMAS/vnEdu), ví dụ:&#10;Đặng Thị Trâm&#9;Anh&#10;Trần Hạo&#9;Nam&#10;hoặc kèm cột Giới tính:&#10;Đặng Thị Trâm&#9;Anh&#9;Nữ"></textarea>
+          <div id="cls-paste-preview" style="font-size:0.78rem;color:#0369a1;margin-top:4px;min-height:18px"></div>
           <div class="cls-row" style="margin-top:8px">
             <button type="button" class="cls-btn emerald" id="cls-paste-replace">📥 Thay thế danh sách</button>
             <button type="button" class="cls-btn" id="cls-paste-append">➕ Nối thêm</button>
@@ -438,17 +439,78 @@
 
     const parsePaste = () => {
       const txt = body.querySelector('#cls-paste-box').value || '';
-      return txt.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map((line, i) => {
-        const parts = line.split(/\t|;/).map(p => p.trim());
-        const rawName = (parts[0] || '').replace(/^\d+[\.\)\s-]+/, '').trim();
-        let gender = '';
-        const gCol = (parts[1] || '').toLowerCase();
-        if (gCol === 'nam' || gCol === 'nữ' || gCol === 'nu') gender = gCol === 'nam' ? 'Nam' : 'Nữ';
-        else if ((parts[2] || '').toLowerCase() === 'nam') gender = 'Nam';
-        else if (/(nữ|nu)/i.test(parts[2] || '')) gender = 'Nữ';
-        return rawName ? { id: `s_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 5)}`, name: rawName, gender, absent: false, tickets: 0 } : null;
+      const rawRows = txt.split(/\r?\n/)
+        .map(line => line.split(/\t|;/).map(p => p.trim()))
+        .filter(cols => cols.some(c => c.length > 0));
+      if (!rawRows.length) return [];
+
+      // Bỏ qua dòng tiêu đề nếu có (STT / Họ và tên / Họ đệm / Tên...)
+      const firstJoined = rawRows[0].join(' ').toLowerCase();
+      let rows = rawRows;
+      if (rawRows.length > 1 && /(họ\s*(và|&)?\s*tên|họ\s*đệm|giới\s*tính|^stt\b)/i.test(firstJoined)) {
+        rows = rawRows.slice(1);
+      }
+
+      const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+      const isGenderVal = v => /^(nam|nữ|nu|m|f|boy|girl|n\/a)$/i.test(String(v || '').trim());
+      const normalizeGender = v => {
+        const l = String(v || '').trim().toLowerCase();
+        if (l === 'nam' || l === 'm' || l === 'boy') return 'Nam';
+        if (l === 'nữ' || l === 'nu' || l === 'f' || l === 'girl') return 'Nữ';
+        return '';
+      };
+
+      // Xác định cột STT (toàn số ở đa số dòng)
+      let startCol = 0;
+      if (maxCols >= 2) {
+        const col0Vals = rows.map(r => r[0] || '').filter(Boolean);
+        const numRatio = col0Vals.filter(v => /^\d{1,3}[\.\)]?$/.test(v)).length / Math.max(1, col0Vals.length);
+        if (numRatio >= 0.7) startCol = 1;
+      }
+
+      // Xác định cột Giới tính CHỈ KHI đa số (>= 70%) giá trị trong cột là Nam/Nữ
+      // => tránh nhận nhầm học sinh tên "Nam" ở cột Tên!
+      let genderCol = -1;
+      if (maxCols - startCol >= 2) {
+        for (let c = startCol + 1; c < maxCols; c++) {
+          const vals = rows.map(r => r[c] || '').filter(Boolean);
+          if (!vals.length) continue;
+          const gCount = vals.filter(isGenderVal).length;
+          const uniqueNorm = new Set(vals.map(normalizeGender).filter(Boolean));
+          if (gCount / vals.length >= 0.7 && (uniqueNorm.size >= 2 || vals.length === 1 || (c >= startCol + 2 && gCount === vals.length))) {
+            genderCol = c;
+            break;
+          }
+        }
+      }
+
+      // Ghép các cột tên (1 cột hoặc 2 cột Họ đệm + Tên)
+      const nameEndCol = genderCol >= 0 ? genderCol : Math.min(maxCols, startCol + 2);
+      return rows.map((cols, i) => {
+        const nameParts = [];
+        for (let c = startCol; c < nameEndCol; c++) {
+          const part = (cols[c] || '').trim();
+          if (part) nameParts.push(part);
+        }
+        let fullName = nameParts.join(' ').replace(/\s+/g, ' ').trim();
+        if (startCol === 0) fullName = fullName.replace(/^\d+[\.\)\s-]+/, '').trim();
+        const gender = genderCol >= 0 ? normalizeGender(cols[genderCol]) : '';
+        return fullName
+          ? { id: `s_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 5)}`, name: fullName, gender, absent: false, tickets: 0 }
+          : null;
       }).filter(Boolean);
     };
+
+    const pasteBox = body.querySelector('#cls-paste-box');
+    const previewEl = body.querySelector('#cls-paste-preview');
+    if (pasteBox && previewEl) {
+      pasteBox.oninput = () => {
+        const list = parsePaste();
+        if (!list.length) { previewEl.textContent = ''; return; }
+        const sample = list.slice(0, 3).map(s => `${s.name}${s.gender ? ` (${s.gender})` : ''}`).join(', ');
+        previewEl.textContent = `Nhận diện ${list.length} HS: ${sample}${list.length > 3 ? '…' : ''}`;
+      };
+    }
 
     body.querySelector('#cls-paste-replace').onclick = () => {
       if (!cls) return;
