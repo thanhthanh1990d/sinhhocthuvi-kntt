@@ -496,6 +496,7 @@ window.APP_SHELL = (function () {
             <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary" data-ui-label-key="hub_btn_pedigree">${escapeHtml(getUiLabel('hub_btn_pedigree'))}</button>
             <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)" data-ui-label-key="hub_btn_hk1">${escapeHtml(getUiLabel('hub_btn_hk1'))}</button>
             <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)" data-ui-label-key="hub_btn_challenge">${escapeHtml(getUiLabel('hub_btn_challenge'))}</button>
+            <button type="button" id="btn-hub-quick-arena" class="ctrl-btn" style="background:linear-gradient(135deg,#7c3aed,#ec4899)" title="Mở Sảnh Đấu trường Sinh học Online — Thách đấu bạn bè trực tiếp">⚔️ Đấu Online</button>
             <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)" data-ui-label-key="hub_btn_top10">${escapeHtml(getUiLabel('hub_btn_top10'))}</button>
           </div>
         </div>
@@ -704,6 +705,11 @@ window.APP_SHELL = (function () {
     loadAndRenderHubTeacherFeed();
     $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
     if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
+    if ($('btn-hub-quick-arena')) {
+      $('btn-hub-quick-arena').onclick = () => {
+        if (window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
+      };
+    }
     $('btn-hub-quick-challenge').onclick = () => {
       tryEnterFullscreen();
       state.challenge.topicId = 'all';
@@ -907,6 +913,7 @@ window.APP_SHELL = (function () {
           <h3>🏆 Bảng Xếp Hạng Top 10</h3>
           <div class="top10-meta">
             ${sourceBadge}
+            <button type="button" class="small-btn accent-outline" data-top10-arena="1" style="background:linear-gradient(135deg,#f97316,#dc2626);color:#fff;border:none">⚔️ Đấu Online</button>
             <button type="button" class="small-btn" data-top10-refresh="1">🔄 Làm mới</button>
           </div>
         </div>
@@ -967,6 +974,14 @@ window.APP_SHELL = (function () {
         renderTop10PanelInto(containerEl, fresh, { compact, onDuelStarted });
       };
     });
+
+    const arenaBtn = containerEl.querySelector('[data-top10-arena]');
+    if (arenaBtn) {
+      arenaBtn.onclick = () => {
+        if (onDuelStarted) onDuelStarted();
+        if (window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
+      };
+    }
 
     const refreshBtn = containerEl.querySelector('[data-top10-refresh]');
     if (refreshBtn) {

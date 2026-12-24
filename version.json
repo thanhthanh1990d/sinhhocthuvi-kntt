@@ -1,11 +1,12 @@
 {
-  "version": "20261224-fe7c5fa5",
-  "hash": "fe7c5fa5",
-  "builtAt": "2026-12-24T18:58:58+07:00",
-  "assetCount": 54,
+  "version": "20261224-e8e80a9c",
+  "hash": "e8e80a9c",
+  "builtAt": "2026-12-24T19:00:52+07:00",
+  "assetCount": 56,
   "assets": {
     "css/core.css": "31dda83989",
     "css/classroom-tools.css": "92e3b14ab1",
+    "css/duel-arena.css": "881724f6bd",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -57,6 +58,7 @@
     "js/core/classroom-games.js": "ae94b263f4",
     "js/core/classroom-seating.js": "948564eb73",
     "js/core/classroom-journal.js": "301a3099f2",
-    "js/core/app-shell.js": "798cf8f952"
+    "js/core/duel-arena.js": "aad1626ece",
+    "js/core/app-shell.js": "8d391efbb4"
   }
 }
