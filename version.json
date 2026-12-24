@@ -1,10 +1,10 @@
 {
-  "version": "20261224-e8e80a9c",
-  "hash": "e8e80a9c",
-  "builtAt": "2026-12-24T19:00:52+07:00",
+  "version": "20261224-514898e9",
+  "hash": "514898e9",
+  "builtAt": "2026-12-24T21:02:32+07:00",
   "assetCount": 56,
   "assets": {
-    "css/core.css": "31dda83989",
+    "css/core.css": "4ffca6d697",
     "css/classroom-tools.css": "92e3b14ab1",
     "css/duel-arena.css": "881724f6bd",
     "css/modules/pedigree.css": "7d4d6b00be",
@@ -13,12 +13,12 @@
     "css/modules/population.css": "c2cce8c2a0",
     "css/modules/evolution.css": "4f73ae3c52",
     "css/modules/ecology.css": "02cd25b461",
-    "css/modules/review-hk1.css": "a711f9503d",
+    "css/modules/review-hk1.css": "babb3982ec",
     "js/core/version-guard.js": "fe368ccba0",
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "6e662be05e",
     "js/core/qr.js": "f90066046d",
-    "js/core/cloud.js": "1842567e75",
+    "js/core/cloud.js": "6345ee058e",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "912f434fc6",
     "js/core/docx-exporter.js": "7103ef3708",
@@ -52,13 +52,13 @@
     "js/modules/review-hk1/hk1-extra.js": "57c8403d9f",
     "js/modules/review-hk1/hk1-parser.js": "c81f470625",
     "js/modules/review-hk1/hk1-curated-exams.js": "74f6407555",
-    "js/modules/review-hk1/review-hk1-module.js": "9d38053347",
+    "js/modules/review-hk1/review-hk1-module.js": "c2c79b792f",
     "js/core/fun-fx.js": "dea8447369",
     "js/core/classroom-tools.js": "d39e1ffe7b",
     "js/core/classroom-games.js": "ae94b263f4",
     "js/core/classroom-seating.js": "948564eb73",
     "js/core/classroom-journal.js": "301a3099f2",
     "js/core/duel-arena.js": "aad1626ece",
-    "js/core/app-shell.js": "8d391efbb4"
+    "js/core/app-shell.js": "934fef8ddc"
   }
 }

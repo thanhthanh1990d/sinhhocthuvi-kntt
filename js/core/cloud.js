@@ -630,16 +630,25 @@ window.APP_CLOUD = (function () {
   function encodeDuelUrl(baseUrl, duelMeta) {
     const cleanBase = String(baseUrl || window.location.href).split('#')[0].split('?')[0];
     const params = new URLSearchParams();
-    params.set('duel', duelMeta.duelId || duelMeta.seed || '');
-    params.set('seed', duelMeta.seed || duelMeta.duelId || '');
-    params.set('tpc', String(duelMeta.topicId || 'all'));
-    params.set('cnt', String(duelMeta.count || 6));
-    params.set('scp', String(duelMeta.scopeId || duelMeta.scopeCaseId || 'all'));
+    const idVal = String(duelMeta.duelId || duelMeta.seed || '');
+    const seedVal = String(duelMeta.seed || duelMeta.duelId || '');
+    params.set('duel', idVal);
+    // Không lặp lại tham số seed nếu trùng hệt mã phòng duel để URL ngắn & QR thưa hơn
+    if (seedVal && seedVal !== idVal) params.set('seed', seedVal);
+    if (duelMeta.topicId && duelMeta.topicId !== 'all') params.set('tpc', String(duelMeta.topicId));
+    const cntNum = Number(duelMeta.count) || 6;
+    if (cntNum !== 6) params.set('cnt', String(cntNum));
+    const scpVal = String(duelMeta.scopeId || duelMeta.scopeCaseId || 'all');
+    if (scpVal && scpVal !== 'all') params.set('scp', scpVal);
+    if (duelMeta.grade && String(duelMeta.grade) !== '12') params.set('grade', String(duelMeta.grade));
     if (duelMeta.setId) params.set('set', String(duelMeta.setId));
     const tState = getCachedTeacherState();
     const gvCode = duelMeta.teacherCode || (tState && tState.teacherCode) || '';
     if (gvCode && gvCode !== 'organic') params.set('gv', String(gvCode));
-    if (duelMeta.creatorName) params.set('from', String(duelMeta.creatorName).slice(0, 28));
+    const rawFrom = String(duelMeta.creatorName || '').trim();
+    if (rawFrom && rawFrom !== 'Bạn cùng lớp' && rawFrom !== 'Người thách đấu') {
+      params.set('from', rawFrom.slice(0, 24));
+    }
     if (typeof duelMeta.creatorScore === 'number') params.set('sc', String(duelMeta.creatorScore));
     if (typeof duelMeta.creatorTotal === 'number') params.set('tot', String(duelMeta.creatorTotal));
     if (typeof duelMeta.creatorSec === 'number') params.set('sec', String(duelMeta.creatorSec));
@@ -655,6 +664,7 @@ window.APP_CLOUD = (function () {
       const topicId = sp.get('tpc') || 'all';
       const count = Math.max(4, Math.min(15, parseInt(sp.get('cnt') || '6', 10) || 6));
       const scopeId = sp.get('scp') || 'all';
+      const grade = sp.get('grade') || '';
       const setId = sp.get('set') || '';
       const creatorName = sp.get('from') || '';
       const creatorScore = sp.has('sc') ? parseInt(sp.get('sc'), 10) : null;
@@ -666,6 +676,7 @@ window.APP_CLOUD = (function () {
         topicId,
         count,
         scopeId,
+        grade,
         setId,
         creatorName,
         creatorScore: Number.isFinite(creatorScore) ? creatorScore : null,

@@ -266,9 +266,17 @@ window.APP_SHELL = (function () {
         if (state.activeTopicId === 'home') renderHubDashboard();
         return res;
       },
-      openChallengeForTopic: (topicId, scopeId) => {
+      openChallengeForTopic: (topicId, scopeId, opts) => {
         state.challenge.topicId = topicId || 'all';
         state.challenge.scopeId = scopeId || 'all';
+        if (opts && typeof opts === 'object') {
+          if (opts.grade) state.challenge.grade = String(opts.grade);
+          if (opts.setId !== undefined) state.challenge.setId = String(opts.setId || '');
+          if (opts.count) state.challenge.count = Math.max(4, Math.min(15, Number(opts.count) || 6));
+        } else {
+          state.challenge.grade = '';
+          state.challenge.setId = '';
+        }
         state.challenge.phase = 'setup';
         state.challenge.duel = null;
         setAppMode('challenge');
@@ -807,7 +815,9 @@ window.APP_SHELL = (function () {
     }
 
     document.querySelectorAll('[data-appmode]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.appmode === state.appMode);
+      const isAct = btn.dataset.appmode === state.appMode;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
     });
   }
 
@@ -1031,6 +1041,8 @@ window.APP_SHELL = (function () {
     ch.topicId = duelInfo.topicId || 'all';
     ch.scopeId = duelInfo.scopeId || 'all';
     ch.count = duelInfo.count || 6;
+    ch.grade = duelInfo.grade || '';
+    ch.setId = duelInfo.setId || '';
     ch.seed = duelInfo.seed;
     ch.duel = {
       type: 'link',
@@ -1039,6 +1051,8 @@ window.APP_SHELL = (function () {
       topicId: ch.topicId,
       count: ch.count,
       scopeId: ch.scopeId,
+      grade: ch.grade,
+      setId: ch.setId,
       targetName: duelInfo.creatorName || 'Người thách đấu',
       creatorScore: duelInfo.creatorScore,
       creatorTotal: duelInfo.creatorTotal,
@@ -1382,6 +1396,8 @@ window.APP_SHELL = (function () {
           topicId: ch.topicId || 'all',
           count: ch.count || 6,
           scopeId: ch.scopeId || 'all',
+          grade: ch.grade || '',
+          setId: ch.setId || '',
           creatorName: stu && !stu.isGuest ? stu.displayName : 'Bạn cùng lớp'
         };
         if (CLOUD && CLOUD.isReady()) {
@@ -1598,6 +1614,8 @@ window.APP_SHELL = (function () {
         topicId: ch.topicId || 'all',
         count: total,
         scopeId: ch.scopeId || 'all',
+        grade: ch.grade || '',
+        setId: ch.setId || '',
         creatorName: myNick,
         creatorScore: correctCount,
         creatorTotal: total,
@@ -1713,6 +1731,8 @@ window.APP_SHELL = (function () {
         topicId: duelMeta.topicId || 'all',
         count: duelMeta.count || 6,
         scopeId: duelMeta.scopeId || 'all',
+        grade: duelMeta.grade || '',
+        setId: duelMeta.setId || '',
         teacherCode: (tState && tState.teacherCode) || '',
         creatorName: duelMeta.creatorName || myName,
         creatorScore: typeof duelMeta.creatorScore === 'number' ? duelMeta.creatorScore : undefined,
@@ -1720,10 +1740,14 @@ window.APP_SHELL = (function () {
         creatorSec: typeof duelMeta.creatorSec === 'number' ? duelMeta.creatorSec : undefined
       };
       url = CLOUD && CLOUD.encodeDuelUrl ? CLOUD.encodeDuelUrl(baseUrl, normalizedDuel) : baseUrl;
+      const gradeLabel = normalizedDuel.grade ? `Sinh học ${normalizedDuel.grade}` : 'Sinh học 12';
+      const senderLabel = (normalizedDuel.creatorName && normalizedDuel.creatorName !== 'Bạn cùng lớp')
+        ? `từ ${normalizedDuel.creatorName}`
+        : '';
       const scorePart = typeof normalizedDuel.creatorScore === 'number'
-        ? `Mình vừa đạt ${normalizedDuel.creatorScore}/${normalizedDuel.creatorTotal || normalizedDuel.count} câu (${formatClock(normalizedDuel.creatorSec || 0)}) ở đề #${normalizedDuel.seed}! `
-        : `Mình tạo kèo ${normalizedDuel.count} câu hỏi Sinh học 12 (mã #${normalizedDuel.seed})! `;
-      inviteText = `⚔️ THÁCH ĐẤU SINH HỌC 12 từ ${normalizedDuel.creatorName}: ${scorePart}Bấm vào link để làm CÙNG ĐỀ và so tài ngay: ${url}`;
+        ? `Mình vừa đạt ${normalizedDuel.creatorScore}/${normalizedDuel.creatorTotal || normalizedDuel.count} câu (${formatClock(normalizedDuel.creatorSec || 0)}) ở đề #${normalizedDuel.seed}!\n`
+        : `Đề gồm ${normalizedDuel.count} câu hỏi ${gradeLabel} (mã #${normalizedDuel.seed}).\n`;
+      inviteText = `⚔️ THÁCH ĐẤU ${gradeLabel.toUpperCase()} ${senderLabel}\n${scorePart}👉 Bấm link để làm CÙNG MÃ ĐỀ và so điểm ngay:\n${url}`;
     } else {
       if (titleEl) titleEl.textContent = state.userRole === 'teacher' ? '👩‍🏫 Chia sẻ Link Giảng dạy Riêng (Kèm mã GV)' : '📤 Chia sẻ Sinhhocthuvi-KNTT';
       url = shouldTagGv ? CLOUD.appendTeacherParam(baseUrl) : baseUrl;
@@ -1757,73 +1781,93 @@ window.APP_SHELL = (function () {
 
     const showTeacherPinTip = state.userRole === 'teacher' && !(CLOUD && CLOUD.isSuperAdmin()) && ANALYTICS && !ANALYTICS.hasTeacherLocalPin();
 
+    const isTeacherView = state.userRole === 'teacher' && !state.previewAsStudent;
+    const pasteTargetLabel = isTeacherView ? 'thầy/cô chỉ cần dán (Ctrl+V) vào nhóm lớp' : 'bạn chỉ cần dán (Ctrl+V) vào khung chat bạn bè hoặc nhóm lớp';
+    const urlLen = url.length;
+
     body.innerHTML = `
       ${localPreviewUrl ? `
-        <div class="feedback-box info" style="margin-top:0;margin-bottom:10px">
-          <div><strong>🧪 Đang chạy thử trên máy cục bộ:</strong> Đường dẫn bên dưới trỏ tới địa chỉ xuất bản <code>thanhthanh1990d.github.io/sinhhocthuvi-kntt/</code> (chỉ hoạt động sau khi thầy/cô đẩy code lên GitHub Pages hoặc Netlify). Để kiểm tra ngay tại máy này:</div>
-          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <a href="${escapeHtml(localPreviewUrl)}" target="_blank" rel="noopener noreferrer" class="small-btn primary-outline">🚀 Mở thử ngay trên localhost</a>
-            <button type="button" id="btn-share-copy-local" class="small-btn accent-outline">📋 Copy link localhost</button>
-          </div>
+        <div class="share-local-bar">
+          <span><strong>🧪 Chạy thử cục bộ:</strong> Link chính trỏ về GitHub Pages.</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            <a href="${escapeHtml(localPreviewUrl)}" target="_blank" rel="noopener noreferrer" class="small-btn primary-outline">🚀 Mở localhost</a>
+            <button type="button" id="btn-share-copy-local" class="small-btn accent-outline">📋 Copy localhost</button>
+          </span>
         </div>
       ` : ''}
       ${showTeacherPinTip ? `
-        <div class="feedback-box info" style="margin-top:0;margin-bottom:10px">
-          <div><strong>💡 Gợi ý bảo mật lớp học:</strong> Thầy/cô chưa đặt <strong>Mã PIN riêng cho máy này</strong>. Khi chia sẻ link hoặc chiếu trên lớp, thầy/cô nên đặt một PIN riêng để khóa nút <em>Chế độ Giáo viên</em> (tránh học sinh tự mở xem đáp án).</div>
-          <button type="button" id="btn-share-setup-local-pin" class="small-btn primary-outline" style="margin-top:8px">🔑 Đặt PIN riêng cho máy này</button>
+        <div class="feedback-box info" style="margin-top:0;margin-bottom:8px;padding:8px 10px;font-size:0.82rem">
+          <div><strong>💡 Bảo mật lớp học:</strong> Thầy/cô chưa đặt <strong>Mã PIN riêng</strong> cho máy này.</div>
+          <button type="button" id="btn-share-setup-local-pin" class="small-btn primary-outline" style="margin-top:6px">🔑 Đặt PIN riêng</button>
         </div>
       ` : ''}
-      ${isDuelShare ? `
-        <div class="duel-banner" style="margin-bottom:10px">
-          <strong>⚔️ Mã đề đối kháng: #${escapeHtml(duelMeta.seed)}</strong>
-          <div style="font-size:0.82rem;color:#7c2d12;margin-top:3px">
-            Bạn bè mở link hoặc quét QR này sẽ làm <strong>chính xác bộ ${duelMeta.count || 6} câu hỏi giống hệt bạn</strong> để so điểm và thời gian!
+      <div class="share-modal-grid">
+        <div class="share-modal-left">
+          ${isDuelShare ? `
+            <div class="duel-banner" style="margin-bottom:8px;padding:8px 10px">
+              <strong>⚔️ Mã đề đối kháng: #${escapeHtml(duelMeta.seed)}${duelMeta.grade ? ` • Khối ${escapeHtml(duelMeta.grade)}` : ''}</strong>
+              <div style="font-size:0.8rem;color:#7c2d12;margin-top:2px">
+                Bạn bè mở link hoặc quét QR sẽ làm <strong>chính xác bộ ${duelMeta.count || 6} câu giống hệt bạn</strong> để so điểm &amp; thời gian!
+              </div>
+            </div>
+          ` : '<p class="helper-text" style="margin-top:0;margin-bottom:8px">Gửi nhanh đường dẫn hoặc mã QR để bạn bè, học sinh cùng mở luyện tập:</p>'}
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <button type="button" id="btn-share-zalo" class="ctrl-btn" style="justify-content:center;background:linear-gradient(135deg,#0068ff,#0284c7)">
+              💬 Gửi qua Zalo
+            </button>
+            <button type="button" id="btn-share-messenger" class="ctrl-btn" style="justify-content:center;background:linear-gradient(135deg,#0084ff,#a855f7)">
+              💙 Gửi qua Messenger
+            </button>
+          </div>
+          ${(navigator.share && isMobileShare) ? `
+            <button type="button" id="btn-share-native" class="small-btn primary-outline" style="width:100%;justify-content:center;margin-bottom:8px">
+              📲 Mở bảng chia sẻ của điện thoại (chọn thẳng app Zalo)...
+            </button>
+          ` : `
+            <button type="button" id="btn-share-native" class="small-btn" style="width:100%;justify-content:center;margin-bottom:8px;display:${navigator.share ? 'inline-flex' : 'none'}">
+              🖥️ Chia sẻ qua bảng hệ thống (Windows/Mac)
+            </button>
+          `}
+
+          <div class="section-box" style="margin-bottom:8px;padding:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+              <strong style="font-size:0.86rem">${isDuelShare ? '🔗 Link phòng Thách đấu:' : '🔗 Đường dẫn trang web:'}</strong>
+              <span class="badge green" style="font-size:0.72rem">${urlLen} ký tự</span>
+            </div>
+            <div class="practice-input-row" style="gap:6px">
+              <input id="share-url-input" type="text" class="practice-input" style="font-size:0.8rem;min-width:0" value="${escapeHtml(url)}" readonly />
+              <button type="button" id="btn-share-copy-url" class="small-btn primary-outline">📋 Sao chép</button>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="btn-share-copy-invite" class="small-btn accent-outline">💬 Copy lời mời${isDuelShare ? ' thách đấu' : (stu && stu.xp > 0 ? ' kèm thành tích' : '')}</button>
+              <a href="${fbShareUrl}" target="_blank" rel="noopener noreferrer" id="btn-share-fb" class="small-btn share-link-btn">📘 Facebook</a>
+              <a href="${mailUrl}" id="btn-share-email" class="small-btn share-link-btn">📧 Email</a>
+            </div>
+            <details class="share-preview-details"${isDuelShare ? ' open' : ''}>
+              <summary>📝 Xem trước / chỉnh sửa tin nhắn gửi Zalo</summary>
+              <textarea id="share-invite-preview" class="share-preview-text" rows="3">${escapeHtml(inviteText)}</textarea>
+            </details>
+            <div id="share-feedback" class="feedback-box success hidden" style="margin-top:8px;font-size:0.82rem"></div>
           </div>
         </div>
-      ` : '<p class="helper-text" style="margin-top:0;margin-bottom:8px">Gửi nhanh đường dẫn hoặc mã QR để bạn bè, học sinh cùng mở luyện tập:</p>'}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
-        <button type="button" id="btn-share-zalo" class="ctrl-btn" style="justify-content:center;background:linear-gradient(135deg,#0068ff,#0284c7)">
-          💬 Gửi qua Zalo
-        </button>
-        <button type="button" id="btn-share-messenger" class="ctrl-btn" style="justify-content:center;background:linear-gradient(135deg,#0084ff,#a855f7)">
-          💙 Gửi qua Messenger
-        </button>
-      </div>
-      ${(navigator.share && isMobileShare) ? `
-        <button type="button" id="btn-share-native" class="small-btn primary-outline" style="width:100%;justify-content:center;margin-bottom:10px">
-          📲 Mở bảng chia sẻ của điện thoại...
-        </button>
-      ` : `
-        <button type="button" id="btn-share-native" class="small-btn" style="width:100%;justify-content:center;margin-bottom:10px;display:${navigator.share ? 'inline-flex' : 'none'}">
-          🖥️ Chia sẻ qua bảng hệ thống (Windows/Mac)
-        </button>
-      `}
-
-      <div class="section-box" style="margin-bottom:10px">
-        <strong style="display:block;margin-bottom:6px">${isDuelShare ? '🔗 Link phòng Thách đấu:' : '🔗 Đường dẫn trang web:'}</strong>
-        <div class="practice-input-row">
-          <input id="share-url-input" type="text" class="practice-input" value="${escapeHtml(url)}" readonly />
-          <button type="button" id="btn-share-copy-url" class="small-btn primary-outline">📋 Sao chép link</button>
-        </div>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" id="btn-share-copy-invite" class="small-btn accent-outline">💬 Sao chép lời mời${isDuelShare ? ' thách đấu' : (stu && stu.xp > 0 ? ' kèm thành tích' : '')}</button>
-          <a href="${fbShareUrl}" target="_blank" rel="noopener noreferrer" id="btn-share-fb" class="small-btn share-link-btn">📘 Facebook</a>
-          <a href="${mailUrl}" id="btn-share-email" class="small-btn share-link-btn">📧 Email</a>
-        </div>
-        <div id="share-feedback" class="feedback-box success hidden" style="margin-top:8px"></div>
-      </div>
-
-      ${qrSvg ? `
-        <div class="share-qr-card">
-          <div id="share-qr-svg-wrap" class="share-qr-svg-wrap">${qrSvg}</div>
-          <div>
-            <strong>📱 Quét mã QR bằng Camera</strong>
-            <p class="helper-text" style="margin:4px 0 0">${isDuelShare ? 'Bạn bè ngồi cạnh chỉ cần giơ camera quét mã QR là vào ngay đúng kèo thách đấu này!' : 'Đưa điện thoại quét trực tiếp mã QR này để mở ngay không cần gõ địa chỉ web.'}</p>
+        ${qrSvg ? `
+          <div class="share-modal-right">
+            <div class="share-qr-card vertical">
+              <div id="share-qr-svg-wrap" class="share-qr-svg-wrap">${qrSvg}</div>
+              <strong style="font-size:0.88rem">📱 Quét QR vào ngay</strong>
+              <p class="helper-text" style="margin:0;font-size:0.76rem;line-height:1.35">${isDuelShare ? 'Bạn bè quét bằng camera hoặc Zalo là vào đúng mã đề này!' : 'Đưa camera quét trực tiếp mã QR để mở ngay trên điện thoại.'}</p>
+            </div>
           </div>
-        </div>
-      ` : ''}
+        ` : ''}
+      </div>
     `;
+
+    const getCurrentInviteText = () => {
+      const ta = $('share-invite-preview');
+      return (ta && ta.value.trim()) ? ta.value.trim() : inviteText;
+    };
 
     const showShareFeedback = msg => {
       const fb = $('share-feedback');
@@ -1847,22 +1891,24 @@ window.APP_SHELL = (function () {
 
     if ($('btn-share-zalo')) {
       $('btn-share-zalo').onclick = async () => {
-        const ok = await copyTextToClipboard(inviteText);
+        const textToCopy = getCurrentInviteText();
+        const ok = await copyTextToClipboard(textToCopy);
         if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_zalo' : 'zalo');
         showShareFeedback(ok
-          ? '✅ Đã sao chép sẵn lời mời & link! Đang mở Zalo — thầy/cô chỉ cần bấm Dán (Ctrl+V) vào nhóm lớp.'
-          : '⚠️ Vui lòng sao chép link ở ô bên dưới rồi dán vào Zalo.');
+          ? `✅ Đã sao chép sẵn lời mời & link! Đang mở Zalo — ${pasteTargetLabel}.`
+          : '⚠️ Vui lòng sao chép link ở ô bên trên rồi dán vào Zalo.');
         window.open(zaloShareUrl, '_blank', 'noopener,noreferrer');
       };
     }
 
     if ($('btn-share-messenger')) {
       $('btn-share-messenger').onclick = async () => {
-        const ok = await copyTextToClipboard(inviteText);
+        const textToCopy = getCurrentInviteText();
+        const ok = await copyTextToClipboard(textToCopy);
         if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_messenger' : 'messenger');
         showShareFeedback(ok
-          ? '✅ Đã sao chép sẵn lời mời & link! Đang mở Messenger — thầy/cô chỉ cần bấm Dán (Ctrl+V) vào nhóm lớp.'
-          : '⚠️ Vui lòng sao chép link ở ô bên dưới rồi dán vào Messenger.');
+          ? `✅ Đã sao chép sẵn lời mời & link! Đang mở Messenger — ${pasteTargetLabel}.`
+          : '⚠️ Vui lòng sao chép link ở ô bên trên rồi dán vào Messenger.');
         if (isMobileShare) {
           window.location.href = messengerShareUrl;
         } else {
@@ -1875,9 +1921,10 @@ window.APP_SHELL = (function () {
       $('btn-share-native').onclick = async () => {
         if (navigator.share) {
           try {
+            const curText = getCurrentInviteText();
             await navigator.share({
               title: isDuelShare ? 'Thách đấu Sinhhocthuvi-KNTT' : 'Sinhhocthuvi-KNTT — Sinh học 12',
-              text: shareTextNoUrl || inviteText,
+              text: curText.replace(url, '').trim() || shareTextNoUrl || curText,
               url
             });
             if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_web_share' : 'web_share_api');
@@ -1887,7 +1934,7 @@ window.APP_SHELL = (function () {
             if (e && e.name === 'AbortError') return;
           }
         }
-        const ok = await copyTextToClipboard(inviteText);
+        const ok = await copyTextToClipboard(getCurrentInviteText());
         if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_clipboard' : 'clipboard_fallback');
         showShareFeedback(ok
           ? '✅ Đã sao chép sẵn lời mời & link để bạn dán vào Zalo / Messenger!'
@@ -1904,7 +1951,7 @@ window.APP_SHELL = (function () {
     };
 
     $('btn-share-copy-invite').onclick = async () => {
-      const ok = await copyTextToClipboard(inviteText);
+      const ok = await copyTextToClipboard(getCurrentInviteText());
       if (ANALYTICS) ANALYTICS.trackShare(isDuelShare ? 'duel_copy_invite' : 'copy_invite');
       showShareFeedback(ok ? '✅ Đã sao chép lời mời kèm link — bạn chỉ cần dán gửi bạn bè!' : '⚠️ Không thể tự sao chép.');
     };

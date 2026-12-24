@@ -83,6 +83,18 @@
 .hk1-subtabs {
   background: #e2e8f0;
   border-bottom: 1px solid var(--border);
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.hk1-subtabs .subtab {
+  white-space: nowrap;
+  padding: 10px 10px;
+  font-size: 0.86rem;
+  flex: 1 0 auto;
+  text-align: center;
 }
 
 .hk1-tab-panel {
@@ -187,6 +199,23 @@
   border: 1.5px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.hk1-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.hk1-tab-panel button:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.45);
+  box-shadow: none !important;
 }
 
 .tf-btn.selected-pending {

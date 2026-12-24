@@ -744,8 +744,8 @@
 
         <details class="prac-cfg-details" style="margin-bottom:0">
           <summary>
-            <span>⚙️ Cấu trúc đề &amp; Bộ lọc (Mặc định: Tất cả chương • 3 dạng)</span>
-            <span class="badge blue">Mở tùy chọn ▾</span>
+            <span>🔎 Bộ lọc luyện tập (Mặc định: Tất cả chương • 4 dạng)</span>
+            <span class="badge blue">Thu gọn / Mở ▾</span>
           </summary>
           <div class="hk1-filters-grid">
             ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
@@ -780,8 +780,13 @@
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
             <button type="button" id="btn-hk1-prac-reset" class="small-btn">↺ Xóa đáp án đang hiện</button>
-            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `<button type="button" id="btn-hk1-prac-export" class="small-btn accent-outline">🖨️ Tải bộ lọc (Word / PDF)</button>` : ''}
+            ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
+              <button type="button" id="btn-hk1-prac-export" class="small-btn accent-outline">🖨️ Tải bộ lọc (Word / PDF)</button>
+              <button type="button" id="btn-hk1-prac-save-set" class="small-btn primary-outline">💾 Lưu thành Bộ đề riêng</button>
+              <button type="button" id="btn-hk1-prac-assign" class="small-btn primary-outline">📤 Giao bộ lọc cho lớp</button>
+            ` : ''}
           </div>
+          <div id="hk1-prac-action-msg" class="feedback-box success hidden" style="margin-top:8px"></div>
         </details>
       </div>
 
@@ -856,6 +861,79 @@
             });
           }
         });
+      };
+    }
+    const showPracMsg = (msg, isErr) => {
+      const el = $('hk1-prac-action-msg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `feedback-box ${isErr ? 'error' : 'success'}`;
+      el.classList.remove('hidden');
+    };
+    const saveQuestionsAsTeacherSet = async (qs, defaultTitle) => {
+      const cleanQs = (qs || []).map(q => ({ ...q }));
+      if (!cleanQs.length) throw new Error('Không có câu hỏi nào để lưu.');
+      const curUser = CLOUD && CLOUD.getCurrentUser ? CLOUD.getCurrentUser() : null;
+      const newId = `set_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const newSet = {
+        id: newId,
+        title: String(defaultTitle || `Bộ đề Ôn tập ${gm.short}`).slice(0, 120),
+        grade: Number(state.activeGrade) || 12,
+        topicId: 'review-hk1',
+        questions: cleanQs,
+        ownerUid: (curUser && curUser.uid) || 'local',
+        ownerName: (curUser && (curUser.displayName || curUser.email)) || 'Giáo viên',
+        createdMs: Date.now()
+      };
+      if (CLOUD && CLOUD.isReady() && curUser) {
+        const res = await CLOUD.saveReviewSet(newSet);
+        if (!res.ok) throw new Error(res.error || 'Không thể lưu bộ đề lên Cloud.');
+        await refreshCloudSets();
+        return { set: newSet, isCloud: true };
+      }
+      state.library.localSets.unshift(newSet);
+      saveLocalSets();
+      return { set: newSet, isCloud: false };
+    };
+    if ($('btn-hk1-prac-save-set')) {
+      $('btn-hk1-prac-save-set').onclick = async () => {
+        const srcLabel = activeSet ? activeSet.title : `Ngân hàng chuẩn ${gm.short}`;
+        const defTitle = `Bộ lọc ${gm.short} (${displayList.length} câu) — ${srcLabel}`.slice(0, 90);
+        const title = window.prompt('Nhập tên Bộ đề riêng muốn lưu:', defTitle);
+        if (!title || !title.trim()) return;
+        try {
+          const saved = await saveQuestionsAsTeacherSet(displayList, title.trim());
+          showPracMsg(`✅ Đã lưu "${saved.set.title}" (${displayList.length} câu) vào ${saved.isCloud ? 'Bộ đề riêng (Cloud)' : 'Bộ đề trên máy'}!`);
+        } catch (err) {
+          showPracMsg(`❌ ${err.message || 'Lỗi khi lưu bộ đề.'}`, true);
+        }
+      };
+    }
+    if ($('btn-hk1-prac-assign')) {
+      $('btn-hk1-prac-assign').onclick = async () => {
+        const srcLabel = activeSet ? activeSet.title : `Ngân hàng chuẩn ${gm.short}`;
+        const defTitle = `Phiếu luyện tập ${gm.short} (${displayList.length} câu) — ${srcLabel}`.slice(0, 90);
+        const btn = $('btn-hk1-prac-assign');
+        btn.disabled = true;
+        try {
+          const saved = await saveQuestionsAsTeacherSet(displayList, defTitle);
+          const base = `${window.location.origin}${window.location.pathname}`;
+          const assignUrl = saved.isCloud
+            ? `${base}?tpc=review-hk1&grade=${saved.set.grade}&set=${saved.set.id}`
+            : `${base}?tpc=review-hk1&grade=${saved.set.grade}`;
+          if (shellCtx && shellCtx.openShareCustom) {
+            shellCtx.openShareCustom({
+              customTitle: `📤 Giao bộ lọc cho lớp — ${saved.set.title}`,
+              customUrl: assignUrl,
+              customInviteText: `📝 Thầy/cô giao các em luyện tập bộ "${saved.set.title}" (${displayList.length} câu):\n${assignUrl}`
+            });
+          }
+          showPracMsg(`✅ Đã tạo & mở Link/QR giao lớp cho "${saved.set.title}"!`);
+        } catch (err) {
+          showPracMsg(`❌ ${err.message || 'Không thể giao bộ lọc.'}`, true);
+        } finally {
+          btn.disabled = false;
+        }
       };
     }
     $('btn-hk1-to-exam').onclick = () => switchSubtab('exam');
@@ -1375,15 +1453,20 @@
           : { qualityScore: 80, hasAnswer: true, qualityReasons: [] });
       const warnings = [...(auditRes.qualityReasons || [])];
       const hasVis = Boolean((q.imageDataUrls && q.imageDataUrls.length) || q.imageDataUrl || q.tableHtml || /(?:^|\n)\s*\|.+\|\s*\n\s*\|.+\|/.test(q.question || ''));
-      if (visRe.test(q.question || '') && !hasVis) warnings.push('Thiếu ảnh/bảng minh họa');
+      const missingVis = visRe.test(q.question || '') && !hasVis;
+      if (missingVis) warnings.push('Thiếu ảnh/bảng minh họa');
       const sk = normExamStemKey(q);
-      if (sk && stemCounts[sk] > 1) warnings.push('Trùng nội dung trong đề');
+      const isDup = Boolean(sk && stemCounts[sk] > 1);
+      if (isDup) warnings.push('Trùng nội dung trong đề');
       if (warnings.length) warnCount += 1;
-      qScoreSum += Number(auditRes.qualityScore) || 75;
+      let qScore = Number(auditRes.qualityScore) || 75;
+      if (missingVis) qScore = Math.max(30, qScore - 25);
+      if (isDup) qScore = Math.max(30, qScore - 15);
+      qScoreSum += qScore;
 
       return {
         cogTier,
-        qualityScore: Number(auditRes.qualityScore) || 75,
+        qualityScore: qScore,
         warnings,
         isOutline
       };
@@ -1392,6 +1475,20 @@
     const total = all.length;
     const bankCount = total - outlineCount;
     const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
+    // Làm tròn phần dư lớn nhất để tổng NB + TH + VD luôn đúng 100% (không bị 99% hoặc 101%)
+    const pctTriplet = (a, b, c) => {
+      const s = a + b + c;
+      if (s <= 0) return [0, 0, 0];
+      const raw = [a, b, c].map(v => (v / s) * 100);
+      const fl = raw.map(v => Math.floor(v));
+      let rem = 100 - (fl[0] + fl[1] + fl[2]);
+      raw.map((v, i) => ({ i, f: v - fl[i] })).sort((x, y) => y.f - x.f).forEach(item => {
+        if (rem > 0) { fl[item.i] += 1; rem -= 1; }
+      });
+      return fl;
+    };
+    const [nbPct, thPct, vdPct] = pctTriplet(cogCounts.nb, cogCounts.th, cogCounts.vd);
+    const [bankNbPct, bankThPct, bankVdPct] = pctTriplet(bankCogCounts.nb, bankCogCounts.th, bankCogCounts.vd);
     return {
       total,
       outlineCount,
@@ -1399,12 +1496,12 @@
       outlinePctActual: pct(outlineCount, total),
       cogCounts,
       bankCogCounts,
-      nbPct: pct(cogCounts.nb, total),
-      thPct: pct(cogCounts.th, total),
-      vdPct: pct(cogCounts.vd, total),
-      bankNbPct: pct(bankCogCounts.nb, bankCount),
-      bankThPct: pct(bankCogCounts.th, bankCount),
-      bankVdPct: pct(bankCogCounts.vd, bankCount),
+      nbPct,
+      thPct,
+      vdPct,
+      bankNbPct,
+      bankThPct,
+      bankVdPct,
       chCounts,
       avgQuality: total > 0 ? Math.round(qScoreSum / total) : 0,
       warnCount,
@@ -1881,7 +1978,7 @@
 
             <div style="margin:10px 0;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
               <div class="section-title-row" style="margin-bottom:6px">
-                <strong style="font-size:0.9rem">🎚️ Tỉ lệ câu hỏi lấy từ Đề cương: <span id="hk1-td-pct-label" style="color:#0284c7">${spec.outlinePct}%</span></strong>
+                <strong style="font-size:0.9rem">📊 Tỉ lệ câu hỏi lấy từ Đề cương: <span id="hk1-td-pct-label" style="color:#0284c7">${spec.outlinePct}%</span></strong>
                 <span class="helper-text" style="font-size:0.84rem">${ex.outlineSetId ? `(<strong>${estOutlineQ} câu</strong> Đề cương + <strong>${estOutsideQ} câu</strong> Ngoài Đề cương)` : 'Chọn một Đề cương ở trên để bật thanh kéo tỉ lệ'}</span>
               </div>
               <input type="range" id="hk1-td-outline-slider" min="0" max="100" step="5" value="${spec.outlinePct}" ${ex.outlineSetId ? '' : 'disabled'} style="width:100%" />
@@ -2016,7 +2113,7 @@
                     `;
                   }).join('')}
                 </div>
-              ` : '<div class="helper-text" style="margin:0;font-size:0.86rem">ℹ️ Bật <strong>"🎯 Tùy chỉnh riêng NB / TH / VD"</strong> nếu thầy muốn phần Đề cương kiểm tra kiến thức cơ bản, còn các câu <strong>Ngoài Đề cương</strong> tập trung đánh giá Thông hiểu &amp; Vận dụng.</div>'}
+              ` : '<div class="helper-text" style="margin:0;font-size:0.86rem">ℹ️ Bật <strong>"🎯 Tùy chỉnh riêng NB / TH / VD"</strong> nếu thầy/cô muốn phần Đề cương kiểm tra kiến thức cơ bản, còn các câu <strong>Ngoài Đề cương</strong> tập trung đánh giá Thông hiểu &amp; Vận dụng.</div>'}
             </div>
 
             <!-- 2C: Phân bổ theo Chương -->
@@ -2054,7 +2151,7 @@
             <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
               <button type="button" class="small-btn" data-td-step="1">← Quay lại Bước 1</button>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button type="button" id="btn-hk1-td-save-rule2" class="small-btn primary-outline">💾 Lưu Mẫu quy định trường</button>
+                <button type="button" id="btn-hk1-td-save-rule2" class="small-btn primary-outline">💾 Lưu Mẫu quy định</button>
                 <button type="button" id="btn-hk1-td-generate" class="ctrl-btn export-primary">⚡ Rút đề theo Ma trận &amp; Kiểm định</button>
               </div>
             </div>
@@ -2895,7 +2992,10 @@
       }
       if ($('btn-hk1-ex-duel')) {
         $('btn-hk1-ex-duel').onclick = () => {
-          if (shellCtx) shellCtx.openChallengeForTopic('review-hk1', 'all');
+          const gradeNum = String(ex.grade || '12');
+          const setId = String(ex.selectedSetId || '');
+          const suggestedCnt = Math.max(6, Math.min(15, Number(summary.totalQ) || 10));
+          if (shellCtx) shellCtx.openChallengeForTopic('review-hk1', 'all', { grade: gradeNum, setId, count: suggestedCnt });
         };
       }
       return;
@@ -4888,7 +4988,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" id="btn-hk1-open-curator" class="ctrl-btn export-primary">🤖 Duyệt từng câu &amp; Phân bổ Cơ bản / Tài nguyên cấp cao</button>
               <button type="button" id="btn-hk1-consolidate-pools" class="small-btn primary-outline">🧹 Gộp các kho trùng thành 1 kho chuẩn</button>
-              <button type="button" id="btn-hk1-admin-load-all" class="small-btn accent-outline">🔐 Xem thô 500 GV (${state.library.adminAllSets.length})</button>
+              <button type="button" id="btn-hk1-admin-load-all" class="small-btn accent-outline">🔐 Quản lý bài nộp GV (${state.library.adminAllSets.length})</button>
             </div>
           </div>
           <p class="helper-text" style="margin-top:0">
@@ -5573,10 +5673,15 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const isCloud = kind !== 'local';
     const isVip = kind === 'vip_pool' || s.poolTier === 'vip';
     const g = Number(s.grade) || 12;
+    const fixSetText = str => String(str || '')
+      .replace(/tài khoảng/gi, 'tài khoản')
+      .replace(/Kho cơ bản/g, 'Kho Cơ bản')
+      .replace(/\bSH\s+(10|11|12)\b/g, 'SH$1')
+      .replace(/\badmin\b/g, 'Admin');
     return `
       <div class="hk1-set-card" style="${isVip ? 'border-color:#c084fc;background:#ffffff' : ''}">
         <div class="section-title-row">
-          <strong style="font-size:0.95rem">${escapeHtml(s.title)}</strong>
+          <strong style="font-size:0.95rem">${escapeHtml(fixSetText(s.title))}</strong>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <span class="badge purple">Khối ${g}</span>
             <span class="badge ${isVip ? 'purple' : (s.isCuratedPool ? 'green' : (isCloud ? 'blue' : 'amber'))}">${isVip ? '👑 Kho tài nguyên cấp cao' : (s.isCuratedPool ? '🌐 Kho Cơ bản' : (isCloud ? '☁️ Cloud' : '💻 Trên máy'))}</span>
@@ -5586,27 +5691,27 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
               const dLeft = dueMs > Date.now() ? Math.max(0, Math.ceil((dueMs - Date.now()) / 86400000)) : 0;
               return isExp
                 ? '<span class="badge red">⏰ Hết hạn (đã ẩn HS)</span>'
-                : `<span class="badge green">🟢 Mở HS${dLeft ? ` (${dLeft}n)` : ''}</span>`;
+                : `<span class="badge green">🟢 Đang mở HS${dLeft ? ` (${dLeft}n)` : ''}</span>`;
             })() : ''}
             ${(kind === 'admin_all' && s.curatedDone) ? '<span class="badge green">✅ Đã duyệt</span>' : ''}
           </div>
         </div>
         <div style="font-size:0.8rem;color:#475569;margin-bottom:8px">
           ${qCount} câu hỏi ${s.ownerName ? `• Tác giả: ${escapeHtml(s.ownerName)}` : ''}
-          ${s.description ? `<div style="margin-top:3px;color:#334155">${escapeHtml(s.description)}</div>` : ''}
+          ${s.description ? `<div style="margin-top:3px;color:#334155">${escapeHtml(fixSetText(s.description))}</div>` : ''}
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <div class="hk1-card-actions">
           <button type="button" class="small-btn primary-outline" data-set-use="${escapeHtml(s.id)}">📘 Luyện tập</button>
           <button type="button" class="small-btn" data-set-exam="${escapeHtml(s.id)}">⏱️ Thi thử</button>
           ${shellCtx && shellCtx.getRole && (shellCtx.getRole() === 'teacher' || shellCtx.getRole() === 'admin') ? `<button type="button" class="small-btn primary-outline" data-set-slide="${escapeHtml(s.id)}" title="Trình chiếu từng câu hỏi lên máy chiếu (←/→, Space hiện đáp án, gọi tên, đồng hồ)">📽️ Chiếu slide</button>` : ''}
           ${shellCtx && shellCtx.getRole && (shellCtx.getRole() === 'teacher' || shellCtx.getRole() === 'admin') ? `<button type="button" class="small-btn accent-outline" data-set-game="${escapeHtml(s.id)}" title="Chơi Lật thẻ câu hỏi, Đố vui ABCD hoặc Đúng/Sai chiếu trực tiếp lên lớp">🎮 Trò chơi</button>` : ''}
-          ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link/QR giao lớp</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
+          ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link / QR</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
-          ${kind === 'cloud_mine' && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn primary-outline" data-set-publish="${escapeHtml(s.id)}" title="Phát hành hoặc gia hạn hiển thị trên giao diện học sinh">${s.publishToStudents ? '⏰ Gia hạn' : '📢 Mở cho HS'}</button>` : ''}
-          ${(((kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề &amp; mô tả bộ tài liệu này">✏️ Đổi tên / Mô tả</button>` : ''}
-          ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Mở vào Studio</button>` : ''}
-          ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}">✕</button>` : ''}
+          ${kind === 'cloud_mine' && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn primary-outline" data-set-publish="${escapeHtml(s.id)}" title="Phát hành, gia hạn hoặc ẩn khỏi giao diện học sinh">${s.publishToStudents ? '⏰ Gia hạn / Ẩn' : '📢 Mở cho HS'}</button>` : ''}
+          ${(((kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề &amp; mô tả bộ tài liệu này">✏️ Đổi tên</button>` : ''}
+          ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Studio</button>` : ''}
+          ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Xóa bộ đề này">🗑️</button>` : ''}
         </div>
       </div>
     `;
@@ -5621,40 +5726,86 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     const exams = CURATED ? CURATED.listByGrade(state.activeGrade) : [];
     const isTeacher = Boolean(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher');
 
+    const curType = state.curatedFilterType || 'all';
+    const curQ = String(state.curatedSearch || '').trim().toLowerCase();
+    const isChuyen = ex => /chuyên/i.test(`${ex.title || ''} ${ex.source || ''}`);
+    const filteredExams = exams.filter(ex => {
+      if (curType === 'chuyen' && !isChuyen(ex)) return false;
+      if (curType === 'standard' && isChuyen(ex)) return false;
+      if (curQ) {
+        const hay = `${ex.title || ''} ${ex.source || ''} ${ex.code || ''} ${ex.focus || ''}`.toLowerCase();
+        if (!hay.includes(curQ)) return false;
+      }
+      return true;
+    });
+
     box.innerHTML = `
       <div class="section-box">
         <div class="section-title-row">
           <div>
-            <h3>📚 Bộ 10 Đề Sưu Tầm Cuối Kỳ I — ${escapeHtml(gm.label)} (Năm học 2026–2027)</h3>
+            <h3>📚 Bộ ${exams.length} Đề Sưu Tầm Cuối Kỳ I — ${escapeHtml(gm.label)} (Năm học 2026–2027)</h3>
             <p class="helper-text" style="margin:2px 0 0">Tổng hợp theo ma trận đề thi các trường THPT Chuyên, Sở GD&amp;ĐT và trung tâm luyện thi uy tín chuẩn chương trình GDPT 2018 (KNTT).</p>
           </div>
-          <span class="badge purple">10 Đề • 2026–2027</span>
+          <span class="badge purple">${filteredExams.length}/${exams.length} Đề</span>
         </div>
 
-        ${exams.length ? `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <button type="button" class="small-btn ${curType === 'all' ? 'primary-outline' : ''}" data-cur-flt="all">Tất cả (${exams.length})</button>
+          <button type="button" class="small-btn ${curType === 'chuyen' ? 'primary-outline' : ''}" data-cur-flt="chuyen">⭐ Trường Chuyên</button>
+          <button type="button" class="small-btn ${curType === 'standard' ? 'primary-outline' : ''}" data-cur-flt="standard">📘 Chuẩn / Sở GD&amp;ĐT</button>
+          <input type="search" id="hk1-curated-search" class="practice-input" style="max-width:260px;min-width:160px;padding:6px 10px" placeholder="Tìm trường, mã đề, trọng tâm..." value="${escapeHtml(state.curatedSearch || '')}" />
+        </div>
+
+        ${filteredExams.length ? `
           <div class="hk1-set-grid" style="margin-top:10px">
-            ${exams.map((ex, i) => `
+            ${filteredExams.map(ex => {
+              const origIdx = exams.indexOf(ex);
+              const titleHasSrc = ex.source && String(ex.title || '').toLowerCase().includes(String(ex.source).toLowerCase());
+              return `
               <div class="hk1-set-card">
                 <div class="section-title-row">
-                  <strong style="font-size:0.95rem">Đề ${i + 1}: ${escapeHtml(ex.title)}</strong>
+                  <strong style="font-size:0.95rem">Đề ${origIdx + 1}: ${escapeHtml(ex.title)}</strong>
                   <span class="badge blue">Mã ${escapeHtml(ex.code)}</span>
                 </div>
                 <div style="font-size:0.8rem;color:#475569;margin:4px 0 8px">
-                  <div>🏫 Nguồn: <strong>${escapeHtml(ex.source)}</strong></div>
+                  ${titleHasSrc ? '' : `<div>🏫 Nguồn: <strong>${escapeHtml(ex.source)}</strong></div>`}
                   <div>⏱️ ${ex.durationMin} phút • ${ex.counts.mcq} TN + ${ex.counts.tf} Đ/S + ${ex.counts.short} Số • Năm ${escapeHtml(ex.schoolYear)}</div>
                   <div>🎯 Trọng tâm: ${escapeHtml(ex.focus)}</div>
                 </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <div class="hk1-card-actions">
                   <button type="button" class="small-btn primary-outline" data-curated-exam="${escapeHtml(ex.id)}">⏱️ Thi thử ngay</button>
                   <button type="button" class="small-btn" data-curated-prac="${escapeHtml(ex.id)}">📘 Luyện từng câu</button>
-                  ${isTeacher ? `<button type="button" class="small-btn accent-outline" data-curated-export="${escapeHtml(ex.id)}">🖨️ Tải Word / PDF</button>` : ''}
+                  ${isTeacher ? `
+                    <button type="button" class="small-btn accent-outline" data-curated-export="${escapeHtml(ex.id)}">🖨️ Word / PDF</button>
+                    <button type="button" class="small-btn" data-curated-studio="${escapeHtml(ex.id)}" title="Mở đề này vào Tab 4 Studio để chỉnh sửa câu hỏi">📥 Mở Studio</button>
+                    <button type="button" class="small-btn primary-outline" data-curated-save="${escapeHtml(ex.id)}" title="Lưu bản sao vào Bộ đề riêng của thầy/cô">💾 Lưu riêng</button>
+                  ` : ''}
                 </div>
               </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
-        ` : '<div class="feedback-box info">Đang tải danh sách đề sưu tầm...</div>'}
+        ` : '<div class="feedback-box info" style="margin-top:10px">Không tìm thấy đề sưu tầm phù hợp bộ lọc.</div>'}
+        <div id="hk1-curated-msg" class="feedback-box success hidden" style="margin-top:10px"></div>
       </div>
     `;
+
+    box.querySelectorAll('[data-cur-flt]').forEach(btn => {
+      btn.onclick = () => {
+        state.curatedFilterType = btn.dataset.curFlt || 'all';
+        renderCuratedExamsTab();
+      };
+    });
+    const srch = $('hk1-curated-search');
+    if (srch) {
+      srch.oninput = () => {
+        state.curatedSearch = srch.value;
+        const pos = srch.selectionStart || srch.value.length;
+        renderCuratedExamsTab();
+        const nextInp = $('hk1-curated-search');
+        if (nextInp) { nextInp.focus(); try { nextInp.setSelectionRange(pos, pos); } catch (e) {} }
+      };
+    }
 
     box.querySelectorAll('[data-curated-exam]').forEach(btn => {
       btn.onclick = () => {
@@ -5681,6 +5832,66 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         state.library.activeSharedSet = transientSet;
         state.activeSetId = paper.meta.id;
         switchSubtab('practice');
+      };
+    });
+
+    box.querySelectorAll('[data-curated-studio]').forEach(btn => {
+      btn.onclick = () => {
+        if (!CURATED) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedStudio);
+        if (!paper || !paper.questions.length) return;
+        const gSet = Number(paper.meta.grade) || state.activeGrade || 12;
+        if (gSet !== state.activeGrade) switchGrade(gSet, { keepExamState: true });
+        state.studio.draftQuestions = paper.questions.map(q => ({ ...q }));
+        state.studio.draftTitle = `${paper.meta.title} (Bản chỉnh sửa)`;
+        state.studio.editingIdx = null;
+        state.studio.lastSavedCloudSet = null;
+        runStudioDuplicateCheck();
+        setStudioStatus(`📥 Đã mở đề sưu tầm "${paper.meta.title}" (${paper.questions.length} câu) vào Studio. Thầy/cô có thể sửa câu, thêm ảnh hoặc xuất bản thành Bộ đề riêng!`, 'info');
+        switchSubtab('studio');
+      };
+    });
+
+    box.querySelectorAll('[data-curated-save]').forEach(btn => {
+      btn.onclick = async () => {
+        if (!CURATED) return;
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedSave);
+        if (!paper || !paper.questions.length) return;
+        const msgEl = $('hk1-curated-msg');
+        const showMsg = (txt, isErr) => {
+          if (!msgEl) return;
+          msgEl.textContent = txt;
+          msgEl.className = `feedback-box ${isErr ? 'error' : 'success'}`;
+          msgEl.classList.remove('hidden');
+        };
+        const curUser = CLOUD && CLOUD.getCurrentUser ? CLOUD.getCurrentUser() : null;
+        const newSet = {
+          id: `set_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          title: `${paper.meta.title} (Mã ${paper.meta.code})`,
+          grade: Number(paper.meta.grade) || state.activeGrade || 12,
+          topicId: 'review-hk1',
+          questions: paper.questions.map(q => ({ ...q })),
+          ownerUid: (curUser && curUser.uid) || 'local',
+          ownerName: (curUser && (curUser.displayName || curUser.email)) || 'Giáo viên',
+          createdMs: Date.now()
+        };
+        btn.disabled = true;
+        try {
+          if (CLOUD && CLOUD.isReady() && curUser) {
+            const res = await CLOUD.saveReviewSet(newSet);
+            if (!res.ok) throw new Error(res.error || 'Lỗi lưu Cloud');
+            await refreshCloudSets();
+            showMsg(`✅ Đã lưu "${newSet.title}" (${newSet.questions.length} câu) vào Bộ đề riêng trên Cloud!`);
+          } else {
+            state.library.localSets.unshift(newSet);
+            saveLocalSets();
+            showMsg(`✅ Đã lưu "${newSet.title}" (${newSet.questions.length} câu) vào Bộ đề riêng trên máy!`);
+          }
+        } catch (err) {
+          showMsg(`❌ ${err.message || 'Không thể lưu đề sưu tầm.'}`, true);
+        } finally {
+          btn.disabled = false;
+        }
       };
     });
 
