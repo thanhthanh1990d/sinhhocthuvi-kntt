@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 49 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261223-42617797` |
+| **Phiên bản mới nhất đã đóng gói** | `20261224-584aa329` |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -46,7 +46,7 @@
 ---
 
 ## 3. Trạng Thái Hiện Tại & Việc Tiếp Theo (Cập nhật cuối buổi)
-- **Đã hoàn thành, đóng gói (`20261223-42617797`) & xuất bản GitHub Pages:**
+- **Đã hoàn thành, đóng gói (`20261224-584aa329`) & xuất bản GitHub Pages:**
   - Đủ 100 câu hỏi/chuyên đề (CĐ 1–6 + K10/K11/K12 ở CĐ 7) kèm thẻ kiến thức trọng tâm KNTT.
   - Chế độ Luyện tập thông minh (`APP_PRACTICE`) + Thống kê tần suất câu hỏi (`APP_QSTATS`).
   - Cơ chế tự cập nhật link cũ không đổi URL (`version.json` + Bootloader + `netlify.toml` + `build_dist.py`).
@@ -99,8 +99,11 @@
     - **Sửa chia sẻ Zalo / Messenger (`71df98e`, `app-shell.js`):** thay bảng Share mặc định của Windows bằng 2 nút riêng **`💬 Gửi qua Zalo`** & **`💙 Gửi qua Messenger`** (tự copy sẵn lời mời + link rồi mở thẳng app/web).
     - **Đề thi thử & Luyện tập từ GV trên giao diện Học sinh (`eee4b15`, `cloud.js`, `student.js`, `app-shell.js`, `review-hk1-module.js`):** chọn **Khối 10/11/12** ở `#entry-modal` (tự suy ra từ tên) & thẻ **`📌 Đề thi thử & Luyện tập từ Giáo viên`** trên Trang Tổng quan (ưu tiên đề lớp mình `?gv=` + đề công khai cùng khối, tự ẩn sau hạn mặc định 7 ngày); GV có nút **`📢 Mở cho HS` / `⏰ Gia hạn` / `🙈 Ẩn khỏi HS`**; đã bổ sung `|| resource.data.publishToStudents == true` vào Firestore Rules mẫu trong `index.html`.
     - **Nâng cấp Thống kê Đa thiết bị & CSV chuẩn Excel VN (`7b15503`, `cloud.js`, `app-shell.js`):** sửa `detectDeviceMeta()` hết gán nhầm `Windows (Điện thoại)`, tự **gộp trùng thông minh** (theo Email / XP+số câu+HĐH / Khách theo `(mã GV + HĐH)` kèm `×N`, vẫn hiển thị Khách), lọc bỏ mã GV rác (`Ib_oQAAQ...`), phân loại vai trò (`Admin`/`GV`/`HS`/`Khách`) & đánh giá tự động (`Cần hỗ trợ <50%`, `Tích cực`, `Chưa làm bài`), thêm nút **`🧹 Dọn X dòng trùng trên Cloud`**, bảng lọc trên Web & CSV tách riêng 3 cột số (`Số câu đúng`, `Tổng câu`, `Tỉ lệ đúng %`) + giờ Việt Nam (`Asia/Ho_Chi_Minh`); sửa lỗi `activeRefTeacherCode` → `getActiveTeacherRef()`.
+  - **Cập nhật Phiên sáng 24/12/2026 (`20261224-d834fbb3` → `20261224-584aa329`):**
+    - **Quyền xóa trùng `hub_users`, mô tả feed HS & badge bảng (`5f03fc3`):** thêm `allow delete: if isAdmin();` cho `hub_users/{docId}` trong mẫu Firestore Rules (`index.html`), thông báo tiếng Việt hướng dẫn Publish khi lỗi quyền (`cloud.js`), viết lại mô tả thân thiện HS cho thẻ **`📌 Đề thi thử & Luyện tập từ Giáo viên`** + gắn `data-ui-label-key` (`hub_feed_title`, `hub_feed_desc`), thêm `white-space: nowrap` cho badge vai trò/đánh giá trong bảng thống kê.
+    - **Tối ưu Toàn màn hình laptop & tự bật khi vào bài (`f3072b8`, `core.css`, `app-shell.js`, `review-hk1-module.js`):** mở rộng layout fullscreen lên **`max-width: 96vw`**, tăng cỡ chữ đọc câu hỏi/lựa chọn lên **`17.5px`** (`16.5px` tổng thể trên `>= 1025px`), thu gọn thanh tiêu đề/banner lớp; thêm `tryEnterFullscreen()` tự bật fullscreen trên PC/Laptop (bỏ qua điện thoại/iOS Safari) khi bấm **`Bắt đầu thi thử`**, **`Luyện tập`**, **`Làm đề`/`Luyện ngay`**, và **`Thử thách`**.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
   1. Kiểm chứng thực tế: Thử đăng nhập bằng tài khoản **Giáo viên** và **Quản trị** trực tiếp trên bản web GitHub Pages để xác nhận luồng tự vào thẳng chế độ GV/Admin & nút **`⚙️ Khác ▾`** / **`👁️ Xem đề`**.
   2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
-  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, `publishToStudents == true` cho `hub_review_sets`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
+  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, `publishToStudents == true` cho `hub_review_sets`, `allow delete: if isAdmin();` cho `hub_users`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
   4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
