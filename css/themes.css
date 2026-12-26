@@ -1,0 +1,501 @@
+/* =====================================================================
+ * Hệ thống 6 Giao diện nền & Typography tiếng Việt (Be Vietnam Pro + Barlow Condensed)
+ * Mặc định: emerald ("Ngọc lục bảo / Lưới vở" — sáng dịu, học thuật)
+ * ===================================================================== */
+
+:root {
+  --font-body: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-display: 'Barlow Condensed', 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-body);
+
+  /* Mặc định: Ngọc lục bảo / Lưới vở */
+  --bg: #e7eeed;
+  --bg-pattern:
+    linear-gradient(rgba(13, 58, 64, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 58, 64, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 12% 10%, rgba(20, 184, 166, 0.14), transparent 40%),
+    radial-gradient(circle at 90% 85%, rgba(245, 193, 93, 0.16), transparent 42%);
+  --bg-pattern-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+  --surface: #ffffff;
+  --surface-alt: #f3f7f6;
+  --text: #102a2e;
+  --text-muted: #466368;
+  --border: #c5d6d4;
+  --primary: #0f766e;
+  --primary-dark: #0b5a54;
+  --primary-light: #dff3f0;
+  --accent-gold: #e5a93b;
+  --topbar-bg: linear-gradient(135deg, #0b2e33 0%, #0f4c52 55%, #115e59 100%);
+  --topbar-text: #ffffff;
+  --topbar-sub: #c6ece7;
+  --hero-bg: linear-gradient(135deg, #0b2e33 0%, #0f5257 60%, #166e65 100%);
+  --hero-text: #ffffff;
+  --topicbar-bg: rgba(255, 255, 255, 0.92);
+  --shadow: 0 6px 20px rgba(11, 46, 51, 0.07);
+}
+
+/* 1. Ngọc lục bảo (mặc định) */
+body[data-app-theme="emerald"] {
+  --bg: #e7eeed;
+  --bg-pattern:
+    linear-gradient(rgba(13, 58, 64, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 58, 64, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 12% 10%, rgba(20, 184, 166, 0.14), transparent 40%),
+    radial-gradient(circle at 90% 85%, rgba(245, 193, 93, 0.16), transparent 42%);
+  --bg-pattern-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+  --surface: #ffffff;
+  --surface-alt: #f3f7f6;
+  --text: #102a2e;
+  --text-muted: #466368;
+  --border: #c5d6d4;
+  --primary: #0f766e;
+  --primary-dark: #0b5a54;
+  --primary-light: #dff3f0;
+  --accent-gold: #e5a93b;
+  --topbar-bg: linear-gradient(135deg, #0b2e33 0%, #0f4c52 55%, #115e59 100%);
+  --topbar-text: #ffffff;
+  --topbar-sub: #c6ece7;
+  --hero-bg: linear-gradient(135deg, #0b2e33 0%, #0f5257 60%, #166e65 100%);
+  --hero-text: #ffffff;
+  --topicbar-bg: rgba(255, 255, 255, 0.92);
+}
+
+/* 2. Đêm sao */
+body[data-app-theme="starlight"] {
+  --bg: #0c1424;
+  --bg-pattern:
+    radial-gradient(1.2px 1.2px at 14% 22%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1.2px 1.2px at 68% 14%, rgba(186, 230, 253, 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 84% 58%, rgba(254, 240, 138, 0.35), transparent),
+    radial-gradient(1px 1px at 35% 76%, rgba(255, 255, 255, 0.32), transparent),
+    radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.14), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.14), transparent 45%);
+  --bg-pattern-size: 320px 320px, 280px 280px, 400px 400px, 240px 240px, 100% 100%, 100% 100%;
+  --surface: #142038;
+  --surface-alt: #1b2a47;
+  --text: #e8eef7;
+  --text-muted: #9fb0ca;
+  --border: #2c4066;
+  --primary: #38bdf8;
+  --primary-dark: #0ea5e9;
+  --primary-light: #1e3a5f;
+  --accent-gold: #fbbf24;
+  --topbar-bg: linear-gradient(135deg, #070d19 0%, #10203b 100%);
+  --topbar-text: #f8fafc;
+  --topbar-sub: #bae6fd;
+  --hero-bg: linear-gradient(135deg, #0f1b33 0%, #1e3a5f 65%, #134e4a 100%);
+  --hero-text: #f8fafc;
+  --topicbar-bg: rgba(16, 28, 50, 0.92);
+  --shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+}
+
+/* 3. Tinh vân */
+body[data-app-theme="nebula"] {
+  --bg: #17112b;
+  --bg-pattern:
+    radial-gradient(circle at 15% 15%, rgba(192, 132, 252, 0.22), transparent 42%),
+    radial-gradient(circle at 85% 20%, rgba(244, 114, 182, 0.18), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.14), transparent 45%);
+  --bg-pattern-size: 100% 100%, 100% 100%, 100% 100%;
+  --surface: #231940;
+  --surface-alt: #2e2252;
+  --text: #f3effb;
+  --text-muted: #bfb4db;
+  --border: #443370;
+  --primary: #c084fc;
+  --primary-dark: #a855f7;
+  --primary-light: #3b2667;
+  --accent-gold: #fcd34d;
+  --topbar-bg: linear-gradient(135deg, #1b1035 0%, #3b1d60 60%, #581c87 100%);
+  --topbar-text: #faf5ff;
+  --topbar-sub: #e9d5ff;
+  --hero-bg: linear-gradient(135deg, #2e1065 0%, #5b21b6 60%, #86198f 100%);
+  --hero-text: #ffffff;
+  --topicbar-bg: rgba(35, 25, 64, 0.92);
+  --shadow: 0 8px 26px rgba(10, 4, 24, 0.36);
+}
+
+/* 4. Bình minh */
+body[data-app-theme="dawn"] {
+  --bg: #fdf1ea;
+  --bg-pattern:
+    radial-gradient(circle at 12% 14%, rgba(251, 146, 60, 0.2), transparent 44%),
+    radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.18), transparent 42%),
+    radial-gradient(circle at 55% 92%, rgba(167, 139, 250, 0.18), transparent 48%);
+  --bg-pattern-size: 100% 100%, 100% 100%, 100% 100%;
+  --surface: #fffbf8;
+  --surface-alt: #f9efe9;
+  --text: #32213a;
+  --text-muted: #6e5575;
+  --border: #e5cfd8;
+  --primary: #c2410c;
+  --primary-dark: #9a3412;
+  --primary-light: #ffedd5;
+  --accent-gold: #d97706;
+  --topbar-bg: linear-gradient(135deg, rgba(255, 247, 240, 0.96) 0%, rgba(252, 232, 243, 0.96) 100%);
+  --topbar-text: #32213a;
+  --topbar-sub: #7c3f58;
+  --hero-bg: linear-gradient(135deg, #9a3412 0%, #be185d 58%, #6d28d9 100%);
+  --hero-text: #ffffff;
+  --topicbar-bg: rgba(255, 251, 248, 0.9);
+  --shadow: 0 6px 20px rgba(124, 63, 88, 0.08);
+}
+
+/* 5. Bàn gỗ */
+body[data-app-theme="wood"] {
+  --bg: #e7d8c5;
+  --bg-pattern:
+    repeating-linear-gradient(
+      90deg,
+      rgba(120, 74, 34, 0.035) 0px,
+      rgba(120, 74, 34, 0.035) 18px,
+      transparent 18px,
+      transparent 42px
+    ),
+    radial-gradient(circle at 20% 20%, rgba(255, 248, 235, 0.45), transparent 55%),
+    linear-gradient(180deg, #eadccf 0%, #dfd0bc 100%);
+  --bg-pattern-size: 100% 100%, 100% 100%, 100% 100%;
+  --surface: #fffdf8;
+  --surface-alt: #f5ede0;
+  --text: #362519;
+  --text-muted: #6e523d;
+  --border: #d2bfaa;
+  --primary: #8a4b20;
+  --primary-dark: #6b3816;
+  --primary-light: #f6e7d4;
+  --accent-gold: #c2872b;
+  --topbar-bg: linear-gradient(135deg, #3e2718 0%, #5c3a21 60%, #704728 100%);
+  --topbar-text: #fff8ee;
+  --topbar-sub: #ebd5ba;
+  --hero-bg: linear-gradient(135deg, #3f2717 0%, #6b4226 60%, #2f5241 100%);
+  --hero-text: #fffaf2;
+  --topicbar-bg: rgba(255, 253, 248, 0.92);
+  --shadow: 0 6px 20px rgba(62, 39, 24, 0.1);
+}
+
+/* 6. Sáng tối giản */
+body[data-app-theme="minimal"] {
+  --bg: #f4f6f8;
+  --bg-pattern: none;
+  --bg-pattern-size: auto;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --border: #cbd5e1;
+  --primary: #0284c7;
+  --primary-dark: #0369a1;
+  --primary-light: #e0f2fe;
+  --accent-gold: #f59e0b;
+  --topbar-bg: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+  --topbar-text: #ffffff;
+  --topbar-sub: #bae6fd;
+  --hero-bg: linear-gradient(135deg, #0f172a 0%, #0369a1 65%, #0f766e 100%);
+  --hero-text: #ffffff;
+  --topicbar-bg: rgba(255, 255, 255, 0.96);
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* Áp dụng nền & typography toàn ứng dụng */
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg);
+  background-image: var(--bg-pattern);
+  background-size: var(--bg-pattern-size);
+  background-attachment: fixed;
+  color: var(--text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.topbar {
+  background: var(--topbar-bg);
+  color: var(--topbar-text);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.topbar .brand-subtitle {
+  color: var(--topbar-sub);
+}
+
+.topbar h1 {
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  letter-spacing: 0.015em;
+  line-height: 1.1;
+}
+
+.hub-hero-card {
+  background: var(--hero-bg);
+  color: var(--hero-text);
+}
+
+.hub-hero-card h2 {
+  font-family: var(--font-body);
+}
+
+.topic-bar {
+  background: var(--topicbar-bg);
+  backdrop-filter: blur(8px);
+}
+
+.topic-menu-toggle {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+.topic-tab {
+  color: var(--text) !important;
+  opacity: 0.88;
+}
+
+.topic-tab:hover {
+  opacity: 1;
+}
+
+.topic-tab.active {
+  opacity: 1;
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  border-color: var(--primary) !important;
+}
+
+/* Ẩn nút hamburger ☰ thừa trên desktop */
+@media (min-width: 769px) {
+  #btn-nav-toggle.nav-menu-toggle {
+    display: none !important;
+  }
+}
+
+/* Tương phản chuẩn cho header sáng ở theme Bình minh */
+body[data-app-theme="dawn"] .topbar h1,
+body[data-app-theme="dawn"] .topbar #brand-title-text,
+body[data-app-theme="dawn"] .topbar .brand-subtitle,
+body[data-app-theme="dawn"] #btn-nav-toggle.nav-menu-toggle {
+  color: #32213a !important;
+}
+
+body[data-app-theme="dawn"] #app-version-pill {
+  background: rgba(154, 52, 18, 0.14) !important;
+  color: #7c2d12 !important;
+  border-color: rgba(154, 52, 18, 0.35) !important;
+}
+
+body[data-app-theme="dawn"] .topbar .ctrl-btn {
+  background: rgba(50, 33, 58, 0.08);
+  border-color: rgba(50, 33, 58, 0.18);
+  color: #32213a;
+}
+
+body[data-app-theme="dawn"] .topbar .ctrl-btn:hover {
+  background: rgba(50, 33, 58, 0.14);
+}
+
+body[data-app-theme="dawn"] .topbar .brand-icon {
+  background: rgba(194, 65, 12, 0.12);
+}
+
+body[data-app-theme="dawn"] .topbar .mode-switch-group {
+  background: rgba(50, 33, 58, 0.08);
+}
+
+body[data-app-theme="dawn"] .topbar .mode-switch-btn {
+  color: #4c2d52;
+}
+
+body[data-app-theme="dawn"] .topbar .mode-switch-btn.active {
+  background: #c2410c;
+  color: #ffffff;
+}
+
+/* Tương thích nền tối (Đêm sao & Tinh vân) cho toàn bộ thẻ trắng & header chuyên đề */
+body[data-app-theme="starlight"] .hub-section,
+body[data-app-theme="starlight"] .panel,
+body[data-app-theme="starlight"] .modal-card,
+body[data-app-theme="starlight"] .topic-card,
+body[data-app-theme="starlight"] .hub-topic-card,
+body[data-app-theme="starlight"] .ps-live-bar,
+body[data-app-theme="starlight"] .card,
+body[data-app-theme="starlight"] #topic-mount .panel,
+body[data-app-theme="starlight"] #topic-mount .workspace > section,
+body[data-app-theme="starlight"] #topic-mount .module-hero,
+body[data-app-theme="starlight"] #topic-mount .section-card,
+body[data-app-theme="starlight"] #topic-mount .info-card,
+body[data-app-theme="starlight"] #topic-mount .control-panel,
+body[data-app-theme="starlight"] #topic-mount [class*="-card"]:not(.pb-book-card):not(.pb-practice-btn),
+body[data-app-theme="starlight"] #topic-mount [class*="-header"]:not(.modal-header):not(.pb-band-header),
+body[data-app-theme="starlight"] #hub-teacher-feed-body > div > div,
+body[data-app-theme="starlight"] #hub-teacher-feed-body [style*="background:#fff"],
+body[data-app-theme="starlight"] #hub-teacher-feed-body [style*="background: #fff"],
+body[data-app-theme="starlight"] #hub-teacher-feed-body [style*="background:white"],
+body[data-app-theme="nebula"] .hub-section,
+body[data-app-theme="nebula"] .panel,
+body[data-app-theme="nebula"] .modal-card,
+body[data-app-theme="nebula"] .topic-card,
+body[data-app-theme="nebula"] .hub-topic-card,
+body[data-app-theme="nebula"] .ps-live-bar,
+body[data-app-theme="nebula"] .card,
+body[data-app-theme="nebula"] #topic-mount .panel,
+body[data-app-theme="nebula"] #topic-mount .workspace > section,
+body[data-app-theme="nebula"] #topic-mount .module-hero,
+body[data-app-theme="nebula"] #topic-mount .section-card,
+body[data-app-theme="nebula"] #topic-mount .info-card,
+body[data-app-theme="nebula"] #topic-mount .control-panel,
+body[data-app-theme="nebula"] #topic-mount [class*="-card"]:not(.pb-book-card):not(.pb-practice-btn),
+body[data-app-theme="nebula"] #topic-mount [class*="-header"]:not(.modal-header):not(.pb-band-header),
+body[data-app-theme="nebula"] #hub-teacher-feed-body > div > div,
+body[data-app-theme="nebula"] #hub-teacher-feed-body [style*="background:#fff"],
+body[data-app-theme="nebula"] #hub-teacher-feed-body [style*="background: #fff"],
+body[data-app-theme="nebula"] #hub-teacher-feed-body [style*="background:white"] {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+body[data-app-theme="starlight"] #topic-mount [class*="subtab"]:not(.active),
+body[data-app-theme="nebula"] #topic-mount [class*="subtab"]:not(.active),
+body[data-app-theme="starlight"] #topic-mount [class*="tab-btn"]:not(.active),
+body[data-app-theme="nebula"] #topic-mount [class*="tab-btn"]:not(.active) {
+  background: var(--surface-alt) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+body[data-app-theme="starlight"] #topic-mount .card,
+body[data-app-theme="starlight"] #topic-mount .mol-hero-head,
+body[data-app-theme="starlight"] #topic-mount [class*="-hero"],
+body[data-app-theme="nebula"] #topic-mount .card,
+body[data-app-theme="nebula"] #topic-mount .mol-hero-head,
+body[data-app-theme="nebula"] #topic-mount [class*="-hero"] {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+body[data-app-theme="starlight"] #topic-mount h1,
+body[data-app-theme="starlight"] #topic-mount h2,
+body[data-app-theme="starlight"] #topic-mount h3,
+body[data-app-theme="starlight"] #topic-mount h4,
+body[data-app-theme="starlight"] #topic-mount .card > div,
+body[data-app-theme="starlight"] #topic-mount .card p,
+body[data-app-theme="nebula"] #topic-mount h1,
+body[data-app-theme="nebula"] #topic-mount h2,
+body[data-app-theme="nebula"] #topic-mount h3,
+body[data-app-theme="nebula"] #topic-mount h4,
+body[data-app-theme="nebula"] #topic-mount .card > div,
+body[data-app-theme="nebula"] #topic-mount .card p {
+  color: var(--text) !important;
+}
+
+body[data-app-theme="starlight"] #btn-student-profile,
+body[data-app-theme="nebula"] #btn-student-profile {
+  background: var(--surface-alt) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+body[data-app-theme="starlight"] .topic-tab,
+body[data-app-theme="nebula"] .topic-tab {
+  color: var(--text-muted);
+  background: transparent;
+}
+
+body[data-app-theme="starlight"] .topic-tab.active,
+body[data-app-theme="nebula"] .topic-tab.active {
+  background: var(--primary-light);
+  color: var(--text);
+  border-color: var(--primary);
+}
+
+body[data-app-theme="starlight"] .small-btn,
+body[data-app-theme="nebula"] .small-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+body[data-app-theme="starlight"] input,
+body[data-app-theme="starlight"] select,
+body[data-app-theme="starlight"] textarea,
+body[data-app-theme="nebula"] input,
+body[data-app-theme="nebula"] select,
+body[data-app-theme="nebula"] textarea {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+body[data-app-theme="starlight"] .helper-text,
+body[data-app-theme="nebula"] .helper-text {
+  color: var(--text-muted);
+}
+
+/* Popover chọn 6 Giao diện nền */
+.theme-picker-popover {
+  position: fixed;
+  z-index: 14000;
+  width: 268px;
+  max-width: calc(100vw - 20px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+  padding: 12px;
+  animation: tpFadeIn 0.16s ease;
+}
+
+@keyframes tpFadeIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.theme-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.theme-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.theme-swatch-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-swatch-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.theme-swatch-btn.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+.theme-swatch-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}

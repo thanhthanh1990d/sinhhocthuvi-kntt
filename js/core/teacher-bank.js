@@ -750,9 +750,14 @@ window.APP_TEACHER_BANK = (function () {
     const CLOUD = window.APP_CLOUD;
     const tState = CLOUD && CLOUD.getCachedTeacherState ? CLOUD.getCachedTeacherState() : { isVipActive: false, isAdmin: false };
     const customTotal = sets.reduce((acc, s) => acc + ((s.questions && s.questions.length) || 0), 0);
+    const collapsed = typeof document !== 'undefined' && document.body && document.body.classList.contains('focus-practice-mode');
     return `
-      <div class="section-box" style="background:#f8fafc;border-color:#bae6fd">
-        <div class="section-title-row" style="gap:8px;flex-wrap:wrap">
+      <details class="section-box tbank-collapse-box" ${collapsed ? '' : 'open'} style="background:#f8fafc;border-color:#bae6fd">
+        <summary style="cursor:pointer;font-weight:800;font-size:0.84rem;color:#0f172a;list-style:none;display:flex;justify-content:space-between;align-items:center">
+          <span>⚙️ Nguồn câu hỏi &amp; Tùy chọn (${builtinCount} chuẩn${customTotal > 0 ? ` + ${customTotal} bổ sung` : ''})</span>
+          <span style="font-size:0.74rem;color:#0369a1">Bấm mở / thu gọn ▾</span>
+        </summary>
+        <div class="section-title-row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
           <label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.86rem">
             <strong>📚 Nguồn câu hỏi:</strong>
             <select id="tbank-src-${escapeHtml(topicId)}" class="compact-select">
@@ -775,7 +780,7 @@ window.APP_TEACHER_BANK = (function () {
             <button type="button" id="btn-tbank-reqvip-${escapeHtml(topicId)}" class="small-btn accent-outline">${tState.vipRequested ? '⏳ Đã gửi yêu cầu' : '👑 Xin mở Kho tài nguyên cấp cao'}</button>
           </div>
         ` : ''}
-      </div>
+      </details>
     `;
   }
 

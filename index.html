@@ -11,7 +11,7 @@
   <meta property="og:description" content="Bấm vào liên kết để mở đúng bộ câu hỏi tương tác hoặc vào ngay kèo thách đấu cùng mã đề để so điểm và thời gian!" />
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261224-f36e53c6";
+      window.__APP_BUILD_VERSION__ = "20261226-53d8f033";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -57,10 +57,15 @@
       }
     })();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="css/core.css?v=4ffca6d697" />
   <link rel="stylesheet" href="css/classroom-tools.css?v=92e3b14ab1" />
   <link rel="stylesheet" href="css/lesson-planner.css?v=6f19934c78" />
   <link rel="stylesheet" href="css/duel-arena.css?v=881724f6bd" />
+  <link rel="stylesheet" href="css/themes.css?v=99b15af8cc" />
+  <link rel="stylesheet" href="css/pocket-book.css?v=b336a421b2" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -96,6 +101,10 @@
         <button id="btn-sound-toggle" class="ctrl-btn" type="button" data-ui-label-key="ctrl_sound" title="Bật/tắt âm thanh hiệu ứng Đúng/Sai">
           <span id="sound-icon" class="btn-icon">🔊</span>
           <span class="ui-lbl">Âm thanh</span>
+        </button>
+        <button id="btn-theme-picker" class="ctrl-btn" type="button" title="Đổi 6 giao diện nền dịu mắt (Ngọc lục bảo, Đêm sao, Tinh vân, Bình minh, Bàn gỗ, Sáng tối giản)">
+          <span class="btn-icon">🎨</span>
+          <span class="ui-lbl">Giao diện</span>
         </button>
 
         <button id="btn-fullscreen" class="ctrl-btn" type="button" data-ui-label-key="ctrl_fullscreen" title="Chiếu toàn màn hình (Fullscreen)">
@@ -826,17 +835,17 @@ service cloud.firestore {
   <script src="js/core/qr.js?v=f90066046d"></script>
   <script src="js/core/cloud.js?v=a6636c0a01"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
-  <script src="js/core/challenge-engine.js?v=912f434fc6"></script>
+  <script src="js/core/challenge-engine.js?v=76e969a095"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
   <script src="js/core/curated-curator.js?v=3f75f65d28"></script>
   <script src="js/core/practice-session.js?v=06f1ea88bc"></script>
-  <script src="js/core/teacher-bank.js?v=9469509e25"></script>
+  <script src="js/core/teacher-bank.js?v=ce9b3a6480"></script>
   <script src="js/core/worksheet-export.js?v=f629431e6d"></script>
 
   <!-- Chuyên đề 1: Di truyền phân tử -->
   <script src="js/modules/molecular/molecular-data.js?v=2018591f06"></script>
   <script src="js/modules/molecular/molecular-extra.js?v=d84b6c826a"></script>
-  <script src="js/modules/molecular/molecular-module.js?v=b77160e367"></script>
+  <script src="js/modules/molecular/molecular-module.js?v=a38fa1accf"></script>
 
   <!-- Chuyên đề 2: NST & Quy luật di truyền -->
   <script src="js/modules/inheritance/inheritance-data.js?v=6c26fdc89c"></script>
@@ -883,7 +892,13 @@ service cloud.firestore {
   <script src="js/core/lesson-curriculum.js?v=577e16cba5"></script>
   <script src="js/core/lesson-kit.js?v=69cc6ca595"></script>
   <script src="js/core/lesson-planner.js?v=f18133bca9"></script>
-  <script src="js/core/duel-arena.js?v=7e1347859c"></script>
-  <script src="js/core/app-shell.js?v=8e42fdf467"></script>
+  <script src="js/core/duel-arena.js?v=ea13018209"></script>
+  <script src="js/core/theme-manager.js?v=e42341d442"></script>
+  <script src="js/core/pocket-book-toc.js?v=d0fd28d847"></script>
+  <script src="js/core/pocket-book-data-p4.js?v=950111d08d"></script>
+  <script src="js/core/pocket-book-sims.js?v=0c74a7ddea"></script>
+  <script src="js/core/pocket-book-quizzes.js?v=3cef6f715f"></script>
+  <script src="js/core/pocket-book.js?v=387e5934fa"></script>
+  <script src="js/core/app-shell.js?v=76f703903d"></script>
 </body>
 </html>

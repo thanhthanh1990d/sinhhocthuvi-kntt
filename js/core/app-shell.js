@@ -524,6 +524,8 @@ window.APP_SHELL = (function () {
         </div>
       </section>
 
+      ${window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.renderHubBannerHtml ? window.APP_POCKET_BOOK.renderHubBannerHtml() : ''}
+
       <section class="hub-section" id="hub-teacher-feed-section" style="margin-top:14px">
         <div class="section-title-row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
           <div>
@@ -718,6 +720,24 @@ window.APP_SHELL = (function () {
         if (window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
       };
     }
+    const openPocketBookFn = () => {
+      if (window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.open) {
+        window.APP_POCKET_BOOK.open({ onOpenTopic: (tid) => openTopic(tid) });
+      }
+    };
+    if ($('pb-hub-banner')) {
+      $('pb-hub-banner').onclick = (e) => {
+        if (e.target && e.target.id === 'btn-pb-hub-open') return;
+        openPocketBookFn();
+      };
+      $('pb-hub-banner').onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPocketBookFn();
+        }
+      };
+    }
+    if ($('btn-pb-hub-open')) $('btn-pb-hub-open').onclick = openPocketBookFn;
     $('btn-hub-quick-challenge').onclick = () => {
       tryEnterFullscreen();
       state.challenge.topicId = 'all';
@@ -4718,6 +4738,9 @@ window.APP_SHELL = (function () {
       $('btn-classroom-tools').addEventListener('click', () => ensureTeacherGate(() => {
         if (window.APP_CLASSROOM_TOOLS) window.APP_CLASSROOM_TOOLS.open();
       }));
+    }
+    if (window.APP_THEMES && window.APP_THEMES.init) {
+      window.APP_THEMES.init();
     }
     if ($('btn-lesson-planner')) {
       $('btn-lesson-planner').addEventListener('click', () => ensureTeacherGate(() => {

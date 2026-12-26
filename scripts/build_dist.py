@@ -128,7 +128,10 @@ def stamp_asset_versions_and_manifest() -> tuple[str, str]:
 
 def build_single_html(html: str) -> None:
     def inline_css(match: re.Match) -> str:
-        rel_path = strip_query(match.group(1))
+        raw_href = match.group(1)
+        if re.match(r"^(?:https?:)?//", raw_href, flags=re.IGNORECASE):
+            return match.group(0)
+        rel_path = strip_query(raw_href)
         css_file = ROOT / rel_path
         if not css_file.is_file():
             raise FileNotFoundError(f"Không tìm thấy CSS: {css_file}")
@@ -136,7 +139,10 @@ def build_single_html(html: str) -> None:
         return f"<style>\n/* {rel_path} */\n{css_text}\n</style>"
 
     def inline_js(match: re.Match) -> str:
-        rel_path = strip_query(match.group(1))
+        raw_src = match.group(1)
+        if re.match(r"^(?:https?:)?//", raw_src, flags=re.IGNORECASE):
+            return match.group(0)
+        rel_path = strip_query(raw_src)
         js_file = ROOT / rel_path
         if not js_file.is_file():
             raise FileNotFoundError(f"Không tìm thấy JS: {js_file}")

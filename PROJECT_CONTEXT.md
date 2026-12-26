@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261224-f36e53c6` *(đã xuất bản GitHub Pages)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261226-53d8f033` *(đã đẩy GitHub Pages — hoàn tất trọn bộ Phần Bốn: Bài 1–18, 11 mô phỏng, `116 trang`)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -118,10 +118,108 @@
     - **Thách đấu bạn bè cùng mã đề & Chia sẻ Zalo (`cloud.js`, `app-shell.js`, `core.css`, `index.html`, `review-hk1-module.js`):** rút gọn link thách đấu ~38% (**172 → 106 ký tự**, lược bỏ `seed=`, `scp=all`, `from=Bạn cùng lớp`, `grade=12`, `cnt=6` mặc định, tương thích ngược link cũ); bố cục **2 cột** hiển thị trọn vẹn QR **`170×170 px`** không cần cuộn trên laptop `1280×680`; thêm khung **`📝 Xem trước / chỉnh sửa tin nhắn gửi Zalo`** + thông báo đúng vai trò GV/HS + thẻ Open Graph (`og:*`); giữ nguyên `grade`/`setId`/`count` khi bấm `⚔️ Thách đấu bạn bè cùng mã đề` từ CĐ 7 và đồng bộ header `⏱️ Thử thách`.
     - **Đợt 1 tối ưu 4 tab Chuyên đề 7 (`review-hk1-module.js`, `css/modules/review-hk1.css`):** khóa thanh **5 tab gọn 1 hàng** (`display: flex !important; flex-wrap: nowrap`); sửa lỗi làm tròn `101%` (dùng phần dư lớn nhất luôn đúng **100%**), trừ điểm **`CL`** cho câu thiếu ảnh/bảng (`-25đ`) & trùng ý (`-15đ`), sửa ký tự ô vuông lỗi font (`📊`), xưng hô trung tính `thầy/cô`; đổi nhãn Tab 2 thành `🔎 Bộ lọc luyện tập (4 dạng)`; thêm bộ lọc `Tất cả / ⭐ Trường Chuyên / 📘 Chuẩn / Sở GD&ĐT` + ô tìm kiếm & căn đều đáy thẻ ở Tab 3; chuẩn hóa hiển thị `"tài khoảng"` → `"tài khoản"`, `"SH 11"` → `"SH11"`, đổi `✕` → **`🗑️`**, làm mờ nút `☁️ Xuất bản` khi disabled, đổi `Xem thô 500 GV` → `Quản lý bài nộp GV`.
     - **Đợt 2 thao tác Giáo viên (`review-hk1-module.js`):** Tab 2 thêm **`💾 Lưu thành Bộ đề riêng`** & **`📤 Giao bộ lọc cho lớp`** (tự tạo & mở Link/QR); Tab 3 thêm **`📥 Mở Studio`** (nạp thẳng 28 câu vào Tab 4 chỉnh sửa) & **`💾 Lưu riêng`** trên từng thẻ đề sưu tầm.
+  - **Học hỏi từ Sach3D — Đợt 1: 6 Giao diện nền, Font tiếng Việt & `Sách đúc túi Sinh (10-11-12)` (`20261225-ac8163eb`):**
+    - **`css/themes.css` + `js/core/theme-manager.js` (`window.APP_THEMES`):** Tích hợp bộ font Google **`Be Vietnam Pro`** + **`Barlow Condensed`**, mặc định sáng dịu **`Ngọc lục bảo / Lưới vở`**, nút **`🎨 Giao diện`** đổi nhanh **6 nền** (`Ngọc lục bảo`, `Đêm sao`, `Tinh vân`, `Bình minh`, `Bàn gỗ`, `Sáng tối giản`), lưu `localStorage` (`sh12_app_theme_v1`), tự đồng bộ độ tương phản header/nút.
+    - **`v20261225-37f2e427` (học hỏi Timeline liên tục từ HeyProf + lọc chặt Khối/Tiến độ):** Viết lại `pocket-book-sims.js` trên **1 trục Timeline vật lý liên tục (`0→1000`)** phối màu đồng bộ KNTT (*mạch cũ xanh ngọc • mạch mới xanh dương • mồi RNA vàng hổ phách*), thanh kéo scrubber `%`, **7 nút bấm enzyme** (`Topoisomerase, Helicase, SSB, Primase, DNA pol III, DNA pol I, Ligase`) tự tua đúng pha, công tắc `Nhãn` & `A-T-G-C`, tab **Meselson–Stahl** (`Bán bảo toàn / Bảo toàn / Phân tán`). Gộp gọn **Bài 1 & Bài 2 còn 8 trang đầy đặn** (bỏ 2 trang trống cuối). Giữ nguyên **Fullscreen** qua `document.documentElement` khi chuyển Sách ↔ Luyện tập. Tự thu gọn thanh **`⚙️ Nguồn câu hỏi & Tùy chọn`** (`teacher-bank.js` khi `body.focus-practice-mode`), tự ẩn đáp án và chọn đúng `scope` của bài (`b01 → replication`, **25/25 câu**). `challenge-engine.js` & `duel-arena.js` **bắt buộc lọc theo Khối (`10/11/12`) & tiến độ học kì hiện tại** (`hk1` tháng 9–1 không bốc *Tiến hóa/Sinh thái* chưa học).
+    - **`scripts/build_dist.py`:** bỏ qua URL `https://` bên ngoài khi đóng gói HTML offline đơn tệp.
     - **Sửa triệt để `⚔️ Đấu Online` & Nâng cấp `Thiệp QR Zalo` (`20261224-d168d6c0`, `duel-arena.js`, `app-shell.js`):** khớp đúng schema `APP_CHALLENGE` (`q.prompt`, `opt.label`, nhãn `A–H`, hình minh họa SVG `renderVisualHtml`, hỗ trợ câu trả lời số/ngắn có ô nhập + `Trả lời`/`Bỏ qua`, chấm điểm chuẩn `CHALLENGE.gradeQuestion`); nút `💬 Gửi qua Zalo` trên điện thoại ưu tiên `navigator.share` gửi thẳng vào app Zalo; trên PC thêm nút **`🖼️ Copy thiệp QR (dán Zalo)`** (Canvas PNG 760×380, fallback tải PNG).
     - **`📘 Xưởng Soạn KHBD 2026` — Bộ Hồ sơ Dạy học 7-trong-1 (`20261224-f36e53c6`, `lesson-curriculum.js`, `lesson-planner.js`, `lesson-kit.js`, `css/lesson-planner.css`, `cloud.js`):** nút **`📘 Soạn KHBD`** trên thanh công cụ GV (đồng bộ `hub_teachers/{uid}.lessonPlans`, không cần đổi Firestore Rules). Hỗ trợ **3 mô hình bài dạy**: `CV 5512` (4 hoạt động), `🧪 STEM` & `🎨 STEAM` (CV 3089 — 5 hoạt động + bảng `S–T–E–(A)–M` + tiêu chí sản phẩm); **Checklist kiểm định 2026 (`100/100`)** + 8 chip Năng lực số **TT 02/2025**; **nâng cấp chuẩn sư phạm thực tế**: bỏ quốc hiệu/ghi chú kỹ thuật, dùng dấu gạch `-`, đề mục **khớp SGK KNTT** (`I/II/III`), **sơ đồ DNA SVG** & ô chọn/dán **`Ctrl+V` ảnh SGK** dùng chung; **`PHT & Rubric`** 100% hướng HS + thang điểm chi tiết **`10,0đ`** (`4,0+2,5+2,0+1,5`); **`Vở ghi điền khuyết`** 100% từ khóa Sinh học thật (Bản HS/GV); **`Bài giảng PowerPoint`** phong cách **Canva 16:9** trực quan cho HS (`📽️ Chiếu web` + xuất `.pptx` thật qua `PptxGenJS`); **`Câu hỏi 4 phần`** chuẩn tỉ lệ nhận thức **`4:3:2:1`** (dữ liệu chuẩn vàng **19 câu DNA thật** cho Bài 1 Sinh 12, thẩm định đẩy thẳng vào Kho GV) + 1 chạm **`📓 Ghi Nhật ký dạy học`**.
 - **Lưu ý / Việc tiếp theo khi mở phiên mới:**
-  1. Kiểm chứng thực tế trên web GitHub Pages (`v20261224-f36e53c6`): thử **`📘 Soạn KHBD 2026`** (*CV 5512 / STEM / STEAM*, *dán ảnh SGK*, *PHT & Rubric 10đ*, *Vở ghi điền khuyết*, *PowerPoint Canva `.pptx`*, *Câu hỏi 4 phần `4:3:2:1` đẩy vào Kho GV*), **`⚔️ Đấu Online`** 6/6 câu & **`🖼️ Copy thiệp QR (dán Zalo)`**.
-  2. Nếu cần agent test trực tiếp trên Chrome: mở Chrome với Remote Debugging (`chrome://inspect/#remote-debugging`), hoặc bật lại máy chủ cục bộ tại `http://127.0.0.1:8828/`.
-  3. Trên Firebase Console: nhớ copy lại **Firestore Rules** mới nhất trong mục **🔐 Quản trị → Bảo mật Firestore** (đã bổ sung `hub_qstats`, `hub_exchange_logs`, `publishToStudents == true` cho `hub_review_sets`, `allow delete: if isAdmin();` cho `hub_users`, quyền tự đọc `hub_users/{uid}` cho HS đăng nhập Google, và nới biên độ `expiresAtMs`) rồi bấm **Publish**.
-  4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` để GitHub Pages tự cập nhật.
+  1. Bản cục bộ mới nhất **`v20261225-7c2f85ee`** *(CHƯA `git push` lên GitHub Pages — chờ user duyệt)*: đã **chuẩn hóa đồng bộ trọn bộ Bài 1, 2, 3, 4** lên chuẩn **`★ Đầy đủ`** (chi tiết quy chuẩn xem **mục 5** bên dưới):
+     - **Bố cục sách (`deep-1` & `quiz-p1`):** bổ sung đầy đủ các mục SGK vào `deep-1` (Bài 3: *Thí nghiệm Jacob–Monod, Ý nghĩa & Ứng dụng*; Bài 4: *Cơ chế dạng hiếm `G*`, `5-BU`, Hậu quả & Vai trò*), chuyển hộp **`❓ Em có biết?`** (trái) & **`🌍 Khoa học và đời sống`** (phải) về `deep-1` xóa khoảng trống 35–45%, và sửa **`quiz-p1` chia cân đối `5 câu / 5 câu`** (compact fit, hết lệch `4/6`). Sửa lỗi khoa học **Câu 9 Bài 4** (nêu rõ đoạn bắt đầu từ codon 4 *HBB*).
+     - **Mô phỏng Bài 3 (`Operon lac`):** mặc định lớp **`Cơ bản SGK (± Lactose)`** + công tắc **`+ Mở rộng Glucose (cAMP–CAP)`**; bổ sung ribosome dịch mã `mRNA lacI → R`, chuyển hoá `Lactose → Allolactose`, `RNA pol` dừng trước `O`, **1 sợi `mRNA polycistronic` (`Z–Y–A`)**, vòng phản hồi `β-gal` cắt `Lactose → Glu + Gal`, sửa `lacI⁻` (`R⁻ hỏng`), và thêm tab **`Đồ thị (Curve)`** trong `🔍 Phóng to`.
+     - **Mô phỏng Bài 4 (`Đột biến gene`):** vẽ đủ **2 mạch DNA đối song (`mã hoá 5′→3′` + `khuôn 3′→5′` có LK H)** → `mRNA 5′→3′`; phân biệt **đúng 3 kiểu hình hồng cầu** (`HbS` → hình liềm; vô nghĩa/dịch khung → **hồng cầu nhỏ nhợt nhạt `β-thalassemia`**; đồng nghĩa → bình thường; sai nghĩa khác → đổi CN); hiện **nu lẻ cuối** khi lệch khung, dòng **`Gốc: <aa>` mờ**, mẫu **`Mất 3 nu`**, chú giải nhóm R; mở rộng tab 2 thành **`Nguyên nhân & Sửa sai`** đủ 3 chế độ động (**`5-BU` 3 lần tái bản**, **`Dạng hiếm G*`**, **`UV & NER` 6 bước**).
+  2. **Bước tiếp theo khi user duyệt:** (a) `git commit` & `git push origin main` lên GitHub Pages; (b) áp dụng đúng **mục 5 (`Golden Lesson Standard`)** khi mở rộng sang **Bài 5 (*Công nghệ DT: PCR/CRISPR*)**, **Bài 7–11 (*Phân bào / Mendel / Hoán vị*)**, hoặc **Bài 18 (*Hardy–Weinberg*)**; (c) tùy chọn dọn tệp cũ `js/core/pocket-book-data.js`.
+  3. Lưu ý khi kiểm thử Auth cục bộ: luôn mở **`http://localhost:8828/`** (KHÔNG dùng `127.0.0.1` vì Firebase Google OAuth chỉ cấp quyền cho `localhost`).
+  4. Sau mỗi lần sửa code về sau: chạy `python scripts/build_dist.py` rồi `git push origin main` (khi user duyệt) để GitHub Pages tự cập nhật.
+
+---
+
+## 4. Kế Hoạch Đã Chốt (`/grill-me`, 25/12/2026) — Nâng Cấp Mô Phỏng Bài 2 (`Phiên mã` & `Dịch mã`)
+
+> **Trạng thái:** ✅ **ĐÃ HOÀN THIỆN & KIỂM THỬ PASS TRỌN BỘ 4 MÔ PHỎNG BÀI 1–4 (`v20261225-7c2f85ee`, 25/12/2026)** trên **PC (`1280×800`)** và **Mobile (`390×844`)** với **0 lỗi Console**. Chờ user duyệt trước khi `git push` hoặc mở rộng sang Bài 5/7–11/18.
+
+### A. 4 Quyết định đã chốt (được user phê duyệt)
+1. **Kiến trúc & độ chi tiết:** Nâng cấp **Canvas 2D mặt cắt ngang độ phân giải cao (100% offline, mượt trên điện thoại)** — giữ nguyên phối màu **Ngọc lục bảo Sinhhocthuvi-KNTT** (không chuyển sang WebGL Three.js nặng).
+2. **Bố cục phân tầng (2 tầng):**
+   - **Trong trang sách (gọn gàng):** chỉ hiện nút thiết yếu (`Phiên mã | Dịch mã`, `Nhân thực | Nhân sơ`, `▶ Chạy / ↺`, thanh tua `%`, chip các giai đoạn, `🏷 Nhãn`, `🔍 Phóng to`, 1 dòng giải thích chuẩn).
+   - **Trong cửa sổ `🔍 Phóng to` (phòng thí nghiệm tương tác đầy đủ):** mở thêm **cắt nối chọn lọc `Biến thể A / B`** (đủ exon vs bỏ exon 2), chế độ **`Polysome`** (nhiều ribosome trượt cùng 1 mRNA), **bảng đối chiếu `DNA → mRNA → aa`**, và **chạm đổi 1 base** để quan sát đột biến trực tiếp (im lặng / sai nghĩa / vô nghĩa).
+3. **Trình tự mẫu & chuẩn thuật ngữ SGK 12 KNTT:**
+   - Trình tự ngắn, dễ nhớ: **`AUG – UUC – GGA – ACG – UAA`** (`Met – Phe – Gly – Thr – STOP`; bên **Phiên mã** mở rộng thêm đoạn **exon 1 – intron – exon 2 – intron – exon 3** để minh họa splicing).
+   - Hiển thị đầy đủ **3 khoang `E – P – A`**, **chiều đối song `5′→3′` / `3′→5′`**, phân biệt **`Met` (nhân thực) vs `fMet` (nhân sơ)** trong chú thích gọn, và **yếu tố giải phóng (Release Factor)** tại mã dừng `UAA`.
+4. **Phạm vi đợt tới:** Tập trung làm hoàn chỉnh **dứt điểm Bài 2 (`Phiên mã` + `Dịch mã`)**, sửa luôn lỗi rớt dòng tiêu đề & nút `🔍 Phóng to`, kiểm thử trực tiếp trên **PC & Mobile `390×844`** để user duyệt trước khi nhân rộng sang **Bài 3 (*Operon lac*) / Bài 4 (*Đột biến gene*)**.
+
+### B. Danh sách lỗi hiện tại cần xóa bỏ ở `pocket-book-sims.js` (dòng 489–691)
+- **Phiên mã (`tx`):** chỉ là 1 khối bầu dục cam giữa 2 đoạn xoắn (thiếu bóng phiên mã mở lộ **mạch khuôn `3′→5′` vs mạch mã hoá `5′→3′`**); thiếu chữ cái nucleotide (`A-U, T-A, G-C, C-G`); thiếu **vùng khởi động `P` / điểm `+1` / vùng kết thúc `T`**; mRNA chỉ là vạch thẳng xanh bay lên trên (thiếu **lai DNA–RNA**); thiếu chế biến tiền mRNA nhân thực (**mũ `5′`, cắt intron nối exon, đuôi `poly-A`**); thiếu phân biệt **nhân sơ** (kẹp tóc kết thúc & dịch mã đồng thời); nhãn `DNA đóng xoắn lại` hiện cứng từ `t = 0`.
+- **Dịch mã (`tl`):** ribosome chỉ là 2 elip nhỏ đè lên **1 codon** (phải ôm 2–3 codon với 3 khoang **`E–P–A`**); tRNA chỉ là ô chữ nhật vàng phẳng (phải dáng **chữ L / lá chẻ ba** với vòng **anticodon `3′→5′`**); nhảy cứng theo `Math.round(pos)` (thiếu chu trình **3 nhịp lặp lại mỗi codon**: *vào `A` → tạo liên kết peptide / chuyển chuỗi từ `P` sang `A` → dịch chuyển 1 codon `A→P`, `P→E` & đẩy tRNA trống rời `E`*); hạt amino acid sát nhau & bị cụt chữ (`M..`, `P..`, `G..`); tại **`UAA`** vẽ `tRNA:—` thay vì **yếu tố giải phóng**; thiếu chế độ **Polysome**.
+- **Giao diện khung sách (`pocket-book.css`):** tiêu đề `Mô phỏng liên tục • Phiên mã & Dịch mã` và nút `🔍 Phóng to` bị rớt dòng xấu (`Phóng / to`, `Dịch / mã`) trên khung nửa trang → rút gọn tiêu đề & thêm `white-space: nowrap; flex-shrink: 0`.
+
+### C. Đặc tả thiết kế mới cho Bài 2 (học hỏi cấu trúc HeyProf, màu KNTT)
+- **Bảng màu thống nhất (`KNTT Emerald-Academic`):** Mạch mã hoá `#0f766e` (xanh ngọc đậm) • Mạch khuôn `#14b8a6` (xanh ngọc sáng) • mRNA `#0284c7` (xanh dương) • Intron xám dịu `#94a3b8` • Mũ `5′` & RNA pol vàng hổ phách `#f59e0b`/`#d97706` • Tiểu phần lớn ribosome `#0f766e`, tiểu phần bé `#64748b` • Base chữ rõ nét: `A` đỏ san hô, `T` vàng, `G` xanh lá, `C` xanh dương, `U` tím • Yếu tố giải phóng hồng dịu `#e11d48` • Nền canvas `#f2f8f7` / `#f4f6fb`.
+- **Phiên mã (`tx`) — 1 trục timeline `0 → 1000`:**
+  - *Nhân thực (6 pha):* `1. Khởi đầu (P/+1)` → `2. Tháo xoắn & Mở bóng` → `3. Kéo dài (lai DNA–RNA ~8 bp, A–U/T–A/G–C/C–G)` → `4. Cắt nối intron/exon & Mũ 5′` (chọn Biến thể A/B trong Zoom) → `5. Kết thúc (T) & Gắn đuôi poly-A` → `6. Xuất nhân (mRNA trưởng thành)`.
+  - *Nhân sơ (4 pha):* `1. Nhận diện P (−35/−10)` → `2. Mở bóng tại +1` → `3. Kéo dài (không intron)` → `4. Kẹp tóc kết thúc & Ribosome bám dịch mã đồng thời`.
+- **Dịch mã (`tl`) — 1 trục timeline `0 → 1000` chia nhịp rõ:**
+  - *Khởi đầu:* tiểu phần bé bám mRNA (`5′→3′`, mũ `5′` ở nhân thực / vùng Shine–Dalgarno ở nhân sơ), **tRNA khởi đầu (`Met` / `fMet`, anticodon `3′-UAC-5′`)** khớp **`AUG`**, tiểu phần lớn lắp vào đặt tRNA vào **`P`**, khoang **`A`** trống.
+  - *Kéo dài (mỗi codon đủ 3 nhịp con mượt):* (a) **tRNA-aa mới vào khoang `A`** khớp đối song từng base → (b) **Peptidyl transferase (rRNA)** nối liên kết peptide, chuyển chuỗi từ `P` sang `A` → (c) **Dịch chuyển đúng 1 codon** (`A→P`, `P→E`), **tRNA trống rời `E`**. Hạt aa giãn cách thoáng (chữ `Met`, `Phe`, `Gly`, `Thr` sắc nét, không cụt).
+  - *Kết thúc (`UAA`):* **Yếu tố giải phóng (Release Factor)** vào khoang `A` → thủy phân cắt giải phóng chuỗi polypeptide → tách rời 2 tiểu phần ribosome khỏi mRNA.
+  - *Trong `🔍 Phóng to`:* công tắc **`Polysome`** (4–5 ribosome đồng thời trên 1 mRNA từ chuỗi ngắn ở `5′` đến chuỗi dài ở `3′`), **bảng đối chiếu `DNA → mRNA → aa`** + **chạm đổi 1 base** cập nhật live.
+- **Tệp dự kiến sửa:** `js/core/pocket-book-sims.js`, `css/pocket-book.css` (chỉ kiểm tra dòng chạm nút Zoom & layout sim). **QA bắt buộc:** PC (`1280×720+`) & Mobile (`390×844`), kiểm tra `0` lỗi Console, kiểm tra `🔍 Phóng to` giữ đúng trạng thái `t`/`proc`/`org`, chạy `python scripts/build_dist.py`.
+
+### D. Bản đồ mô phỏng HeyProf.app lưu sẵn (dùng cho các phiên sau, không cần quét lại)
+- **Bài 1 (DNA & Tái bản):** `dna-helix-3d`, `dna-replikation`, `replikation`, `meselson-stahl`, `telomer-endproblem`
+- **Bài 2 (Phiên mã, Dịch mã, Mã DT):** `transkription`, `translation`, `code-sonne`, `nirenberg-experiment`, `leserahmen-satz`
+- **Bài 3 (Điều hoà — Operon lac):** `genregulation-operon` (*lac* & *trp*, bảng chân trị, đường cong động học, 7 bài đột biến `lacI⁻`/`lacOᶜ`)
+- **Bài 4 (Đột biến gene):** `mutation-visualizer` (*HBB* → HbS → hồng cầu liềm, NST, UV), `sichelzelle-kapillare`
+- **Bài 5 (Công nghệ DT):** `gentechnik-klonierung`, `pcr-gelelektrophorese`, `crispr-cas9`
+- **Bài 7–13 (NST, Mendel, Phả hệ):** `nukleosom-chromatin`, `mitose`, `meiose`, `punnett-square`, `kreuzungs-werkstatt`, `stammbaum-analyse`
+- **Bài 18–22 (DT Quần thể & Tiến hoá):** `hardy-weinberg-drift`, `malaria-heterozygotenvorteil`, `selektions-simulator`, `artbildung-isolation`, `kladogramm-leser`
+- **Bài 24–31 (Sinh thái):** `oekosystem-kreislaeufe`, `lotka-volterra`
+- *(Tất cả nằm dưới gốc `https://www.heyprof.app/en/demo/<slug>`.)*
+
+---
+
+## 5. Bộ Quy Chuẩn Biên Soạn Sách Đúc Túi (`Master Standard` — Chốt 26/12/2026, `v20261226-d98f7e92`)
+
+> Áp dụng **bắt buộc** cho mọi chương/bài mở rộng tiếp theo (**đã hoàn tất & QA PASS: Chương I `Bài 1–6` + Chương II `Bài 7–14` = `107 trang`, 9 mô phỏng tương tác**).
+
+### 5.1. Kiến Trúc Phân Trang Linh Hoạt & Tách Ôn Tập Chương
+1. **Dùng luồng trang đơn `buildPages()`** — **KHÔNG** dùng `buildSpreads()` cứng `8 trang/bài`; bài mới bắt đầu ngay ở trang kế tiếp (lẻ hoặc chẵn đều được, `.pb-page-left` & `.pb-page-right` tự căn khít header tràn mép).
+2. **Số trang tuỳ biến theo dung lượng SGK thực tế (`≤ 10 trang/bài`):** bài ngắn/thực hành `2 trang`, bài chuẩn `3 trang`, bài dài nhiều cơ chế `4–5 trang`.
+3. **Tách riêng `Ôn tập Chương X`** (đủ 4 dạng thức *Trắc nghiệm • Đ/S • TLN • Tự luận*, gắn tag nguồn `[Bài X]`, dùng **`chunkEven(arr, maxPerPage)`** để chia đều các trang, **tuyệt đối không để trang cuối mồ côi 1–2 câu**).
+4. **Ẩn hoàn toàn badge mức độ nhận thức (`.pb-q-lv`: `NB/TH/VD/VDC`)** trên giao diện học sinh trong Sách đúc túi *(giữ nguyên thuộc tính `lv` trong `pocket-book-quizzes.js` để GV lọc ma trận đề)*.
+
+### 5.2. Giao Diện Mục Lục (`TOC`) & Trang Đọc Phong Cách Sách In
+1. **Mục lục 2 chế độ:** **`⊞ Dạng thẻ`** (mặc định tối giản: chỉ `BÀI X` + tiêu đề + pill gọn **`X trang`**, **BỎ hoàn toàn** `★ Đầy đủ`, `✓ Sâu`, `✓ Thực hành`, `Tóm tắt`; `white-space: nowrap` cho `Mở đọc →` / `Làm bài →`) và **`☰ Sách in`** (2 cột chấm `.......` + số trang bắt đầu như Sach3D, 1 cột trên mobile).
+2. **Trang mở đầu (`hero`):** header màu tràn mép (số `01` lớn + phụ đề tiếng Anh) + thẻ **`◎ YÊU CẦU CẦN ĐẠT`** + `Mở đầu`/`I.` + `Em có biết?` (nếu cân đối).
+3. **Trang nối tiếp (`cont`):** running header nhỏ gọn `Bài X · Tên bài (tiếp theo)` (`Chương X` không rớt dòng) + bảng tổng hợp + công thức + **`▶ Ví dụ giải mẫu` thu gọn (`<details>`)** + `Khoa học & Đời sống` + `Tự kiểm tra` + hàng nút cuối.
+
+### 5.3. Chuẩn Chống Trang Trống (`Anti-Blank-Space Standard`)
+1. **Ngưỡng cứng:** Mọi trang đơn **`fill ≥ 75%`** (đo bằng `.pb-page-inner.scrollHeight`, không tính kéo giãn CSS Grid); mọi cặp trang đôi **`delta ≤ 15%`**; hướng tới khung gọn **`600–680px`** trên `1280×800` *(chấp nhận ~`740–870px` khi trang có bảng/mô phỏng dày miễn 2 trang cân đối và không rỗng giữa trang)*.
+2. **CẤM `margin-top: auto`** trên hộp nội dung (`.pb-dyk-box`, `.pb-life-box`, `.pb-core-box`) — chỉ giữ cho `.pb-page-foot` và `.pb-page-actions`.
+3. **2 lớp bảo vệ bắt buộc:**
+   - Lọc mọi mảng `blocks[]` qua **`safeBlocks(pg, desired)` (`hasBlockData`)** — cấm tạo trang chứa block rỗng/chưa có dữ liệu.
+   - Mọi trang `sim` phải kèm **`simExtras`** (`prompt` + **`📌 Điểm chốt mô phỏng` (`SIM_TAKEAWAYS`)** hoặc **`table`** đẩy từ trang `cont` sang).
+4. **Kiểm định:** Dùng **`window.APP_POCKET_BOOK.auditLayout(fromSpread, toSpread)`** trong DevTools Console (hoặc đo DOM thực tế từng cặp trang đôi) trước khi chuyển sang chương tiếp theo.
+
+### 5.4. Chuẩn Mô Phỏng Tương Tác Canvas 2D & Độ Chính Xác Khoa Học
+1. **100% Canvas 2D offline độ nét cao**, phối màu đồng bộ **Emerald-Academic KNTT** (`#0f766e` xanh ngọc • `#ea580c` cam đất ấm • `#0284c7` xanh dương • `#eab308` vàng hổ phách • `#dc2626` đỏ cảnh báo • nền `#f2f8f7`), **KHÔNG vẽ tiêu đề trùng bên trong canvas** đè nút `▶ Chạy` / `↺` / `🏷 Nhãn` trên mobile `390×844`.
+2. **Học hỏi SciSim & HeyProf — hình ảnh sinh học thật thay vì ô chữ khô khan:**
+   - Trực quan hoá **hạt đậu tròn/nhăn, hoa tím/trắng** (Mendel), **đủ 4 chromatid trao đổi đoạn khảm 2 màu** (Hoán vị), **sợi kéo dãn liên tục 1 chiều** (Đóng xoắn NST, cấm dùng hình chữ nhật trơn!), **2 mạch DNA đối song `5′→3′`/`3′→5′`**, **cơ chất chuyển hoá & ribosome dịch mã** (Operon lac), **hồng cầu đúng 3 kiểu hình** (Đột biến gene).
+   - **Tương tác dữ liệu thật:** cỡ mẫu `10 → 100 → 1000 → 7324`, thanh trượt tần số/chu kì, nút đối chiếu **`Lí thuyết vs Thực nghiệm`**, và công tắc kiểm chứng sai sót (`EcoRI ≠ HindIII`, `lacI⁻`, `NHEJ/HDR`).
+3. **Khuôn thẻ thống nhất:** `.pb-sim-head` & `.pb-sim-head-actions` có `flex-wrap: wrap`; `🔍 Phóng to` (`pb-nowrap-btn`) mở phòng lab chuyên sâu; `mountActiveSims()` tự mount được trên **cả trang trái lẫn trang phải**; mọi `smooth(t, a, b)` hoàn tất trước điểm giữa pha `(start + end) / 2`.
+4. **Checklist kiểm thử trước khi chốt:** `0` lỗi Console • PC `1280×800` + Mobile `390×844` (`0px` tràn ngang) • nhãn canvas không va chạm • cập nhật `SIM_PROMPTS` khớp đúng nút/tab mới • `python scripts/build_dist.py` • cập nhật `PROJECT_CONTEXT.md`.
+
+---
+
+## 6. Ghi Nhớ Trạng Thái Đóng Phiên (26/12/2026 — Máy chủ cục bộ đang mở)
+- **Bản mới nhất đã đóng gói & xuất bản (`origin/main`):** **`20261226-53d8f033`** (`dist/sinhhocthuvi-kntt-ban-chinh-thuc.html` `3512.3 KB` + `dist/sinhhocthuvi-kntt-web.zip` `898.3 KB`, `73` files).
+- **Đã hoàn tất & QA PASS (`0` Console errors, PC `1280×800` & Mobile `390×844` — toàn sách `116 trang`, 100% Phần Bốn `Bài 1–18`):**
+  - **Chương I (`Bài 1–6` + `Ôn tập Chương I`):** `3, 5, 3, 3, 4, 2` trang + `17 trang` ôn tập (`50 MCQ • 5 Đ/S • 20 TLN • 20 TL`) • 5 mô phỏng Canvas 2D (`b01..b05`).
+  - **Chương II (`Bài 7–14` + `Ôn tập Chương II`):** `3, 4, 2, 2, 4, 3, 4, 2` trang + `14 trang` ôn tập chia đều (`42 MCQ • 7 Đ/S • 14 TLN • 14 TL`) • 4 mô phỏng Canvas 2D chuẩn SciSim (`b07` kéo dãn liên tục, `b08` Vườn đậu + Punnett hạt đậu thật, `b11` Giảm phân 4 chromatid khảm 2 màu + `f`, `b13` Phả hệ 3 thế hệ) + vẽ lại `SVGS.chrom` (Bài 12) + ẩn badge `.pb-q-lv`.
+  - **Chương III (`Bài 15–17` + `Ôn tập Chương III`):** `3, 2, 2` trang + `5 trang` ôn tập (`12 MCQ • 2 Đ/S • 4 TLN • 4 TL`) • mô phỏng **`b15`** (*Hoa phấn Correns + Phả hệ mtDNA*), gỡ sơ đồ nhầm `SVGS.hardy` ở `b17`.
+  - **Chương IV (`Bài 18` + `Ôn tập Chương IV`):** `3 trang` + `5 trang` ôn tập (`10 MCQ • 1 Đ/S • 4 TLN • 4 TL`) • mô phỏng **`b18`** (*Cân bằng Hardy–Weinberg ô diện tích/parabol — đã sửa khớp nhãn `q²` trái / `p²` phải + Phiêu bạt di truyền `N = 20 / 200 / 2000`*). Đã cân đối lại `b15` & `b18` (`simExtras: ['prompt', 'takeaways', 'table']`, `sec3` sang `p1`) để giảm gap từ `34–36%` xuống `≤ 13%`.
+- **Việc tiếp theo ở phiên mới:**
+  1. Mở rộng **Phần Năm: Tiến hoá (`Chương V: Bài 19–22` + `Ôn tập Chương V`)** kèm mô phỏng **Chọn lọc tự nhiên / Hình thành loài / Cladogram** theo trọn bộ **mục `5.1–5.4`**.
+  2. Sau đó mở rộng **Phần Sáu: Sinh thái học (`Chương VI–VIII: Bài 23–35`)** kèm mô phỏng **Lotka–Volterra / Chu trình sinh địa hoá**.
+  3. Tùy chọn thêm `scope: 'biotech'` vào `molecular-extra.js` và dọn tệp cũ không còn nạp: `js/core/pocket-book-data.js`.

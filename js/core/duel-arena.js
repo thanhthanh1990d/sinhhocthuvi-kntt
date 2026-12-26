@@ -305,8 +305,10 @@
     const me = getMe();
     if (!me) return;
     const ch = window.APP_CHALLENGE;
+    const STU = window.APP_STUDENT;
+    const curGrade = Number(cfg.grade) || (STU && STU.getGrade ? Number(STU.getGrade()) : 12);
     const qSet = ch && ch.generateChallengeSet
-      ? ch.generateChallengeSet({ topicId: cfg.topicId || 'all', count: cfg.count || 6, seed: cfg.seed })
+      ? ch.generateChallengeSet({ topicId: cfg.topicId || 'all', count: cfg.count || 6, seed: cfg.seed, grade: curGrade })
       : [];
     if (!qSet.length) {
       alert('Không tạo được bộ câu hỏi thách đấu.');

@@ -604,7 +604,12 @@
     if (window.APP_QSTATS) window.APP_QSTATS.registerCatalogQuestions('molecular', DATA.QUIZZES);
     const isTeacher = shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher';
     const merged = BANK ? BANK.getMergedTopicQuestions('molecular', DATA.QUIZZES, state.quizSource) : DATA.QUIZZES;
-    const list = merged.filter(q => state.quizScope === 'all' || q.scope === state.quizScope || (q.isCustomTeacher && state.quizSource !== 'all' && state.quizSource !== 'builtin'));
+    const list = merged.filter(q => {
+      if (q.isCustomTeacher && state.quizSource !== 'all' && state.quizSource !== 'builtin') return true;
+      if (state.quizScope === 'all') return true;
+      if (state.quizScope === 'tx_tl') return q.scope === 'transcription' || q.scope === 'translation';
+      return q.scope === state.quizScope;
+    });
     const scopeKey = `${state.quizSource}_${state.quizScope}`;
     const sessInfo = PRAC
       ? PRAC.buildSessionList('molecular', scopeKey, list)
@@ -635,6 +640,7 @@
           <select id="mol-quiz-scope" class="compact-select">
             <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả chủ đề Chương 1 (${list.length} câu)</option>
             <option value="replication" ${state.quizScope === 'replication' ? 'selected' : ''}>Tái bản DNA & Công thức tính</option>
+            <option value="tx_tl" ${state.quizScope === 'tx_tl' ? 'selected' : ''}>Phiên mã, Mã DT & Dịch mã (Bài 2)</option>
             <option value="transcription" ${state.quizScope === 'transcription' ? 'selected' : ''}>Phiên mã DNA → mRNA</option>
             <option value="translation" ${state.quizScope === 'translation' ? 'selected' : ''}>Mã di truyền & Dịch mã</option>
             <option value="mutation" ${state.quizScope === 'mutation' ? 'selected' : ''}>Đột biến điểm</option>

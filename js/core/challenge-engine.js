@@ -45,17 +45,45 @@ window.APP_CHALLENGE = (function () {
     return copy;
   }
 
-  function generateChallengeSet({ topicId = 'all', scopeId = 'all', count = 6, seed = '' } = {}) {
+  function getDefaultSchoolTerm() {
+    const m = new Date().getMonth() + 1; // 1..12
+    // Năm học VN: Tháng 9–1 là HK I; Tháng 2–5 là HK II; Tháng 6–8 tổng ôn cả năm
+    if (m >= 9 || m <= 1) return 'hk1';
+    if (m >= 2 && m <= 5) return 'hk2';
+    return 'all';
+  }
+
+  // Các chuyên đề thuộc Học kì I lớp 12 (Bài 1–14: Chương I–II & Phả hệ)
+  const K12_HK1_TOPICS = new Set(['molecular', 'inheritance', 'pedigree', 'review-hk1']);
+
+  function generateChallengeSet({ topicId = 'all', scopeId = 'all', count = 6, seed = '', grade = null, termScope = null } = {}) {
     const TOPICS = window.APP_TOPICS;
     if (!TOPICS) return [];
     const rng = seed ? createSeededRng(seed) : Math.random;
     const ready = TOPICS.getReadyTopics();
     if (!ready.length) return [];
 
+    const STU = window.APP_STUDENT;
+    const activeGrade = Number(grade) || (STU && STU.getGrade ? Number(STU.getGrade()) : 12);
+    const activeTerm = termScope || getDefaultSchoolTerm();
+
     let chosenTopics = ready;
+    let effectiveScope = scopeId;
+
     if (topicId && topicId !== 'all') {
       const target = ready.find(t => t.id === topicId);
       if (target) chosenTopics = [target];
+    } else if (activeGrade === 10 || activeGrade === 11) {
+      // Khối 10 / 11 CHỈ lấy đúng ngân hàng Khối 10 / 11, tuyệt đối không lẫn Khối 12
+      const hk1Mod = ready.find(t => t.id === 'review-hk1');
+      if (hk1Mod) {
+        chosenTopics = [hk1Mod];
+        effectiveScope = `g${activeGrade}_all`;
+      }
+    } else if (activeTerm === 'hk1') {
+      // Khối 12 trong Học kì I: chỉ lấy Chương I–II + Phả hệ + HK1 (không bốc Tiến hóa/Sinh thái chưa học)
+      const filtered = ready.filter(t => K12_HK1_TOPICS.has(t.id));
+      if (filtered.length) chosenTopics = filtered;
     }
 
     const perTopicCounts = new Map();
@@ -68,9 +96,10 @@ window.APP_CHALLENGE = (function () {
     chosenTopics.forEach(t => {
       const need = perTopicCounts.get(t.id) || 0;
       if (need <= 0 || typeof t.generateChallengeQuestions !== 'function') return;
+      const reqScope = (chosenTopics.length === 1) ? effectiveScope : (t.id === 'review-hk1' ? `g${activeGrade}_all` : 'all');
       const qs = t.generateChallengeQuestions(rng, {
         count: need,
-        scopeId: chosenTopics.length === 1 ? scopeId : 'all'
+        scopeId: reqScope
       }) || [];
       qs.forEach(q => {
         pool.push({
