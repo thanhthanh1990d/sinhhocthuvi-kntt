@@ -565,7 +565,46 @@ window.APP_POCKET_BOOK = (function () {
     return [pages[spreadIdx * 2] || null, pages[spreadIdx * 2 + 1] || null];
   }
 
+  const VALID_VISIBILITY = ['admin', 'teachers', 'public'];
+
+  function getVisibilityMode() {
+    const cloud = window.APP_CLOUD;
+    const pSet = cloud && typeof cloud.getCachedPlatformSettings === 'function'
+      ? cloud.getCachedPlatformSettings()
+      : null;
+    const raw = pSet && pSet.pocketBookVisibility;
+    return VALID_VISIBILITY.includes(raw) ? raw : 'admin';
+  }
+
+  function canAccess() {
+    const mode = getVisibilityMode();
+    if (mode === 'public') return true;
+    const cloud = window.APP_CLOUD;
+    if (cloud && typeof cloud.isSuperAdmin === 'function' && cloud.isSuperAdmin()) return true;
+    if (mode === 'teachers') {
+      const tState = cloud && typeof cloud.getCachedTeacherState === 'function' ? cloud.getCachedTeacherState() : null;
+      return Boolean(tState && tState.exists && tState.canUseTeacherTools);
+    }
+    return false;
+  }
+
+  function enforceAccess() {
+    if (canAccess()) return true;
+    hideReturnBar();
+    if (overlayEl && !overlayEl.classList.contains('hidden')) {
+      close();
+    }
+    return false;
+  }
+
   function renderHubBannerHtml() {
+    if (!canAccess()) return '';
+    const vis = getVisibilityMode();
+    const visBadge = vis === 'admin'
+      ? '<span class="pb-hub-vis-badge is-admin" title="Đang ẩn với Giáo viên và Học sinh — chỉnh trong Quản trị Admin → Điều khiển">🔒 Chỉ Admin</span>'
+      : (vis === 'teachers'
+        ? '<span class="pb-hub-vis-badge is-teachers" title="Đang mở cho Giáo viên & Admin duyệt trước — ẩn với Học sinh">👩‍🏫 Chỉ GV &amp; Admin</span>'
+        : '');
     return `
       <section id="pb-hub-banner" class="pb-hub-banner" role="button" tabindex="0" aria-label="Mở Sách đúc túi Sinh (10-11-12)">
         <div class="pb-hub-banner-left">
@@ -575,7 +614,10 @@ window.APP_POCKET_BOOK = (function () {
             <div class="pb-mini-spine g12">12</div>
           </div>
           <div>
-            <h3>📚 Sách đúc túi Sinh (10-11-12)</h3>
+            <div class="pb-hub-title-row">
+              <h3>📚 Sách đúc túi Sinh (10-11-12)</h3>
+              ${visBadge}
+            </div>
             <p>Bìa cứng 3D lật trang thật • <strong>Đúng 3 Phần – 8 Chương – 35 Bài SGK Sinh 12 KNTT</strong> • Số trang tuỳ biến theo dung lượng từng bài • Mô phỏng tương tác &amp; Ôn tập chương riêng!</p>
           </div>
         </div>
@@ -1552,6 +1594,16 @@ window.APP_POCKET_BOOK = (function () {
   }
 
   function open(opts = {}) {
+    if (!canAccess()) {
+      enforceAccess();
+      if (!opts || !opts.silent) {
+        const mode = getVisibilityMode();
+        alert(mode === 'teachers'
+          ? '📚 Bộ Sách đúc túi Sinh (10-11-12) hiện đang mở duyệt trước cho Giáo viên & Quản trị viên.'
+          : '📚 Bộ Sách đúc túi Sinh (10-11-12) hiện đang hoàn thiện và tạm thời chỉ mở cho tài khoản Quản trị.');
+      }
+      return false;
+    }
     hideReturnBar();
     state.sfxOn = loadSfx();
     if (typeof opts.onOpenTopic === 'function') state.onOpenTopic = opts.onOpenTopic;
@@ -1562,6 +1614,7 @@ window.APP_POCKET_BOOK = (function () {
     el.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     render();
+    return true;
   }
 
   function close(opts = {}) {
@@ -1621,5 +1674,5 @@ window.APP_POCKET_BOOK = (function () {
     return { total: results.length, fails: results.filter(r => r.status === 'FAIL'), results };
   }
 
-  return { renderHubBannerHtml, open, close, auditLayout };
+  return { renderHubBannerHtml, open, close, auditLayout, getVisibilityMode, canAccess, enforceAccess };
 })();

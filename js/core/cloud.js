@@ -944,6 +944,10 @@ window.APP_CLOUD = (function () {
     if (settingsObj && settingsObj.renewalContact !== undefined) {
       clean.renewalContact = String(settingsObj.renewalContact || '').trim().slice(0, 300);
     }
+    if (settingsObj && settingsObj.pocketBookVisibility !== undefined) {
+      const v = String(settingsObj.pocketBookVisibility || '').trim();
+      clean.pocketBookVisibility = ['admin', 'teachers', 'public'].includes(v) ? v : 'admin';
+    }
     if (settingsObj && settingsObj.uiLabels && typeof settingsObj.uiLabels === 'object') {
       const safeLabels = {};
       Object.entries(settingsObj.uiLabels).forEach(([k, v]) => {

@@ -63,6 +63,38 @@
 .pb-mini-spine.g11 { height: 50px; background: linear-gradient(180deg, #0d9488, #115e59); }
 .pb-mini-spine.g12 { height: 58px; background: linear-gradient(180deg, #166534, #064e3b); border: 1px solid #fbbf24; transform: rotate(7deg) translateY(-2px); }
 
+.pb-hub-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pb-hub-vis-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.pb-hub-vis-badge.is-admin {
+  background: rgba(254, 226, 226, 0.96);
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.pb-hub-vis-badge.is-teachers {
+  background: rgba(224, 242, 254, 0.96);
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
 .pb-hub-banner h3 {
   margin: 0;
   font-family: var(--font-display);

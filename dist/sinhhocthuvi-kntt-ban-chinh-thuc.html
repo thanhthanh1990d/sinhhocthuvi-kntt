@@ -11,7 +11,7 @@
   <meta property="og:description" content="Bấm vào liên kết để mở đúng bộ câu hỏi tương tác hoặc vào ngay kèo thách đấu cùng mã đề để so điểm và thời gian!" />
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261226-53d8f033";
+      window.__APP_BUILD_VERSION__ = "20261226-a6b08e7d";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -5507,6 +5507,38 @@ body[data-app-theme="nebula"] .helper-text {
 .pb-mini-spine.g11 { height: 50px; background: linear-gradient(180deg, #0d9488, #115e59); }
 .pb-mini-spine.g12 { height: 58px; background: linear-gradient(180deg, #166534, #064e3b); border: 1px solid #fbbf24; transform: rotate(7deg) translateY(-2px); }
 
+.pb-hub-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pb-hub-vis-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.pb-hub-vis-badge.is-admin {
+  background: rgba(254, 226, 226, 0.96);
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.pb-hub-vis-badge.is-teachers {
+  background: rgba(224, 242, 254, 0.96);
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
 .pb-hub-banner h3 {
   margin: 0;
   font-family: var(--font-display);
@@ -9650,6 +9682,20 @@ body[data-app-theme="nebula"] .pb-shelf-kicker { color: var(--text); }
               <span id="adm-cfg-saved" class="pill sync-pill hidden">✅ Đã lưu!</span>
             </div>
           </div>
+
+          <div class="section-box" id="adm-pocket-book-box">
+            <h3>📚 Quyền xem Sách đúc túi Sinh (10-11-12)</h3>
+            <p class="helper-text" style="margin-top:0">Tạm thời chỉ tài khoản Admin xem được trong lúc hoàn thiện. Khi sẵn sàng công bố, chỉ cần đổi chế độ và bấm <strong>Lưu quyền xem Cloud</strong> — áp dụng ngay toàn hệ thống mà không cần đẩy lại mã nguồn.</p>
+            <div class="practice-input-row" style="flex-wrap:wrap;gap:8px;align-items:center">
+              <select id="adm-pb-visibility" class="practice-input" style="max-width:360px">
+                <option value="admin">🔒 Chỉ Admin (ẩn hoàn toàn với Giáo viên &amp; Học sinh)</option>
+                <option value="teachers">👩‍🏫 Admin &amp; Giáo viên (duyệt trước, ẩn với Học sinh)</option>
+                <option value="public">🌐 Công khai cho tất cả (Học sinh &amp; Giáo viên)</option>
+              </select>
+              <button type="button" id="btn-adm-save-pb-vis" class="ctrl-btn export-primary">💾 Lưu quyền xem Cloud</button>
+            </div>
+            <div id="adm-pb-vis-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+          </div>
         </div>
 
         <!-- Tab 3: Teacher Accounts Lifecycle Manager (Admin only) -->
@@ -12185,6 +12231,10 @@ window.APP_CLOUD = (function () {
     };
     if (settingsObj && settingsObj.renewalContact !== undefined) {
       clean.renewalContact = String(settingsObj.renewalContact || '').trim().slice(0, 300);
+    }
+    if (settingsObj && settingsObj.pocketBookVisibility !== undefined) {
+      const v = String(settingsObj.pocketBookVisibility || '').trim();
+      clean.pocketBookVisibility = ['admin', 'teachers', 'public'].includes(v) ? v : 'admin';
     }
     if (settingsObj && settingsObj.uiLabels && typeof settingsObj.uiLabels === 'object') {
       const safeLabels = {};
@@ -60100,7 +60150,46 @@ window.APP_POCKET_BOOK = (function () {
     return [pages[spreadIdx * 2] || null, pages[spreadIdx * 2 + 1] || null];
   }
 
+  const VALID_VISIBILITY = ['admin', 'teachers', 'public'];
+
+  function getVisibilityMode() {
+    const cloud = window.APP_CLOUD;
+    const pSet = cloud && typeof cloud.getCachedPlatformSettings === 'function'
+      ? cloud.getCachedPlatformSettings()
+      : null;
+    const raw = pSet && pSet.pocketBookVisibility;
+    return VALID_VISIBILITY.includes(raw) ? raw : 'admin';
+  }
+
+  function canAccess() {
+    const mode = getVisibilityMode();
+    if (mode === 'public') return true;
+    const cloud = window.APP_CLOUD;
+    if (cloud && typeof cloud.isSuperAdmin === 'function' && cloud.isSuperAdmin()) return true;
+    if (mode === 'teachers') {
+      const tState = cloud && typeof cloud.getCachedTeacherState === 'function' ? cloud.getCachedTeacherState() : null;
+      return Boolean(tState && tState.exists && tState.canUseTeacherTools);
+    }
+    return false;
+  }
+
+  function enforceAccess() {
+    if (canAccess()) return true;
+    hideReturnBar();
+    if (overlayEl && !overlayEl.classList.contains('hidden')) {
+      close();
+    }
+    return false;
+  }
+
   function renderHubBannerHtml() {
+    if (!canAccess()) return '';
+    const vis = getVisibilityMode();
+    const visBadge = vis === 'admin'
+      ? '<span class="pb-hub-vis-badge is-admin" title="Đang ẩn với Giáo viên và Học sinh — chỉnh trong Quản trị Admin → Điều khiển">🔒 Chỉ Admin</span>'
+      : (vis === 'teachers'
+        ? '<span class="pb-hub-vis-badge is-teachers" title="Đang mở cho Giáo viên & Admin duyệt trước — ẩn với Học sinh">👩‍🏫 Chỉ GV &amp; Admin</span>'
+        : '');
     return `
       <section id="pb-hub-banner" class="pb-hub-banner" role="button" tabindex="0" aria-label="Mở Sách đúc túi Sinh (10-11-12)">
         <div class="pb-hub-banner-left">
@@ -60110,7 +60199,10 @@ window.APP_POCKET_BOOK = (function () {
             <div class="pb-mini-spine g12">12</div>
           </div>
           <div>
-            <h3>📚 Sách đúc túi Sinh (10-11-12)</h3>
+            <div class="pb-hub-title-row">
+              <h3>📚 Sách đúc túi Sinh (10-11-12)</h3>
+              ${visBadge}
+            </div>
             <p>Bìa cứng 3D lật trang thật • <strong>Đúng 3 Phần – 8 Chương – 35 Bài SGK Sinh 12 KNTT</strong> • Số trang tuỳ biến theo dung lượng từng bài • Mô phỏng tương tác &amp; Ôn tập chương riêng!</p>
           </div>
         </div>
@@ -61087,6 +61179,16 @@ window.APP_POCKET_BOOK = (function () {
   }
 
   function open(opts = {}) {
+    if (!canAccess()) {
+      enforceAccess();
+      if (!opts || !opts.silent) {
+        const mode = getVisibilityMode();
+        alert(mode === 'teachers'
+          ? '📚 Bộ Sách đúc túi Sinh (10-11-12) hiện đang mở duyệt trước cho Giáo viên & Quản trị viên.'
+          : '📚 Bộ Sách đúc túi Sinh (10-11-12) hiện đang hoàn thiện và tạm thời chỉ mở cho tài khoản Quản trị.');
+      }
+      return false;
+    }
     hideReturnBar();
     state.sfxOn = loadSfx();
     if (typeof opts.onOpenTopic === 'function') state.onOpenTopic = opts.onOpenTopic;
@@ -61097,6 +61199,7 @@ window.APP_POCKET_BOOK = (function () {
     el.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     render();
+    return true;
   }
 
   function close(opts = {}) {
@@ -61156,7 +61259,7 @@ window.APP_POCKET_BOOK = (function () {
     return { total: results.length, fails: results.filter(r => r.status === 'FAIL'), results };
   }
 
-  return { renderHubBannerHtml, open, close, auditLayout };
+  return { renderHubBannerHtml, open, close, auditLayout, getVisibilityMode, canAccess, enforceAccess };
 })();
 
 </script>
@@ -64389,6 +64492,16 @@ window.APP_SHELL = (function () {
       const pSet = CLOUD && CLOUD.getCachedPlatformSettings ? CLOUD.getCachedPlatformSettings() : {};
       $('adm-renewal-contact').value = pSet.renewalContact || cfg.renewalContact || '';
     }
+    if ($('adm-pb-visibility')) {
+      const vis = window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.getVisibilityMode
+        ? window.APP_POCKET_BOOK.getVisibilityMode()
+        : 'admin';
+      $('adm-pb-visibility').value = vis;
+      const isSuper = Boolean(CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin());
+      $('adm-pb-visibility').disabled = !isSuper;
+      if ($('btn-adm-save-pb-vis')) $('btn-adm-save-pb-vis').disabled = !isSuper;
+      if ($('adm-pb-vis-fb')) $('adm-pb-vis-fb').classList.add('hidden');
+    }
     if ($('adm-require-auth')) $('adm-require-auth').checked = Boolean(cfg.requireAuth);
     if ($('adm-firebase-config')) $('adm-firebase-config').value = cfg.firebaseConfigJson || '';
     if ($('adm-firebase-feedback')) $('adm-firebase-feedback').classList.add('hidden');
@@ -65248,6 +65361,37 @@ window.APP_SHELL = (function () {
       };
     }
 
+    if ($('btn-adm-save-pb-vis')) {
+      $('btn-adm-save-pb-vis').onclick = async () => {
+        const fb = $('adm-pb-vis-fb');
+        const vis = $('adm-pb-visibility') ? $('adm-pb-visibility').value : 'admin';
+        const labels = {
+          admin: '🔒 Chỉ Admin (đã ẩn với GV & HS)',
+          teachers: '👩‍🏫 Admin & Giáo viên (đã ẩn với HS)',
+          public: '🌐 Công khai cho tất cả (GV & HS)'
+        };
+        if (!CLOUD || !CLOUD.isReady()) {
+          if (fb) {
+            fb.className = 'feedback-box error';
+            fb.textContent = '⚠️ Chưa kết nối Firebase Cloud nên chưa lưu được quyền xem toàn hệ thống.';
+            fb.classList.remove('hidden');
+          }
+          return;
+        }
+        const res = await CLOUD.savePlatformSettings({ pocketBookVisibility: vis });
+        if (fb) {
+          if (res.ok) {
+            fb.className = 'feedback-box success';
+            fb.textContent = `✅ Đã lưu & đồng bộ lên Cloud: ${labels[vis] || labels.admin}`;
+          } else {
+            fb.className = 'feedback-box error';
+            fb.textContent = `❌ ${res.error || 'Không lưu được cài đặt lên Cloud.'}`;
+          }
+          fb.classList.remove('hidden');
+        }
+      };
+    }
+
     if ($('btn-adm-open-curator')) {
       $('btn-adm-open-curator').onclick = () => {
         if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openCuratorWorkbenchModal) {
@@ -66066,6 +66210,9 @@ window.APP_SHELL = (function () {
           document.body.classList.remove('teacher-preview-active');
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        if (window.APP_POCKET_BOOK && typeof window.APP_POCKET_BOOK.enforceAccess === 'function') {
+          window.APP_POCKET_BOOK.enforceAccess();
+        }
         renderStudentPill();
         applyPlatformLabels();
         if (state.activeTopicId === 'home') renderHubDashboard();
@@ -66195,6 +66342,9 @@ window.APP_SHELL = (function () {
       else el.textContent = val;
     });
     renderTopicBar();
+    if (window.APP_POCKET_BOOK && typeof window.APP_POCKET_BOOK.enforceAccess === 'function') {
+      window.APP_POCKET_BOOK.enforceAccess();
+    }
     if (state.activeTopicId === 'home') renderHubDashboard();
   }
 

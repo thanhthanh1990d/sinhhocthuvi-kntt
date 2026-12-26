@@ -3225,6 +3225,16 @@ window.APP_SHELL = (function () {
       const pSet = CLOUD && CLOUD.getCachedPlatformSettings ? CLOUD.getCachedPlatformSettings() : {};
       $('adm-renewal-contact').value = pSet.renewalContact || cfg.renewalContact || '';
     }
+    if ($('adm-pb-visibility')) {
+      const vis = window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.getVisibilityMode
+        ? window.APP_POCKET_BOOK.getVisibilityMode()
+        : 'admin';
+      $('adm-pb-visibility').value = vis;
+      const isSuper = Boolean(CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin());
+      $('adm-pb-visibility').disabled = !isSuper;
+      if ($('btn-adm-save-pb-vis')) $('btn-adm-save-pb-vis').disabled = !isSuper;
+      if ($('adm-pb-vis-fb')) $('adm-pb-vis-fb').classList.add('hidden');
+    }
     if ($('adm-require-auth')) $('adm-require-auth').checked = Boolean(cfg.requireAuth);
     if ($('adm-firebase-config')) $('adm-firebase-config').value = cfg.firebaseConfigJson || '';
     if ($('adm-firebase-feedback')) $('adm-firebase-feedback').classList.add('hidden');
@@ -4084,6 +4094,37 @@ window.APP_SHELL = (function () {
       };
     }
 
+    if ($('btn-adm-save-pb-vis')) {
+      $('btn-adm-save-pb-vis').onclick = async () => {
+        const fb = $('adm-pb-vis-fb');
+        const vis = $('adm-pb-visibility') ? $('adm-pb-visibility').value : 'admin';
+        const labels = {
+          admin: '🔒 Chỉ Admin (đã ẩn với GV & HS)',
+          teachers: '👩‍🏫 Admin & Giáo viên (đã ẩn với HS)',
+          public: '🌐 Công khai cho tất cả (GV & HS)'
+        };
+        if (!CLOUD || !CLOUD.isReady()) {
+          if (fb) {
+            fb.className = 'feedback-box error';
+            fb.textContent = '⚠️ Chưa kết nối Firebase Cloud nên chưa lưu được quyền xem toàn hệ thống.';
+            fb.classList.remove('hidden');
+          }
+          return;
+        }
+        const res = await CLOUD.savePlatformSettings({ pocketBookVisibility: vis });
+        if (fb) {
+          if (res.ok) {
+            fb.className = 'feedback-box success';
+            fb.textContent = `✅ Đã lưu & đồng bộ lên Cloud: ${labels[vis] || labels.admin}`;
+          } else {
+            fb.className = 'feedback-box error';
+            fb.textContent = `❌ ${res.error || 'Không lưu được cài đặt lên Cloud.'}`;
+          }
+          fb.classList.remove('hidden');
+        }
+      };
+    }
+
     if ($('btn-adm-open-curator')) {
       $('btn-adm-open-curator').onclick = () => {
         if (window.APP_TEACHER_BANK && window.APP_TEACHER_BANK.openCuratorWorkbenchModal) {
@@ -4902,6 +4943,9 @@ window.APP_SHELL = (function () {
           document.body.classList.remove('teacher-preview-active');
         }
         document.body.classList.toggle('role-admin', state.userRole === 'teacher' && CLOUD.isSuperAdmin());
+        if (window.APP_POCKET_BOOK && typeof window.APP_POCKET_BOOK.enforceAccess === 'function') {
+          window.APP_POCKET_BOOK.enforceAccess();
+        }
         renderStudentPill();
         applyPlatformLabels();
         if (state.activeTopicId === 'home') renderHubDashboard();
@@ -5031,6 +5075,9 @@ window.APP_SHELL = (function () {
       else el.textContent = val;
     });
     renderTopicBar();
+    if (window.APP_POCKET_BOOK && typeof window.APP_POCKET_BOOK.enforceAccess === 'function') {
+      window.APP_POCKET_BOOK.enforceAccess();
+    }
     if (state.activeTopicId === 'home') renderHubDashboard();
   }
 

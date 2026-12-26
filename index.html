@@ -11,7 +11,7 @@
   <meta property="og:description" content="Bấm vào liên kết để mở đúng bộ câu hỏi tương tác hoặc vào ngay kèo thách đấu cùng mã đề để so điểm và thời gian!" />
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261226-53d8f033";
+      window.__APP_BUILD_VERSION__ = "20261226-a6b08e7d";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -65,7 +65,7 @@
   <link rel="stylesheet" href="css/lesson-planner.css?v=6f19934c78" />
   <link rel="stylesheet" href="css/duel-arena.css?v=881724f6bd" />
   <link rel="stylesheet" href="css/themes.css?v=99b15af8cc" />
-  <link rel="stylesheet" href="css/pocket-book.css?v=b336a421b2" />
+  <link rel="stylesheet" href="css/pocket-book.css?v=438a146460" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -498,6 +498,20 @@
               <span id="adm-cfg-saved" class="pill sync-pill hidden">✅ Đã lưu!</span>
             </div>
           </div>
+
+          <div class="section-box" id="adm-pocket-book-box">
+            <h3>📚 Quyền xem Sách đúc túi Sinh (10-11-12)</h3>
+            <p class="helper-text" style="margin-top:0">Tạm thời chỉ tài khoản Admin xem được trong lúc hoàn thiện. Khi sẵn sàng công bố, chỉ cần đổi chế độ và bấm <strong>Lưu quyền xem Cloud</strong> — áp dụng ngay toàn hệ thống mà không cần đẩy lại mã nguồn.</p>
+            <div class="practice-input-row" style="flex-wrap:wrap;gap:8px;align-items:center">
+              <select id="adm-pb-visibility" class="practice-input" style="max-width:360px">
+                <option value="admin">🔒 Chỉ Admin (ẩn hoàn toàn với Giáo viên &amp; Học sinh)</option>
+                <option value="teachers">👩‍🏫 Admin &amp; Giáo viên (duyệt trước, ẩn với Học sinh)</option>
+                <option value="public">🌐 Công khai cho tất cả (Học sinh &amp; Giáo viên)</option>
+              </select>
+              <button type="button" id="btn-adm-save-pb-vis" class="ctrl-btn export-primary">💾 Lưu quyền xem Cloud</button>
+            </div>
+            <div id="adm-pb-vis-fb" class="feedback-box hidden" style="margin-top:8px"></div>
+          </div>
         </div>
 
         <!-- Tab 3: Teacher Accounts Lifecycle Manager (Admin only) -->
@@ -833,7 +847,7 @@ service cloud.firestore {
   <script src="js/core/topic-registry.js?v=d0744913aa"></script>
   <script src="js/core/student.js?v=6e662be05e"></script>
   <script src="js/core/qr.js?v=f90066046d"></script>
-  <script src="js/core/cloud.js?v=a6636c0a01"></script>
+  <script src="js/core/cloud.js?v=629a68120a"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=76e969a095"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
@@ -898,7 +912,7 @@ service cloud.firestore {
   <script src="js/core/pocket-book-data-p4.js?v=950111d08d"></script>
   <script src="js/core/pocket-book-sims.js?v=0c74a7ddea"></script>
   <script src="js/core/pocket-book-quizzes.js?v=3cef6f715f"></script>
-  <script src="js/core/pocket-book.js?v=387e5934fa"></script>
-  <script src="js/core/app-shell.js?v=76f703903d"></script>
+  <script src="js/core/pocket-book.js?v=f7367e5bab"></script>
+  <script src="js/core/app-shell.js?v=6f49d8b0eb"></script>
 </body>
 </html>

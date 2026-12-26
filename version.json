@@ -1,7 +1,7 @@
 {
-  "version": "20261226-53d8f033",
-  "hash": "53d8f033",
-  "builtAt": "2026-12-26T10:42:20+07:00",
+  "version": "20261226-a6b08e7d",
+  "hash": "a6b08e7d",
+  "builtAt": "2026-12-26T11:02:39+07:00",
   "assetCount": 68,
   "assets": {
     "css/core.css": "4ffca6d697",
@@ -9,7 +9,7 @@
     "css/lesson-planner.css": "6f19934c78",
     "css/duel-arena.css": "881724f6bd",
     "css/themes.css": "99b15af8cc",
-    "css/pocket-book.css": "b336a421b2",
+    "css/pocket-book.css": "438a146460",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -21,7 +21,7 @@
     "js/core/topic-registry.js": "d0744913aa",
     "js/core/student.js": "6e662be05e",
     "js/core/qr.js": "f90066046d",
-    "js/core/cloud.js": "a6636c0a01",
+    "js/core/cloud.js": "629a68120a",
     "js/core/analytics.js": "30484040bd",
     "js/core/challenge-engine.js": "76e969a095",
     "js/core/docx-exporter.js": "7103ef3708",
@@ -70,7 +70,7 @@
     "js/core/pocket-book-data-p4.js": "950111d08d",
     "js/core/pocket-book-sims.js": "0c74a7ddea",
     "js/core/pocket-book-quizzes.js": "3cef6f715f",
-    "js/core/pocket-book.js": "387e5934fa",
-    "js/core/app-shell.js": "76f703903d"
+    "js/core/pocket-book.js": "f7367e5bab",
+    "js/core/app-shell.js": "6f49d8b0eb"
   }
 }
