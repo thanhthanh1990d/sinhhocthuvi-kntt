@@ -51,172 +51,127 @@
     {
       id: 'eco_x01', type: 'mcq', scope: 'pop',
       question: 'Trong giới hạn sinh thái của một nhân tố nhiệt độ ở cá rô phi Việt Nam (5,6°C – 42°C, điểm cực thuận 30°C), khoảng nhiệt độ từ 5,6°C đến 20°C hoặc từ 35°C đến 42°C được gọi là:',
-      options: ['Khoảng cực thuận', 'Khoảng chống chịu', 'Điểm gây chết', 'Ổ sinh thái trung tâm'],
-      answer: 1,
+      options: ['Khoảng cực thuận', 'Điểm gây chết', 'Khoảng chống chịu', 'Ổ sinh thái trung tâm'],
+      answer: 2,
       explain: 'Khoảng chống chịu nằm ở hai đầu giới hạn sinh thái, nơi các chức năng sinh lí của sinh vật bị ức chế so với khoảng thuận lợi.'
     },
     {
       id: 'eco_x02', type: 'mcq', scope: 'pop',
       question: 'Nhóm nhân tố sinh thái nào sau đây tác động phụ thuộc mật độ quần thể (tác động mạnh lên tỉ lệ tử vong/sinh sản khi mật độ cá thể tăng cao)?',
-      options: ['Bão tố và lũ lụt đột ngột', 'Dịch bệnh truyền nhiễm, cạnh tranh nguồn thức ăn và vật kí sinh', 'Đợt rét đậm bất thường', 'Núi lửa phun trào'],
-      answer: 1,
+      options: ['Bão tố lớn và lũ lụt xảy ra đột ngột', 'Hoạt động núi lửa phun trào và động đất', 'Đợt rét đậm rét hại kéo dài bất thường', 'Dịch bệnh, cạnh tranh thức ăn và kí sinh'],
+      answer: 3,
       explain: 'Cạnh tranh cùng loài, vật ăn thịt, kí sinh và dịch bệnh là nhân tố phụ thuộc mật độ; thiên tai khí hậu là nhân tố không phụ thuộc mật độ.'
     },
     {
       id: 'eco_x03', type: 'mcq', scope: 'pop',
       question: 'Kiểu phân bố cá thể phổ biến nhất trong tự nhiên ở các quần thể thực vật và động vật (giúp hỗ trợ nhau chống kẻ thù, khai thác nguồn sống tập trung tại nơi thuận lợi) là:',
-      options: ['Phân bố ngẫu nhiên', 'Phân bố đồng đều', 'Phân bố theo nhóm', 'Phân bố theo tầng thẳng đứng'],
-      answer: 2,
+      options: ['Phân bố theo nhóm', 'Phân bố đồng đều', 'Phân bố ngẫu nhiên', 'Phân bố theo tầng thẳng đứng'],
+      answer: 0,
       explain: 'Phân bố theo nhóm là kiểu phổ biến nhất trong tự nhiên do nguồn sống phân bố không đồng đều và tập tính sống bầy đàn hỗ trợ lẫn nhau.'
     },
     {
       id: 'eco_x04', type: 'mcq', scope: 'pop',
       question: 'Trong rừng thông trồng thuần loài hoặc ở chim hải âu làm tổ trên vách đá, các cá thể thường giữ khoảng cách nhất định với hàng xóm. Kiểu phân bố đồng đều này có ý nghĩa sinh thái chính là:',
-      options: [
-        'Tăng cường giao phối cận huyết',
-        'Giảm mức độ cạnh tranh gay gắt giữa các cá thể về không gian, ánh sáng hoặc thức ăn',
-        'Giúp toàn bộ quần thể di cư nhanh hơn',
-        'Làm giảm mật độ về dưới kích thước tối thiểu'
-      ],
+      options: ['Tăng cường giao phối cận huyết giữa các cá thể gần nhau', 'Giảm cạnh tranh gay gắt về không gian, ánh sáng, thức ăn', 'Hỗ trợ toàn bộ quần thể di cư đồng loạt theo từng mùa', 'Kéo giảm mật độ quần thể xuống dưới ngưỡng tối thiểu'],
       answer: 1,
       explain: 'Phân bố đồng đều thường xuất hiện khi điều kiện sống tương đối đồng nhất và có sự cạnh tranh gay gắt hoặc tính lãnh thổ.'
     },
     {
       id: 'eco_x05', type: 'mcq', scope: 'pop',
       question: 'Mối quan hệ cạnh tranh cùng loài giữa các cá thể trong quần thể khi mật độ quá cao đóng vai trò gì đối với sự tồn tại và tiến hóa của loài?',
-      options: [
-        'Làm tiêu diệt toàn bộ quần thể ngay lập tức',
-        'Đảm bảo số lượng và sự phân bố cá thể duy trì phù hợp với sức chứa nguồn sống của môi trường (tự điều chỉnh)',
-        'Chuyển hóa quần thể thành hai loài khác hẳn nhau trong 1 năm',
-        'Làm mất hoàn toàn khả năng sinh sản của cá thể khỏe mạnh'
-      ],
-      answer: 1,
+      options: ['Làm suy giảm nhanh và tiêu diệt toàn bộ quần thể ngay lập tức', 'Làm triệt tiêu hoàn toàn khả năng sinh sản của nhóm cá thể khỏe', 'Thúc đẩy quần thể tách nhanh thành hai loài riêng biệt rất sớm', 'Giữ số lượng cá thể cân bằng phù hợp sức chứa của môi trường'],
+      answer: 3,
       explain: 'Cạnh tranh cùng loài là động lực giúp tự điều chỉnh mật độ quần thể phù hợp với nguồn sống và chọn lọc cá thể thích nghi tốt.'
     },
     {
       id: 'eco_x06', type: 'mcq', scope: 'pop',
       question: 'Tập hợp nào sau đây được xem là một quần thể sinh vật theo đúng định nghĩa sinh thái học?',
-      options: [
-        'Tập hợp các loài cá đang sinh sống trong Hồ Tây',
-        'Các cây cọ mọc trên một quả đồi ở Phú Thọ',
-        'Những con gà bán trong lồng ở chợ phiên cuối tuần',
-        'Toàn bộ sinh vật trong rừng quốc gia Cúc Phương'
-      ],
-      answer: 1,
+      options: ['Tập hợp các loài cá đang sinh sống trong Hồ Tây', 'Những con gà bán trong lồng ở chợ phiên cuối tuần', 'Các cây cọ mọc trên một quả đồi ở Phú Thọ', 'Toàn bộ sinh vật trong rừng quốc gia Cúc Phương'],
+      answer: 2,
       explain: 'Quần thể gồm các cá thể CÙNG LOÀI, cùng sống trong một không gian xác định, tại thời điểm nhất định và có khả năng sinh sản tạo thế hệ mới.'
     },
     {
       id: 'eco_x07', type: 'mcq', scope: 'pop',
       question: 'Vì sao khi kích thước quần thể giảm xuống dưới mức tối thiểu (minimum viable population), quần thể rất dễ rơi vào vòng xoáy tuyệt chủng?',
-      options: [
-        'Do nguồn thức ăn trở nên quá dư thừa gây ngộ độc',
-        'Do giảm cơ hội gặp gỡ giao phối giữa đực – cái, tăng giao phối gần (suy thoái di truyền) và giảm khả năng hỗ trợ chống kẻ thù/biến cố',
-        'Do tỉ lệ sinh tăng vọt vượt quá giới hạn K',
-        'Do mật độ cá thể quá dày đặc'
-      ],
+      options: ['Do nguồn thức ăn quá dư thừa gây rối loạn tiêu hóa và ngộ độc', 'Do khó gặp giao phối, tăng nội phối và giảm hỗ trợ phòng thủ', 'Do tỉ lệ sinh tăng đột ngột vượt quá xa ngưỡng sức chứa K', 'Do mật độ cá thể trở nên quá dày đặc làm cạn nguồn dưỡng khí'],
       answer: 1,
       explain: 'Kích thước tối thiểu là ngưỡng số lượng ít nhất mà quần thể cần có để duy trì và phát triển ổn định.'
     },
     {
       id: 'eco_x08', type: 'mcq', scope: 'pop',
       question: 'Ở các quần thể sinh vật có tiềm năng sinh học lớn sống trong môi trường mới hoàn toàn thuận lợi, không bị giới hạn nguồn sống lúc ban đầu (VD: vi khuẩn mới cấy vào bình dinh dưỡng giàu chất), đường cong tăng trưởng có dạng:',
-      options: ['Đường cong chữ J (tăng trưởng theo tiềm năng sinh học)', 'Đường cong đi xuống thẳng đứng', 'Đường nằm ngang bằng 0', 'Đường hình sin đều đặn'],
+      options: ['Đường cong chữ J (tiềm năng sinh học)', 'Đường suy giảm thẳng đứng theo thời gian', 'Đường thẳng nằm ngang ổn định ở mức thấp', 'Đường hình sin dao động đều quanh mức nền'],
       answer: 0,
       explain: 'Giai đoạn không bị giới hạn nguồn sống tuân theo tăng trưởng hàm mũ chữ J.'
     },
     {
       id: 'eco_x09', type: 'mcq', scope: 'pop',
       question: 'Trong đường cong tăng trưởng thực tế chữ S có sức chứa môi trường K, tốc độ gia tăng số lượng cá thể mỗi ngày (dN/dt) đạt giá trị CỰC ĐẠI khi kích thước quần thể N bằng:',
-      options: ['N ≈ 0', 'N = K / 2', 'N = K', 'N = 2K'],
-      answer: 1,
+      options: ['N ≈ 0', 'N = K', 'N = K / 2', 'N = 2K'],
+      answer: 2,
       explain: 'Từ phương trình dN/dt = rN(1 − N/K), hàm bậc hai theo N đạt cực đại tại đỉnh N = K/2.'
     },
     {
       id: 'eco_x10', type: 'mcq', scope: 'pop',
       question: 'Ở loài kiến hoặc đàn trâu rừng châu Phi, hiện tượng các cá thể sống thành bầy đàn, hỗ trợ nhau bảo vệ con non, tìm kiếm thức ăn là biểu hiện của:',
-      options: ['Quan hệ kí sinh cùng loài', 'Quan hệ hỗ trợ cùng loài (hiệu quả nhóm)', 'Quan hệ ức chế cảm nhiễm', 'Cách li sinh sản'],
-      answer: 1,
+      options: ['Quan hệ kí sinh cùng loài', 'Cách li sinh sản tự nhiên', 'Quan hệ ức chế cảm nhiễm', 'Quan hệ hỗ trợ cùng loài'],
+      answer: 3,
       explain: 'Hiệu quả nhóm giúp tăng khả năng chống chọi với điều kiện bất lợi và kẻ thù.'
     },
     {
       id: 'eco_x11', type: 'mcq', scope: 'pop',
       question: 'Một loài rùa biển có tỉ lệ giới tính của con non nở ra phụ thuộc vào nhiệt độ cát ấp trứng (nhiệt độ cao nở nhiều cái, nhiệt độ thấp nở nhiều đực). Hiện tượng biến đổi khí hậu làm Trái Đất nóng lên kéo dài có nguy cơ trực tiếp gì cho quần thể rùa biển này?',
-      options: [
-        'Tăng kích thước cơ thể rùa lên gấp đôi',
-        'Làm mất cân bằng nghiêm trọng tỉ lệ giới tính (quá ít cá thể đực), giảm tỉ lệ thụ tinh và đe dọa suy giảm quần thể',
-        'Biến rùa biển thành loài cá nước ngọt',
-        'Giúp rùa biển sinh sản vô tính dễ dàng'
-      ],
-      answer: 1,
+      options: ['Làm lệch tỉ lệ giới tính, giảm thụ tinh và đe dọa suy giảm đàn', 'Làm tăng nhanh kích thước cơ thể của rùa trưởng thành lên gấp đôi', 'Khiến quần thể rùa biển chuyển đổi tập tính thành loài nước ngọt', 'Thúc đẩy loài rùa biển chuyển nhanh sang hình thức sinh sản vô tính'],
+      answer: 0,
       explain: 'Lệch tỉ lệ giới tính quá mức làm giảm mạnh hiệu quả sinh sản hữu tính của quần thể.'
     },
     {
       id: 'eco_x12', type: 'mcq', scope: 'pop',
       question: 'Khi khảo sát tháp tuổi của quần thể cá trích ngoài khơi cho thấy: nhóm tuổi trước sinh sản chiếm 65%, nhóm sinh sản chiếm 28%, nhóm sau sinh sản chiếm 7%. Trạng thái quần thể này là:',
-      options: ['Quần thể đang suy thoái', 'Quần thể đang phát triển (trẻ hóa, có xu hướng tăng kích thước)', 'Quần thể sắp tuyệt chủng', 'Quần thể không có khả năng sinh sản'],
+      options: ['Quần thể đang suy thoái dần', 'Quần thể đang phát triển mạnh', 'Quần thể đứng trước tuyệt chủng', 'Quần thể mất khả năng sinh sản'],
       answer: 1,
       explain: 'Tháp tuổi có đáy rất rộng (nhóm trước sinh sản vượt trội nhóm sinh sản) là quần thể đang phát triển.'
     },
     {
       id: 'eco_x13', type: 'mcq', scope: 'pop',
       question: 'Tại vùng nuôi cá nước ngọt miền Bắc Việt Nam, vào mùa đông nhiệt độ xuống thấp dưới 5°C làm cá rô phi chết hàng loạt. Kiểu biến động số lượng này thuộc loại nào?',
-      options: [
-        'Biến động theo chu kì nhiều năm (9–10 năm)',
-        'Biến động không theo chu kì (do nhân tố thời tiết cực đoan bất thường)',
-        'Biến động theo chu kì ngày đêm',
-        'Diễn thế nguyên sinh'
-      ],
-      answer: 1,
+      options: ['Biến động theo chu kì nhiều năm', 'Biến động theo diễn thế nguyên sinh', 'Biến động theo chu kì ngày đêm', 'Biến động không theo chu kì'],
+      answer: 3,
       explain: 'Các đợt rét hại bất thường, bão lũ, cháy rừng gây biến động số lượng không theo chu kì.'
     },
     {
       id: 'eco_x14', type: 'mcq', scope: 'pop',
       question: 'Khi đánh bắt một quần thể cá thương phẩm, nếu người ta bắt hết cá con (lưới mắt quá nhỏ khiến nhiều năm liên tiếp nhóm tuổi trước sinh sản cạn kiệt) thì dấu hiệu cảnh báo trên tháp tuổi là:',
-      options: [
-        'Đáy tháp thu hẹp nhọn lại (tháp suy thoái), quần thể bị khai thác quá mức',
-        'Đỉnh tháp biến mất hoàn toàn',
-        'Quần thể đang mở rộng mạnh mẽ',
-        'Sức chứa môi trường K tăng vô hạn'
-      ],
-      answer: 0,
+      options: ['Nhóm tuổi trẻ mở rộng mạnh báo hiệu tăng', 'Đỉnh tháp già biến mất hẳn khỏi cấu trúc', 'Đáy tháp hẹp nhọn lại báo hiệu suy thoái', 'Sức chứa môi trường K tự động tăng vô hạn'],
+      answer: 2,
       explain: 'Thiếu hụt lớp cá non trước sinh sản khiến quần thể không có lứa bổ sung, dẫn đến suy giảm nghiêm trọng.'
     },
     {
       id: 'eco_x15', type: 'mcq', scope: 'pop',
       question: 'Đặc trưng nào sau đây KHÔNG phải là đặc trưng cơ bản của cấp độ quần thể mà là đặc trưng của quần xã sinh vật?',
-      options: ['Mật độ cá thể', 'Tỉ lệ giới tính', 'Thành phần loài và loài ưu thế', 'Nhóm tuổi'],
-      answer: 2,
+      options: ['Mật độ cá thể', 'Thành phần loài', 'Tỉ lệ giới tính', 'Nhóm tuổi'],
+      answer: 1,
       explain: 'Thành phần loài (độ đa dạng loài, loài ưu thế, loài đặc trưng) là đặc trưng của quần xã (nhiều loài), không phải của quần thể (1 loài).'
     },
     {
       id: 'eco_x16', type: 'mcq', scope: 'pop',
       question: 'Trong thực tiễn trồng trọt và chăn nuôi, việc bố trí mật độ cây trồng hoặc đàn vật nuôi hợp lí (không quá dày) chủ yếu nhằm mục đích:',
-      options: [
-        'Tăng tối đa tỉ lệ chết do thiếu oxy',
-        'Giảm cạnh tranh gay gắt cùng loài về ánh sáng, nước, dinh dưỡng, giúp từng cá thể sinh trưởng và cho năng suất tối ưu',
-        'Ngăn cản sự thụ phấn chéo',
-        'Tạo điều kiện cho dịch bệnh lây lan nhanh'
-      ],
-      answer: 1,
+      options: ['Giảm cạnh tranh ánh sáng, dinh dưỡng giúp cây đạt năng suất cao', 'Tăng tỉ lệ cây con chết sớm do thiếu dưỡng khí trong đất', 'Ngăn cản tối đa quá trình thụ phấn chéo giữa các hàng cây', 'Tạo điều kiện thuận lợi để sâu bệnh hại lây lan nhanh hơn'],
+      answer: 0,
       explain: 'Mật độ phù hợp tối ưu hóa nguồn sống trên đơn vị diện tích mà tránh hiện tượng tự tỉa thưa mạnh.'
     },
     {
       id: 'eco_x17', type: 'mcq', scope: 'pop',
       question: 'Biến động số lượng theo chu kì mùa thường biểu hiện rõ rệt nhất ở nhóm động vật nào ở vùng ôn đới và miền Bắc Việt Nam?',
-      options: [
-        'Muỗi, sâu bọ phát triển mạnh vào mùa xuân hè ấm ẩm và suy giảm vào mùa đông giá lạnh',
-        'Vi khuẩn ưa nhiệt sống ở miệng núi lửa sâu 3000 m dưới đáy biển',
-        'Động vật trong hang động tối hoàn toàn có nhiệt độ không đổi 20°C quanh năm',
-        'Tảo đơn bào trong phòng thí nghiệm có đèn chiếu 24/24 giờ'
-      ],
-      answer: 0,
+      options: ['Động vật trong hang động tối hoàn toàn có nhiệt độ không đổi 20°C quanh năm', 'Vi khuẩn ưa nhiệt sống ở miệng núi lửa sâu 3000 m dưới đáy biển', 'Muỗi, sâu bọ phát triển mạnh vào mùa xuân hè ấm ẩm và suy giảm vào mùa đông giá lạnh', 'Tảo đơn bào trong phòng thí nghiệm có đèn chiếu 24/24 giờ'],
+      answer: 2,
       explain: 'Chu kì mùa ảnh hưởng mạnh tới côn trùng, ếch nhái và chim di cư.'
     },
     {
       id: 'eco_x18', type: 'mcq', scope: 'pop',
       question: 'Hiện tượng "tỉa thưa tự nhiên" ở rừng cây thông hoặc rừng bạch đàn mọc dày chủ yếu là kết quả của:',
-      options: ['Quan hệ hỗ trợ cùng loài', 'Quan hệ cạnh tranh cùng loài gay gắt về ánh sáng và chất khoáng', 'Quan hệ vật ăn thịt – con mồi', 'Quan hệ cộng sinh với nấm rễ'],
-      answer: 1,
+      options: ['Quan hệ hỗ trợ bảo vệ cùng loài', 'Quan hệ cộng sinh giữa rễ và nấm', 'Quan hệ vật ăn thịt và con mồi', 'Quan hệ cạnh tranh cùng loài gay gắt'],
+      answer: 3,
       explain: 'Các cây yếu hơn bị che khuất ánh sáng và cạnh tranh rễ sẽ chết dần, gọi là tự tỉa thưa.'
     },
 
@@ -224,155 +179,120 @@
     {
       id: 'eco_x19', type: 'mcq', scope: 'comm',
       question: 'Mối quan hệ giữa vi khuẩn cố định đạm Rhizobium và rễ cây họ Đậu (vi khuẩn cung cấp đạm cho cây; cây cung cấp đường và nơi cư trú cho vi khuẩn; hai bên gắn bó thiết yếu) thuộc loại:',
-      options: ['Hội sinh', 'Cộng sinh', 'Hợp tác không bắt buộc', 'Kí sinh'],
-      answer: 1,
+      options: ['Cộng sinh', 'Hội sinh', 'Hợp tác không bắt buộc', 'Kí sinh'],
+      answer: 0,
       explain: 'Cộng sinh là mối quan hệ chặt chẽ giữa hai loài mà cả hai đều có lợi (+/+) và thường bắt buộc/gắn bó mật thiết.'
     },
     {
       id: 'eco_x20', type: 'mcq', scope: 'comm',
       question: 'Chim mỏ đỏ đậu trên lưng trâu rừng để bắt ve bét làm thức ăn còn trâu rừng được làm sạch kí sinh trùng. Cả hai vẫn sống được nếu tách rời nhau. Mối quan hệ này là:',
-      options: ['Cộng sinh bắt buộc', 'Hội sinh', 'Hợp tác (+/+)', 'Ức chế – cảm nhiễm'],
-      answer: 2,
+      options: ['Cộng sinh bắt buộc', 'Hợp tác (+/+)', 'Hội sinh', 'Ức chế – cảm nhiễm'],
+      answer: 1,
       explain: 'Hợp tác là quan hệ đôi bên cùng có lợi (+/+) nhưng không nhất thiết phải sống gắn bó bắt buộc suốt đời.'
     },
     {
       id: 'eco_x21', type: 'mcq', scope: 'comm',
       question: 'Cây phong lan bám trên thân cây gỗ lớn trong rừng mưa nhiệt đới để vươn lên đón ánh sáng, không lấy chất dinh dưỡng từ mạch dẫn của cây gỗ và không gây hại cho cây gỗ. Đây là quan hệ:',
-      options: ['Kí sinh', 'Cạnh tranh khác loài', 'Hội sinh (+/0)', 'Vật ăn thịt – con mồi'],
-      answer: 2,
+      options: ['Kí sinh', 'Cạnh tranh khác loài', 'Vật ăn thịt – con mồi', 'Hội sinh (+/0)'],
+      answer: 3,
       explain: 'Phong lan có lợi (+), cây gỗ không được lợi cũng không bị hại (0) → Hội sinh.'
     },
     {
       id: 'eco_x22', type: 'mcq', scope: 'comm',
       question: 'Cây tầm gửi bám trên cành cây bưởi, có giác mút đâm sâu vào mạch gỗ/mạch rây của cây bưởi để hút nước, muối khoáng và chất hữu cơ làm cây bưởi còi cọc. Đây là quan hệ:',
-      options: ['Hội sinh', 'Nửa kí sinh (thuộc nhóm quan hệ Kí sinh – vật chủ)', 'Hợp tác', 'Cộng sinh'],
-      answer: 1,
+      options: ['Hội sinh', 'Hợp tác', 'Nửa kí sinh', 'Cộng sinh'],
+      answer: 2,
       explain: 'Tầm gửi lấy nước/khoáng từ cây chủ gây hại cho cây chủ (dù vẫn tự quang hợp một phần) nên xếp vào kí sinh (+/-).'
     },
     {
       id: 'eco_x23', type: 'mcq', scope: 'comm',
       question: 'Hiện tượng tảo giáp nở hoa gây "thủy triều đỏ" tiết ra độc tố vào nước làm chết hàng loạt cá, tôm xung quanh (bản thân tảo giáp không ăn cá tôm). Mối quan hệ này là:',
-      options: ['Cộng sinh', 'Ức chế – cảm nhiễm (0 / −)', 'Hội sinh', 'Hợp tác'],
+      options: ['Cộng sinh', 'Ức chế cảm nhiễm', 'Hội sinh', 'Hợp tác'],
       answer: 1,
       explain: 'Một loài trong quá trình sống vô tình tiết chất độc gây hại cho loài khác mà không thu lợi từ việc giết đó → Ức chế cảm nhiễm.'
     },
     {
       id: 'eco_x24', type: 'mcq', scope: 'comm',
       question: 'Thí nghiệm của Gause (1934) nuôi chung hai loài trùng cỏ Paramecium aurelia và Paramecium caudatum có cùng nhu cầu thức ăn trong một bình nhỏ thì sau một thời gian P. caudatum bị loại bỏ hoàn toàn. Thí nghiệm chứng minh nguyên lí nào?',
-      options: [
-        'Nguyên lí cộng sinh bắt buộc',
-        'Nguyên lí loại trừ cạnh tranh (hai loài có ổ sinh thái trùng hoàn toàn không thể cùng tồn tại bền vững)',
-        'Sự phân tầng theo ánh sáng',
-        'Hiện tượng diễn thế nguyên sinh'
-      ],
-      answer: 1,
+      options: ['Nguyên lí loại trừ cạnh tranh ổ sinh thái', 'Nguyên lí cộng sinh bắt buộc lâu dài', 'Quy luật phân tầng thực vật theo ánh sáng', 'Quá trình diễn thế nguyên sinh phục hồi'],
+      answer: 0,
       explain: 'Khi ổ sinh thái trùng nhau hoàn toàn về nguồn sống giới hạn, loài ưu thế cạnh tranh sẽ loại trừ loài kia.'
     },
     {
       id: 'eco_x25', type: 'mcq', scope: 'comm',
       question: 'Vì sao năm loài chim chích sống chung trên cùng một cây thông Bắc Mĩ nhưng vẫn cùng tồn tại ổn định lâu dài mà không loại trừ nhau?',
-      options: [
-        'Vì chúng thuộc cùng một loài sinh học',
-        'Vì chúng phân li ổ sinh thái (kiếm ăn ở các tầng tán, cành trong và ngọn ngoài khác nhau trên cây)',
-        'Vì chúng đều cộng sinh với rễ cây thông',
-        'Vì cây thông không có lá'
-      ],
-      answer: 1,
+      options: ['Vì cả năm loài đều cùng thuộc một loài sinh học chung', 'Vì tất cả đều sống cộng sinh chặt chẽ với rễ cây thông', 'Vì chúng phân li ổ sinh thái ở các tầng cành khác nhau', 'Vì thân cây thông rộng lớn không có bộ lá che khuất'],
+      answer: 2,
       explain: 'Sự phân hóa ổ sinh thái giúp giảm bớt sự chồng lấn cạnh tranh và cho phép nhiều loài chung sống ổn định.'
     },
     {
       id: 'eco_x26', type: 'mcq', scope: 'comm',
       question: 'Trong một quần xã rừng ngập mặn ven biển, loài cây đước chiếm số lượng và sinh khối áp đảo, tạo môi trường sống cho phần lớn các loài động vật khác. Cây đước được gọi là:',
-      options: ['Loài ngẫu nhiên', 'Loài ưu thế', 'Loài du nhập ngoại lai', 'Sinh vật phân giải bậc 3'],
-      answer: 1,
+      options: ['Loài ngẫu nhiên', 'Sinh vật phân giải bậc 3', 'Loài du nhập ngoại lai', 'Loài ưu thế'],
+      answer: 3,
       explain: 'Loài ưu thế đóng vai trò quan trọng nhất do sinh khối lớn, độ phong phú cao hoặc hoạt động mạnh quyết định tính chất quần xã.'
     },
     {
       id: 'eco_x27', type: 'mcq', scope: 'comm',
       question: 'Ở vùng triều đá Bắc Mĩ, sao biển Pisaster số lượng không nhiều nhưng ăn loài trai Mytilus; khi bỏ sao biển đi thì loài trai sinh sôi lấn át hết 15 loài không xương sống khác làm sụp đổ đa dạng loài. Sao biển là ví dụ kinh điển của:',
-      options: ['Loài ngoại lai xâm hại', 'Loài chủ chốt (Keystone species)', 'Loài kí sinh', 'Sinh vật sản xuất'],
-      answer: 1,
+      options: ['Loài chủ chốt (Keystone species)', 'Loài ngoại lai xâm hại', 'Loài kí sinh', 'Sinh vật sản xuất'],
+      answer: 0,
       explain: 'Loài chủ chốt (keystone species) có ảnh hưởng khống chế cấu trúc và duy trì đa dạng loài quần xã lớn hơn nhiều so với tỉ lệ sinh khối của nó.'
     },
     {
       id: 'eco_x28', type: 'mcq', scope: 'comm',
       question: 'Việc sử dụng ong mắt đỏ (đẻ trứng vào trứng sâu đục thân) để tiêu diệt sâu hại lúa thay cho thuốc trừ sâu hóa học là ứng dụng của biện pháp:',
-      options: ['Khống chế sinh học', 'Diễn thế nguyên sinh', 'Gây đột biến đa bội', 'Bón phân vô cơ liều cao'],
-      answer: 0,
+      options: ['Diễn thế nguyên sinh', 'Khống chế sinh học', 'Gây đột biến đa bội', 'Bón phân vô cơ liều cao'],
+      answer: 1,
       explain: 'Khống chế sinh học tận dụng thiên địch tự nhiên (kí sinh/vật ăn thịt) để kìm hãm số lượng sinh vật gây hại.'
     },
     {
       id: 'eco_x29', type: 'mcq', scope: 'comm',
       question: 'Sự phân tầng thẳng đứng của thực vật trong rừng mưa nhiệt đới (tầng vượt tán, tầng tán rừng, tầng dưới tán, tầng thảm tươi) có ý nghĩa sinh thái chính là:',
-      options: [
-        'Làm tăng cạnh tranh ánh sáng gay gắt cho đến khi chỉ còn 1 tầng',
-        'Giúp các loài sử dụng hiệu quả nguồn ánh sáng theo từng mức cường độ và giảm cạnh tranh trực tiếp',
-        'Ngăn chặn toàn bộ nước mưa thấm xuống đất',
-        'Loại bỏ hoàn toàn động vật ăn thực vật'
-      ],
-      answer: 1,
+      options: ['Tăng cường cạnh tranh gay gắt đến khi chỉ còn lại một tầng cây', 'Loại bỏ hết các nhóm động vật ăn thực vật sống trong tán rừng', 'Ngăn cản hoàn toàn lượng nước mưa thấm xuống lớp đất tầng đáy', 'Tận dụng hiệu quả nguồn sáng và giảm cạnh tranh trực tiếp'],
+      answer: 3,
       explain: 'Phân tầng là kết quả chọn lọc phân li ổ sinh thái ánh sáng/vi khí hậu trong quần xã.'
     },
     {
       id: 'eco_x30', type: 'mcq', scope: 'comm',
       question: 'Quá trình biến đổi tuần tự của quần xã trên một đảo núi lửa mới phun trào nguội lạnh hoàn toàn (chưa từng có đất hay sinh vật) từ địa y/rêu → cỏ → cây bụi → rừng cây gỗ gọi là:',
-      options: ['Diễn thế thứ sinh', 'Diễn thế nguyên sinh', 'Biến động theo mùa', 'Hiệu ứng thắt cổ chai'],
-      answer: 1,
+      options: ['Diễn thế thứ sinh', 'Biến động theo mùa', 'Diễn thế nguyên sinh', 'Hiệu ứng thắt cổ chai'],
+      answer: 2,
       explain: 'Khởi đầu từ môi trường trống trơn chưa có mầm sống trước đó là diễn thế nguyên sinh.'
     },
     {
       id: 'eco_x31', type: 'mcq', scope: 'comm',
       question: 'Nhận định nào sau đây ĐÚNG khi so sánh Diễn thế nguyên sinh và Diễn thế thứ sinh?',
-      options: [
-        'Diễn thế thứ sinh luôn kéo dài lâu hơn diễn thế nguyên sinh',
-        'Diễn thế nguyên sinh bắt đầu từ môi trường đã có đất mùn giàu dinh dưỡng',
-        'Diễn thế thứ sinh diễn ra nhanh hơn vì môi trường đã có đất và nguồn hạt giống/mầm sống, có thể phục hồi rừng hoặc suy thoái nếu tác động xấu tiếp diễn',
-        'Diễn thế thứ sinh không liên quan gì đến hoạt động của con người'
-      ],
-      answer: 2,
+      options: ['Diễn thế thứ sinh luôn diễn ra chậm hơn hẳn diễn thế nguyên sinh', 'Diễn thế thứ sinh diễn ra nhanh hơn nhờ sẵn đất và nguồn mầm sống', 'Diễn thế nguyên sinh khởi đầu trên nền đất mùn rất giàu dinh dưỡng', 'Diễn thế thứ sinh hoàn toàn không chịu tác động từ phía con người'],
+      answer: 1,
       explain: 'Diễn thế thứ sinh có sẵn nền đất và nguồn giống nên phục hồi (hoặc thoái hóa) nhanh hơn hẳn diễn thế nguyên sinh.'
     },
     {
       id: 'eco_x32', type: 'mcq', scope: 'comm',
       question: 'Sự du nhập các loài ngoại lai xâm hại (như ốc bươu vàng, cây mai dương ở Việt Nam) thường gây hậu quả nghiêm trọng nào cho quần xã bản địa?',
-      options: [
-        'Tăng gấp đôi số lượng mọi loài cá bản địa',
-        'Không có thiên địch tự nhiên kiểm soát nên sinh sôi bùng phát, cạnh tranh lấn át và làm suy giảm đa dạng sinh học bản địa',
-        'Tự động biến mất sau 1 tuần',
-        'Làm giàu ngay lập tức cho nông nghiệp địa phương'
-      ],
-      answer: 1,
+      options: ['Thiếu thiên địch nên bùng phát, lấn át và giảm đa dạng bản địa', 'Làm tăng nhanh số lượng các loài cá bản địa sống cùng tầng nước', 'Tự động suy giảm số lượng và biến mất hoàn toàn sau vài tuần', 'Giúp tăng ngay năng suất nuôi trồng thủy sản ở các vùng lân cận'],
+      answer: 0,
       explain: 'Loài ngoại lai xâm hại thoát khỏi sự khống chế của thiên địch nơi xuất xứ, đe dọa trực tiếp quần xã bản địa.'
     },
     {
       id: 'eco_x33', type: 'mcq', scope: 'comm',
       question: 'Trong quần xã, loài động vật có vú quý hiếm như Sao la chỉ phân bố hẹp tại dãy Trường Sơn (Việt Nam – Lào) được coi là:',
-      options: ['Loài đặc hữu / Loài đặc trưng quý hiếm', 'Loài ngoại lai xâm hại', 'Sinh vật phân giải', 'Loài cỏ dại tiên phong'],
-      answer: 0,
+      options: ['Sinh vật phân giải', 'Loài ngoại lai xâm hại', 'Loài đặc hữu / Loài đặc trưng quý hiếm', 'Loài cỏ dại tiên phong'],
+      answer: 2,
       explain: 'Loài chỉ phân bố ở một vùng địa lí hay sinh cảnh nhất định là loài đặc hữu / đặc trưng.'
     },
     {
       id: 'eco_x34', type: 'mcq', scope: 'comm',
       question: 'Khi chuyển đổi mô hình nông nghiệp từ trồng thuần một giống lúa (độc canh) sang mô hình "Lúa – Rươi" hoặc "Lúa – Tôm – Cá" trong sinh thái học nông nghiệp nhằm mục tiêu chính là:',
-      options: [
-        'Xóa bỏ hoàn toàn chu trình dinh dưỡng',
-        'Tận dụng đa dạng chuỗi thức ăn, phân tầng ổ sinh thái và giảm sâu bệnh, nâng cao hiệu quả bền vững',
-        'Làm cạn kiệt nguồn nước ngầm nhanh hơn',
-        'Giảm độ đa dạng loài xuống mức thấp nhất'
-      ],
-      answer: 1,
+      options: ['Làm đứt gãy hoàn toàn các chu trình tuần hoàn dinh dưỡng đất', 'Làm giảm mạnh độ đa dạng loài trong hệ sinh thái nông nghiệp', 'Làm suy giảm và cạn kiệt nguồn nước ngầm tại vùng canh tác sớm', 'Phân tầng ổ sinh thái, giảm sâu bệnh và tăng hiệu quả bền vững'],
+      answer: 3,
       explain: 'Mô hình nông nghiệp sinh thái tích hợp giúp tận dụng phụ phẩm và khống chế sinh học tự nhiên.'
     },
     {
       id: 'eco_x35', type: 'mcq', scope: 'comm',
       question: 'Biện pháp hiệu quả nhất để ngăn chặn xu hướng diễn thế thoái hóa biến rừng thành đồi trọc trơ sỏi đá là:',
-      options: [
-        'Đốt nương làm rẫy liên tục hàng năm',
-        'Ngăn chặn chặt phá rừng trái phép, trồng rừng phủ xanh đất trống và bảo tồn nguồn gene cây bản địa',
-        'Thả hàng loạt động vật ăn cỏ ngoại lai vào rừng non',
-        'Bơm thuốc diệt cỏ khắp khu rừng'
-      ],
-      answer: 1,
+      options: ['Chống phá rừng, trồng phục hồi và bảo tồn nguồn gene bản địa', 'Tăng cường hoạt động đốt nương làm rẫy xen canh đều hàng năm', 'Nhập thả thêm nhiều loài động vật ăn cỏ ngoại lai vào rừng non', 'Phun thuốc diệt cỏ diện rộng để dọn sạch thảm thực vật tầng thấp'],
+      answer: 0,
       explain: 'Bảo vệ thảm thực vật và phục hồi lớp phủ rừng bản địa giữ ẩm, giữ đất và thúc đẩy diễn thế phục hồi.'
     },
     {
@@ -385,44 +305,29 @@
     {
       id: 'eco_x37', type: 'mcq', scope: 'comm',
       question: 'Khi so sánh quần xã rừng mưa nhiệt đới với quần xã sa mạc khô hạn, nhận định nào sau đây Đúng?',
-      options: [
-        'Sa mạc có độ đa dạng loài cao hơn rừng mưa nhiệt đới',
-        'Rừng mưa nhiệt đới có độ đa dạng loài rất cao, lưới thức ăn phức tạp nên ổn định sinh thái cao hơn sa mạc',
-        'Rừng mưa nhiệt đới không có sinh vật phân giải',
-        'Sa mạc có số tầng tán thực vật nhiều gấp 5 lần rừng mưa'
-      ],
-      answer: 1,
+      options: ['Sa mạc luôn có mức độ đa dạng loài cao vượt trội hơn rừng mưa', 'Sa mạc thường có số tầng tán thực vật nhiều hơn hẳn rừng mưa', 'Rừng mưa nhiệt đới hầu như thiếu vắng nhóm sinh vật phân giải', 'Rừng mưa đa dạng cao, lưới thức ăn phức tạp nên rất ổn định'],
+      answer: 3,
       explain: 'Độ đa dạng loài và độ phức tạp lưới thức ăn quyết định tính ổn định cao của quần xã.'
     },
     {
       id: 'eco_x38', type: 'mcq', scope: 'comm',
       question: 'Nguyên nhân bên trong (nội tại) chủ yếu thúc đẩy diễn thế sinh thái tự nhiên diễn ra qua nhiều giai đoạn nối tiếp nhau là:',
-      options: [
-        'Sự cạnh tranh gay gắt giữa các loài và tác động cải tạo môi trường của chính quần xã sinh vật ở giai đoạn trước khiến môi trường không còn phù hợp với chính nó nữa mà thuận lợi cho nhóm loài mới',
-        'Sự thay đổi quỹ đạo Mặt Trăng quanh Trái Đất hàng tháng',
-        'Con người cố tình thay đổi màu sắc thực vật',
-        'Không có sự thay đổi nào của đất và vi khí hậu'
-      ],
-      answer: 0,
+      options: ['Tác động chủ ý của con người làm đổi màu sắc thảm thực vật', 'Sự dao động đều đặn của quỹ đạo Mặt Trăng quanh Trái Đất', 'Quần xã cũ tự biến đổi môi trường khiến nó phù hợp cho loài mới', 'Sự ổn định tuyệt đối không đổi của đất và yếu tố vi khí hậu'],
+      answer: 2,
       explain: 'Mỗi quần xã tự biến đổi môi trường (đất, độ che bóng, mùn hữu cơ) tạo điều kiện cho quần xã mới thay thế.'
     },
     {
       id: 'eco_x39', type: 'mcq', scope: 'comm',
       question: 'Một loài thực vật thân thảo có hoa thụ phấn nhờ gió và một loài côn trùng chuyên ăn lá loài thực vật đó có ổ sinh thái:',
-      options: [
-        'Trùng hoàn toàn ở mọi chiều dinh dưỡng',
-        'Khác biệt về bậc dinh dưỡng nhưng liên quan chặt chẽ qua mối quan hệ sinh vật sản xuất – sinh vật tiêu thụ bậc 1',
-        'Không bao giờ gặp nhau trong cùng hệ sinh thái',
-        'Thuộc cùng một quần thể'
-      ],
+      options: ['Trùng khít hoàn toàn nhau trên tất cả các chiều dinh dưỡng', 'Khác bậc dinh dưỡng, gắn kết qua quan hệ ăn – bị ăn', 'Hoàn toàn tách biệt không cùng xuất hiện ở một hệ sinh thái', 'Cùng nằm trong một quần thể giao phối của cùng một loài'],
       answer: 1,
       explain: 'Cây xanh là SV sản xuất, côn trùng ăn lá là SV tiêu thụ bậc 1 trong cùng chuỗi thức ăn.'
     },
     {
       id: 'eco_x40', type: 'mcq', scope: 'comm',
       question: 'Động vật nào dưới đây thuộc bậc dinh dưỡng cấp 3 trong chuỗi thức ăn: Cỏ → Châu chấu → Ếch đồng → Rắn hổ mang → Đại bàng?',
-      options: ['Cỏ', 'Châu chấu', 'Ếch đồng', 'Rắn hổ mang'],
-      answer: 2,
+      options: ['Ếch đồng', 'Châu chấu', 'Cỏ', 'Rắn hổ mang'],
+      answer: 0,
       explain: 'Bậc 1: Cỏ (SV sản xuất); Bậc 2: Châu chấu (SVTT bậc 1); Bậc 3: Ếch đồng (SVTT bậc 2).'
     },
 
@@ -430,250 +335,155 @@
     {
       id: 'eco_x41', type: 'mcq', scope: 'eco',
       question: 'Trong một hệ sinh thái hoàn chỉnh, nhóm sinh vật nào đóng vai trò bắt buộc để biến đổi chất hữu cơ từ xác chết sinh vật thành chất vô cơ trả lại cho môi trường đất và nước?',
-      options: ['Sinh vật tiêu thụ bậc 3', 'Sinh vật phân giải (vi khuẩn hoại sinh, nấm)', 'Thực vật hạt kín ký sinh', 'Động vật ăn thịt đầu bảng'],
-      answer: 1,
+      options: ['Sinh vật tiêu thụ bậc 3', 'Thực vật hạt kín kí sinh', 'Sinh vật phân giải', 'Động vật ăn thịt đầu bảng'],
+      answer: 2,
       explain: 'Sinh vật phân giải khép kín vòng tuần hoàn vật chất bằng cách khoáng hóa chất hữu cơ thành chất vô cơ.'
     },
     {
       id: 'eco_x42', type: 'mcq', scope: 'eco',
       question: 'Trong hai chuỗi thức ăn cùng tồn tại ở đồng ruộng: (1) Lúa → Sâu đục thân → Chim sâu; (2) Mùn bã hữu cơ → Giun đất → Gà rừng. Nhận định nào đúng về mắt xích khởi đầu của chuỗi (2)?',
-      options: [
-        'Khởi đầu bằng sinh vật sản xuất quang hợp',
-        'Khởi đầu bằng mùn bã hữu cơ (sinh vật phân hủy / ăn mùn bã)',
-        'Không có sự tham gia của sinh vật sống',
-        'Năng lượng ở Gà rừng cao hơn năng lượng trong Mùn bã hữu cơ'
-      ],
-      answer: 1,
+      options: ['Khởi đầu bằng sinh vật sản xuất quang hợp', 'Năng lượng ở Gà rừng cao hơn năng lượng trong Mùn bã hữu cơ', 'Không có sự tham gia của sinh vật sống', 'Khởi đầu bằng mùn bã hữu cơ (sinh vật phân hủy / ăn mùn bã)'],
+      answer: 3,
       explain: 'Hệ sinh thái có hai kiểu chuỗi thức ăn: khởi đầu bằng SV tự dưỡng và khởi đầu bằng mùn bã hữu cơ.'
     },
     {
       id: 'eco_x43', type: 'mcq', scope: 'eco',
       question: 'Loại hệ sinh thái nào sau đây là hệ sinh thái NHÂN TẠO cần có con người thường xuyên bổ sung thêm năng lượng (phân bón, công cày bừa, phòng trừ sâu) để duy trì năng suất cao?',
-      options: ['Rừng nguyên sinh Cúc Phương', 'Cánh đồng lúa thâm canh và ao nuôi cá công nghiệp', 'Rạn san hô tự nhiên ngoài khơi', 'Thảo nguyên tự nhiên châu Phi'],
-      answer: 1,
+      options: ['Cánh đồng lúa và ao cá công nghiệp', 'Khu rừng nguyên sinh Cúc Phương', 'Hệ rạn san hô tự nhiên ngoài khơi', 'Vùng thảo nguyên tự nhiên châu Phi'],
+      answer: 0,
       explain: 'Hệ sinh thái nông nghiệp có độ đa dạng thấp, khả năng tự điều chỉnh kém nên cần sự chăm sóc và vật tư bổ sung từ con người.'
     },
     {
       id: 'eco_x44', type: 'mcq', scope: 'eco',
       question: 'Trong tháp sinh thái, nếu khảo sát 1 cây sồi cổ thụ khổng lồ nuôi sống 10.000 con sâu ăn lá và 50 con chim ăn sâu, tháp số lượng biểu diễn trường hợp này sẽ có hình dạng:',
-      options: [
-        'Chuẩn hoàn toàn với đáy cực lớn',
-        'Đáy rất hẹp (1 cây) rồi phình to ở tầng bậc 2 (10.000 con sâu) — dạng tháp số lượng biến dạng / đảo ngược phần đáy',
-        'Chiều rộng mọi tầng bằng nhau',
-        'Không thể dựng được bậc 2'
-      ],
+      options: ['Tháp chuẩn có phần đáy rộng hơn tầng trên', 'Tháp số lượng đảo ngược phần đáy hẹp', 'Tháp cân đối có chiều rộng các tầng bằng', 'Không thể biểu diễn tầng tiêu thụ bậc 2'],
       answer: 1,
       explain: 'Tháp số lượng phụ thuộc kích thước từng cá thể nên 1 cây lớn có thể nuôi hàng nghìn côn trùng nhỏ tạo dạng phình giữa.'
     },
     {
       id: 'eco_x45', type: 'mcq', scope: 'eco',
       question: 'Hiện tượng "khuếch đại sinh học" (tích lũy sinh học) đối với các độc chất khó phân hủy như thuốc trừ sâu DDT hoặc thủy ngân khiến nồng độ chất độc đạt mức cao nhất ở:',
-      options: [
-        'Nước mưa ban đầu',
-        'Sinh vật sản xuất (thực vật phù du)',
-        'Sinh vật tiêu thụ bậc cao nhất ở đỉnh chuỗi thức ăn (VD: chim ưng, cá mập, người)',
-        'Các hạt cát ở đáy sông'
-      ],
-      answer: 2,
+      options: ['Nước mưa rơi trực tiếp xuống mặt hồ', 'Sinh vật sản xuất (thực vật phù du)', 'Các lớp hạt cát lắng ở dưới đáy sông', 'Sinh vật tiêu thụ đỉnh chuỗi thức ăn'],
+      answer: 3,
       explain: 'Chất độc bền vững hòa tan trong mô mỡ không bị phân giải và tăng dần nồng độ qua mỗi bậc dinh dưỡng.'
     },
     {
       id: 'eco_x46', type: 'mcq', scope: 'eco',
       question: 'Trong chu trình Carbon toàn cầu, quá trình nào sau đây trực tiếp rút khí CO₂ từ khí quyển để chuyển hóa thành hợp chất hữu cơ dự trữ năng lượng?',
-      options: [
-        'Hô hấp tế bào ở động vật',
-        'Quá trình quang hợp ở thực vật, tảo và vi khuẩn lam',
-        'Đốt cháy than đá và dầu mỏ',
-        'Phân giải xác động vật bằng vi khuẩn hoại sinh'
-      ],
-      answer: 1,
+      options: ['Hoạt động hô hấp tế bào ở nhóm động vật', 'Đốt cháy nguồn nhiên liệu hóa thạch cổ đại', 'Quang hợp ở thực vật, tảo, vi khuẩn lam', 'Phân giải xác sinh vật nhờ vi khuẩn hoại sinh'],
+      answer: 2,
       explain: 'Quang hợp là con đường sinh học chính hấp thụ CO₂ khí quyển và tạo sinh khối.'
     },
     {
       id: 'eco_x47', type: 'mcq', scope: 'eco',
       question: 'Trong chu trình Nitrogen, vì sao nhà nông thường cày xới cho đất tơi xốp thoáng khí trước khi gieo trồng?',
-      options: [
-        'Để kích thích vi khuẩn phản nitrat hóa biến NO₃⁻ bay mất thành N₂',
-        'Để tạo môi trường giàu O₂ giúp vi khuẩn cố định đạm hiếu khí và vi khuẩn nitrat hóa hoạt động mạnh, đồng thời hạn chế vi khuẩn kị khí phản nitrat hóa làm mất đạm của đất',
-        'Để tiêu diệt toàn bộ giun đất',
-        'Để tăng tốc độ rửa trôi chất dinh dưỡng'
-      ],
+      options: ['Kích thích vi khuẩn phản nitrat hóa làm chuyển NO₃⁻ thành khí N₂', 'Giàu O₂ giúp nitrat hóa, cố định đạm và hạn chế mất đạm đất', 'Hạn chế và tiêu diệt bớt số lượng giun đất sống trong tầng đất', 'Tăng cường tốc độ rửa trôi chất khoáng dinh dưỡng xuống tầng sâu'],
       answer: 1,
       explain: 'Vi khuẩn phản nitrat hóa (NO₃⁻ → N₂) hoạt động mạnh trong đất bí chặt, ngập úng thiếu oxy; làm đất thoáng sẽ giữ đạm hiệu quả.'
     },
     {
       id: 'eco_x48', type: 'mcq', scope: 'eco',
       question: 'Cộng đồng nông dân Việt Nam từ xưa truyền câu "Lúa chiêm lấp ló đầu bờ / Hễ nghe tiếng sấm phất cờ mà lên". Về mặt chu trình Nitrogen, tia chớp (sấm sét) giúp ích cho cây lúa nhờ:',
-      options: [
-        'Cung cấp ánh sáng xanh cho quang hợp ban đêm',
-        'Năng lượng tia lửa điện làm N₂ và O₂ trong không khí phản ứng tạo nitrogen oxide, theo nước mưa biến thành ion NO₃⁻ bón đạm tự nhiên cho cây',
-        'Tiêu diệt hết tảo lam cộng sinh trong ruộng',
-        'Biến nước mưa thành khí CO₂'
-      ],
-      answer: 1,
+      options: ['Tia lửa điện giúp N₂ phản ứng tạo ion NO₃⁻ hòa tan trong mưa', 'Cung cấp thêm ánh sáng xanh giúp cây quang hợp mạnh ban đêm', 'Loại bỏ hoàn toàn các loài tảo lam sống cộng sinh trên ruộng', 'Chuyển hóa hơi nước khí quyển thành nguồn CO₂ hòa tan đất'],
+      answer: 0,
       explain: 'Cố định đạm lí – hóa trong khí quyển nhờ sấm sét tạo NO₃⁻ theo mưa xuống đất.'
     },
     {
       id: 'eco_x49', type: 'mcq', scope: 'eco',
       question: 'Hiện tượng "phú dưỡng hóa" (eutrophication) ở các ao hồ đô thị nhận nhiều nước thải giàu phân đạm (N) và lân (P) gây hậu quả gì?',
-      options: [
-        'Làm nước hồ trong vắt không có sinh vật nào',
-        'Tảo bùng phát quá mức ("nở hoa") rồi chết hàng loạt; vi khuẩn phân hủy xác tảo tiêu thụ cạn kiệt O₂ hòa tan làm cá tôm chết ngạt',
-        'Tăng hàm lượng O₂ hòa tan lên gấp 10 lần cả ngày lẫn đêm',
-        'Chuyển hồ nước ngọt thành đại dương'
-      ],
-      answer: 1,
+      options: ['Làm nước hồ trở nên trong vắt và sạch hết vi sinh vật', 'Làm tăng vọt lượng O₂ hòa tan duy trì ổn định cả ngày đêm', 'Tảo nở hoa rồi chết khiến cạn O₂ hòa tan làm cá chết ngạt', 'Chuyển đổi nhanh hồ nước ngọt thành vùng nước mặn ven biển'],
+      answer: 2,
       explain: 'Phú dưỡng hóa gây thiếu hụt oxy nghiêm trọng ở tầng nước đáy do phân hủy xác tảo hàng loạt.'
     },
     {
       id: 'eco_x50', type: 'mcq', scope: 'eco',
       question: 'Loại khu sinh học (Biome) trên cạn có năng suất sơ cấp tinh trên một đơn vị diện tích cao nhất và đa dạng sinh học lớn nhất Trái Đất là:',
-      options: ['Đài nguyên vùng cực (Tundra)', 'Hoang mạc nhiệt đới', 'Rừng mưa nhiệt đới', 'Rừng lá kim phương Bắc (Taiga)'],
-      answer: 2,
+      options: ['Đài nguyên vùng cực (Tundra)', 'Hoang mạc nhiệt đới', 'Rừng lá kim phương Bắc (Taiga)', 'Rừng mưa nhiệt đới'],
+      answer: 3,
       explain: 'Nhờ nhiệt độ ấm, lượng mưa dồi dào và bức xạ mặt trời ổn định quanh năm, rừng mưa nhiệt đới giàu loài và có năng suất sinh học cao nhất trên cạn.'
     },
     {
       id: 'eco_x51', type: 'mcq', scope: 'eco',
       question: 'Việc phát thải khí CO₂, CH₄, N₂O vượt mức từ đốt nhiên liệu hóa thạch và phá rừng gây tác động trực tiếp nào sau đây lên hệ sinh thái toàn cầu?',
-      options: [
-        'Làm Trái Đất lạnh dần dẫn đến kỉ băng hà tức thì',
-        'Gia tăng hiệu ứng nhà kính, gây biến đổi khí hậu, nóng lên toàn cầu, băng tan và nước biển dâng',
-        'Làm tăng gấp đôi diện tích rừng mưa nhiệt đới',
-        'Làm ngưng tụ hoàn toàn chu trình nước'
-      ],
-      answer: 1,
+      options: ['Tăng hiệu ứng nhà kính gây nóng lên và mực nước biển dâng', 'Làm Trái Đất lạnh đi nhanh chóng dẫn tới kỉ băng hà mới', 'Kích thích mở rộng nhanh diện tích rừng mưa vùng nhiệt đới', 'Làm ngừng lại toàn bộ hoạt động bốc hơi của chu trình nước'],
+      answer: 0,
       explain: 'Khí nhà kính giữ bức xạ nhiệt hồng ngoại làm tăng nhiệt độ trung bình toàn cầu.'
     },
     {
       id: 'eco_x52', type: 'mcq', scope: 'eco',
       question: 'Khái niệm "Sinh thái học phục hồi" (Restoration ecology) trong SGK Sinh học 12 KNTT tập trung vào mục tiêu nào?',
-      options: [
-        'Khai thác triệt để gỗ quý ở các vườn quốc gia',
-        'Sử dụng các nguyên lí sinh thái học để tái lập cấu trúc và chức năng của các hệ sinh thái đã bị suy thoái (như trồng lại rừng ngập mặn, phục hồi rạn san hô)',
-        'Thay thế toàn bộ rừng tự nhiên bằng rừng nhựa nhân tạo',
-        'Ngăn cấm mọi nghiên cứu khoa học tự nhiên'
-      ],
+      options: ['Tập trung khai thác triệt để nguồn gỗ quý tại vườn quốc gia', 'Áp dụng nguyên lí sinh thái để tái lập hệ sinh thái suy thoái', 'Thay thế toàn bộ rừng tự nhiên bằng thảm vật liệu nhựa nhân tạo', 'Tạm dừng toàn bộ hoạt động nghiên cứu và khảo sát thực địa'],
       answer: 1,
       explain: 'Sinh thái học phục hồi giúp trả lại cân bằng sinh thái và dịch vụ hệ sinh thái cho những khu vực bị tàn phá.'
     },
     {
       id: 'eco_x53', type: 'mcq', scope: 'eco',
       question: 'Bảo tồn nguyên vị (In-situ conservation) đối với một loài thú quý hiếm (như Voọc chà vá chân nâu ở Sơn Trà) được thực hiện bằng cách nào?',
-      options: [
-        'Đưa toàn bộ cá thể vào nuôi trong chuồng ở vườn thú thành phố lớn',
-        'Bảo vệ ngay tại môi trường sống tự nhiên của chúng (lập vườn quốc gia, khu bảo tồn thiên nhiên, chống săn bắt)',
-        'Đông lạnh tinh trùng và phôi trong phòng thí nghiệm',
-        'Chỉ lưu giữ bộ xương trong bảo tàng'
-      ],
-      answer: 1,
+      options: ['Chuyển toàn bộ cá thể vào nuôi nhốt tập trung tại các vườn thú', 'Lưu giữ các mẫu vật xương và tiêu bản khô trong bảo tàng khoa học', 'Đông lạnh và lưu trữ tinh trùng, trứng, phôi trong phòng thí nghiệm', 'Bảo vệ ngay tại sinh cảnh tự nhiên qua khu bảo tồn, vườn quốc gia'],
+      answer: 3,
       explain: 'Bảo tồn nguyên vị (tại chỗ) giữ nguyên loài gắn liền với hệ sinh thái tự nhiên bản địa của nó; vườn thú/ngân hàng gene là bảo tồn chuyển vị (ex-situ).'
     },
     {
       id: 'eco_x54', type: 'mcq', scope: 'eco',
       question: 'Trong tháp sinh thái năng lượng, khoảng năng lượng thất thoát lớn nhất (~70%) ở mỗi bậc dinh dưỡng đi đâu?',
-      options: [
-        'Tích lũy vĩnh viễn thành kim loại nặng trong đất',
-        'Bị tiêu hao qua hoạt động hô hấp tế bào và tỏa nhiệt ra môi trường',
-        'Chuyển ngược lên Mặt Trời thành ánh sáng',
-        'Biến thành nguyên tố phóng xạ'
-      ],
-      answer: 1,
+      options: ['Tích lũy cố định vĩnh viễn thành kim loại nặng trong đất', 'Phát xạ ngược trở lại lên Mặt Trời dưới dạng ánh sáng', 'Tiêu hao qua hô hấp tế bào và tỏa nhiệt ra môi trường', 'Biến đổi hóa học thành các đồng vị nguyên tố phóng xạ'],
+      answer: 2,
       explain: 'Sinh vật sử dụng phần lớn năng lượng đồng hóa cho trao đổi chất, vận động, duy trì thân nhiệt và tỏa nhiệt qua hô hấp.'
     },
     {
       id: 'eco_x55', type: 'mcq', scope: 'eco',
       question: 'Rừng ngập mặn ven biển (như Cần Giờ, Cà Mau) đóng vai trò "lá chắn xanh" quan trọng nhất trong việc bảo vệ vùng ven biển trước biến đổi khí hậu vì:',
-      options: [
-        'Làm tăng tốc độ xói lở bờ biển nhanh hơn',
-        'Cản sóng thần/triều cường chống xói lở, lắng đọng phù sa, làm vườn ươm hải sản và hấp thụ lượng lớn carbon ("carbon xanh")',
-        'Chỉ mọc được ở vùng núi đá cao 2000 m',
-        'Thải ra rất nhiều khí methane độc hại hơn than đá'
-      ],
+      options: ['Đẩy nhanh tốc độ xói lở và sụt lún vùng đất ven biển', 'Cản sóng, giữ phù sa, ươm hải sản và lưu giữ carbon xanh', 'Phân bố chủ yếu ở các vùng núi đá cao trên 2000 m', 'Phát thải mạnh lượng khí nhà kính độc hại hơn cả than đá'],
       answer: 1,
       explain: 'Hệ sinh thái rừng ngập mặn có chức năng phòng hộ bờ biển, nuôi dưỡng đa dạng sinh học biển và lưu giữ carbon rất hiệu quả.'
     },
     {
       id: 'eco_x56', type: 'mcq', scope: 'eco',
       question: 'Khi ăn thịt (bậc dinh dưỡng cao) so với ăn ngũ cốc/rau quả (bậc dinh dưỡng thấp) từ cùng một diện tích đất nông nghiệp, tại sao chế độ ăn nhiều thực vật lại nuôi sống được nhiều người hơn về mặt năng lượng?',
-      options: [
-        'Vì thực vật không cần nước để sống',
-        'Vì giảm số bậc dinh dưỡng trung gian giúp hạn chế sự mất mát ~90% năng lượng qua mỗi bậc',
-        'Vì bò và gà quang hợp tạo ra thêm năng lượng mặt trời',
-        'Vì thực vật là sinh vật phân giải'
-      ],
-      answer: 1,
+      options: ['Vì ít bậc dinh dưỡng trung gian nên giảm hao phí năng lượng', 'Vì cây trồng hoàn toàn không cần nguồn nước ngọt để sinh trưởng', 'Vì gia súc quang hợp hấp thụ thêm năng lượng ánh sáng Mặt Trời', 'Vì thực vật đảm nhận vai trò là nhóm sinh vật phân giải hữu cơ'],
+      answer: 0,
       explain: 'Cắt ngắn chuỗi thức ăn giúp con người nhận trực tiếp năng lượng tích lũy ở sinh vật sản xuất mà không thất thoát qua gia súc.'
     },
     {
       id: 'eco_x57', type: 'mcq', scope: 'eco',
       question: 'Trong chu trình nước toàn cầu, đại bộ phận nước quay trở lại khí quyển từ đất liền và đại dương thông qua hai quá trình chính nào?',
-      options: [
-        'Sự đóng băng và lắng đọng trầm tích đá vôi',
-        'Sự bốc hơi từ đại dương/mặt đất và sự thoát hơi nước qua khí khổng thực vật',
-        'Sự cố định đạm và nitrat hóa',
-        'Quang phân li nước ở động vật'
-      ],
-      answer: 1,
+      options: ['Quá trình đóng băng và lắng đọng trầm tích đá vôi', 'Quá trình cố định đạm sinh học và nitrat hóa đất', 'Sự bốc hơi từ mặt nước và thoát hơi nước qua lá', 'Quá trình quang phân li nước ở tế bào động vật'],
+      answer: 2,
       explain: 'Nhờ năng lượng mặt trời, nước bay hơi từ mặt biển, sông hồ và thoát hơi qua thảm thực vật lên khí quyển tạo mây mưa.'
     },
     {
       id: 'eco_x58', type: 'mcq', scope: 'eco',
       question: 'Đâu là nguyên tắc cốt lõi của "Phát triển bền vững" trong quản lí tài nguyên sinh vật và môi trường?',
-      options: [
-        'Dừng hoàn toàn mọi hoạt động sản xuất kinh tế của con người',
-        'Khai thác triệt để hôm nay, thế hệ sau tự tìm hành tinh khác',
-        'Đáp ứng nhu cầu phát triển của thế hệ hiện tại mà không làm tổn hại đến khả năng đáp ứng nhu cầu của các thế hệ tương lai',
-        'Thay thế hết đa dạng sinh học bằng công nghiệp hóa chất'
-      ],
-      answer: 2,
+      options: ['Dừng hoàn toàn các hoạt động tăng trưởng kinh tế và sản xuất mới', 'Tập trung khai thác tối đa mọi tài nguyên sẵn có cho hiện tại', 'Thay thế toàn bộ đa dạng sinh học tự nhiên bằng công nghiệp hóa chất', 'Đáp ứng nhu cầu hiện tại mà không hại đến thế hệ tương lai'],
+      answer: 3,
       explain: 'Phát triển bền vững kết hợp hài hòa ba trụ cột: Kinh tế – Xã hội – Bảo vệ môi trường và đa dạng sinh học.'
     },
     {
       id: 'eco_x59', type: 'mcq', scope: 'eco',
       question: 'Trong mô hình Lưới thức ăn 7 loài trên phần mềm (Cỏ & Cây bụi → Sâu / Chuột / Thỏ → Nhái → Rắn → Diều hâu), nếu loài Nhái bị đánh bắt cạn kiệt trong thời gian ngắn thì hậu quả trực tiếp nhất trước mắt có thể xảy ra là:',
-      options: [
-        'Số lượng Sâu tăng nhanh do thiếu vật ăn thịt, đồng thời nguồn thức ăn của Rắn suy giảm',
-        'Cỏ phát triển bùng nổ không giới hạn vì Nhái không ăn Cỏ nữa',
-        'Diều hâu chuyển sang quang hợp',
-        'Thỏ biến mất ngay lập tức'
-      ],
+      options: ['Sâu tăng nhanh do thiếu kẻ thù; nguồn ăn của Rắn giảm', 'Cỏ tăng bùng nổ không giới hạn vì thiếu hẳn loài Nhái ăn', 'Diều hâu thích nghi chuyển sang tự tổng hợp bằng quang hợp', 'Quần thể Thỏ đồng loạt biến mất ngay trong vài ngày ngắn'],
       answer: 0,
       explain: 'Trong lưới thức ăn, mất đi loài mắt xích trung gian gây mất cân bằng cả con mồi (Sâu tăng) lẫn vật ăn thịt bậc trên (Rắn thiếu mồi).'
     },
     {
       id: 'eco_x60', type: 'mcq', scope: 'eco',
       question: 'Nhận định nào sau đây ĐÚNG khi nói về năng suất sinh học của hệ sinh thái?',
-      options: [
-        'Năng suất sơ cấp tinh (NPP) bằng tổng năng lượng ánh sáng Mặt Trời chiếu xuống lá',
-        'NPP = Năng suất sơ cấp thô (GPP) − Phần năng lượng tiêu hao cho hô hấp (R) của sinh vật sản xuất',
-        'Năng suất thứ cấp là năng suất do tảo thực vật tạo ra nhờ quang hợp',
-        'Hiệu suất sinh thái trung bình giữa hai bậc dinh dưỡng liền kề luôn đạt 90%'
-      ],
+      options: ['Năng suất sơ cấp tinh (NPP) bằng tổng năng lượng ánh sáng Mặt Trời chiếu xuống lá', 'NPP = Năng suất sơ cấp thô (GPP) − Phần năng lượng tiêu hao cho hô hấp (R) của sinh vật sản xuất', 'Năng suất thứ cấp là năng suất do tảo thực vật tạo ra nhờ quang hợp', 'Hiệu suất sinh thái trung bình giữa hai bậc dinh dưỡng liền kề luôn đạt 90%'],
       answer: 1,
       explain: 'NPP = GPP − R là lượng chất hữu cơ thực sự tích lũy tạo sinh khối mới ở SV sản xuất mà bậc tiêu thụ có thể khai thác.'
     },
     {
       id: 'eco_x61', type: 'mcq', scope: 'eco',
       question: 'Ba cấp độ của Đa dạng sinh học cần được bảo vệ đồng bộ bao gồm:',
-      options: [
-        'Đa dạng kích thước, đa dạng màu sắc và đa dạng tuổi thọ',
-        'Đa dạng di truyền (nguồn gene), đa dạng loài và đa dạng hệ sinh thái',
-        'Đa dạng vi khuẩn, đa dạng đá và đa dạng khí hậu',
-        'Đa dạng tế bào, đa dạng mô và đa dạng cơ quan'
-      ],
-      answer: 1,
+      options: ['Đa dạng kích thước, đa dạng màu sắc và đa dạng tuổi thọ', 'Đa dạng tế bào, đa dạng mô và đa dạng cơ quan', 'Đa dạng vi khuẩn, đa dạng đá và đa dạng khí hậu', 'Đa dạng di truyền (nguồn gene), đa dạng loài và đa dạng hệ sinh thái'],
+      answer: 3,
       explain: 'Công ước Đa dạng sinh học phân loại 3 cấp độ cốt lõi: đa dạng gene (trong loài), đa dạng loài (trong quần xã) và đa dạng hệ sinh thái.'
     },
     {
       id: 'eco_x62', type: 'mcq', scope: 'eco',
       question: 'Biện pháp "hành lang đa dạng sinh học" (nối liền hai khu rừng bảo tồn bị chia cắt bởi đường cao tốc bằng cầu vượt sinh thái trồng cây) giúp ích chủ yếu cho:',
-      options: [
-        'Ngăn cản hoàn toàn sự di chuyển của động vật',
-        'Tái kết nối dòng gene giữa các quần thể bị phân mảnh, giúp động vật di cư tìm bạn tình và thức ăn, giảm suy thoái cận huyết',
-        'Tăng tốc độ tai nạn giao thông',
-        'Phá hủy quần xã rừng hai bên đường'
-      ],
-      answer: 1,
+      options: ['Ngăn chặn hoàn toàn hoạt động di chuyển tự nhiên của thú rừng', 'Làm tăng mạnh tần suất va chạm giao thông với thú hoang dã', 'Kết nối dòng gene giữa quần thể phân mảnh, giảm cận huyết', 'Gây chia cắt và phá hủy hoàn toàn thảm thực vật hai bên đường'],
+      answer: 2,
       explain: 'Chống phân mảnh sinh cảnh bằng hành lang sinh thái duy trì kích thước hiệu quả và dòng gene quần thể.'
     },
 
@@ -683,7 +493,7 @@
       question: 'Khi phân tích đường cong tăng trưởng chữ J và chữ S của quần thể sinh vật, mỗi phát biểu sau Đúng hay Sai?',
       statements: [
         { text: 'a) Đường cong chữ J mô tả sự tăng trưởng theo tiềm năng sinh học trong điều kiện môi trường không bị giới hạn.', answer: true, explain: 'Đúng.' },
-        { text: 'b) Đường cong chữ S bị giới hạn bởi sức chứa K của môi trường (thức ăn, nơi ở, dịch bệnh, kẻ thù).', answer: true, explain: 'Đúng.' },
+        { text: 'b) Đường cong chữ S tăng mãi vô hạn và không chịu giới hạn bởi sức chứa K.', answer: false, explain: 'Sai. Đường cong chữ S luôn bị giới hạn bởi sức chứa K của môi trường.' },
         { text: 'c) Trên đường cong chữ S, tốc độ tăng trưởng quần thể tăng mãi không bao giờ giảm ngay cả khi N vượt K.', answer: false, explain: 'Sai. Khi N vượt quá K/2, tốc độ tăng trưởng bắt đầu giảm dần và khi N > K thì tăng trưởng âm.' },
         { text: 'd) Để khai thác bền vững quần thể cá với sản lượng tối đa, nên giữ kích thước đàn cá dao động quanh K/2.', answer: true, explain: 'Đúng.' }
       ]
@@ -703,7 +513,7 @@
       question: 'Phân biệt các mối quan hệ sinh thái giữa các loài trong quần xã. Mỗi phát biểu sau Đúng hay Sai?',
       statements: [
         { text: 'a) Cây tơ hồng bám trên cây cúc tần hút chất dinh dưỡng là quan hệ cộng sinh.', answer: false, explain: 'Sai. Tơ hồng hoàn toàn không có diệp lục, hút nhựa từ cây chủ gây hại cho cây chủ → Kí sinh.' },
-        { text: 'b) Cá ép bám vào cá lớn để được đưa đi xa và ăn thức ăn thừa mà không làm hại cá lớn là quan hệ hội sinh.', answer: true, explain: 'Đúng (+/0).' },
+        { text: 'b) Cá ép bám vào cá lớn để ăn thức ăn thừa mà không gây hại cá lớn là quan hệ kí sinh.', answer: false, explain: 'Sai. Một bên có lợi, bên kia không lợi không hại (+/0) là quan hệ hội sinh.' },
         { text: 'c) Địa y (sự sống chung giữa nấm và tảo đơn bào/vi khuẩn lam) là ví dụ điển hình của quan hệ cộng sinh.', answer: true, explain: 'Đúng (+/+ gắn bó chặt chẽ).' },
         { text: 'd) Trong tự nhiên, mối quan hệ vật ăn thịt – con mồi giúp khống chế số lượng cả hai loài và loại bỏ các con mồi yếu bệnh tật.', answer: true, explain: 'Đúng.' }
       ]
@@ -714,8 +524,8 @@
       statements: [
         { text: 'a) Đây là quá trình diễn thế thứ sinh vì trước đó đã có quần xã rừng tồn tại và vẫn còn đất, mầm hạt giống.', answer: true, explain: 'Đúng.' },
         { text: 'b) Quá trình diễn thế diễn ra hoàn toàn độc lập với những biến đổi của lớp đất mặt và ánh sáng tầng đáy.', answer: false, explain: 'Sai. Chính sự biến đổi của môi trường đất, độ ẩm và che phủ ánh sáng do quần xã tạo ra thúc đẩy diễn thế.' },
-        { text: 'c) Nếu được bảo vệ nghiêm ngặt khỏi tác động chặt phá mới, khu vực có thể dần phục hồi qua các giai đoạn cỏ → cây bụi → cây gỗ nhỏ → rừng ổn định.', answer: true, explain: 'Đúng.' },
-        { text: 'd) Độ đa dạng loài thường có xu hướng tăng dần trong diễn thế phục hồi rừng.', answer: true, explain: 'Đúng.' }
+        { text: 'c) Dù được bảo vệ nghiêm ngặt, khu vực này vĩnh viễn không bao giờ phục hồi lại trạng thái rừng ổn định.', answer: false, explain: 'Sai. Nhờ sẵn đất và mầm sống, rừng có thể phục hồi qua các giai đoạn cỏ → cây bụi → gỗ nhỏ → rừng ổn định.' },
+        { text: 'd) Độ đa dạng loài thường giảm dần về mức bằng 0 trong quá trình diễn thế phục hồi rừng.', answer: false, explain: 'Sai. Trong diễn thế phục hồi, độ đa dạng loài và sinh khối có xu hướng tăng dần.' }
       ]
     },
     {
@@ -725,7 +535,7 @@
         { text: 'a) Cỏ là sinh vật sản xuất duy nhất trong lưới thức ăn mô tả trên.', answer: true, explain: 'Đúng.' },
         { text: 'b) Loài Đại bàng có thể vừa thuộc bậc dinh dưỡng cấp 3 (qua Thỏ), vừa thuộc bậc dinh dưỡng cấp 4 (qua Chuột → Rắn).', answer: true, explain: 'Đúng. Cỏ(1) → Thỏ(2) → Đại bàng(3); Cỏ(1) → Chuột(2) → Rắn(3) → Đại bàng(4).' },
         { text: 'c) Nếu Cỏ bị phun thuốc diệt cỏ làm chết hoàn toàn, chuỗi thức ăn sẽ không bị ảnh hưởng vì Đại bàng ăn thịt Thỏ và Rắn.', answer: false, explain: 'Sai. Mất sinh vật sản xuất làm đứt nguồn năng lượng đầu vào, toàn bộ các bậc tiêu thụ đều sụp đổ.' },
-        { text: 'd) Trong lưới thức ăn trên, Rắn là sinh vật tiêu thụ bậc 2 (thuộc bậc dinh dưỡng cấp 3).', answer: true, explain: 'Đúng.' }
+        { text: 'd) Trong lưới thức ăn trên, Rắn là sinh vật tiêu thụ bậc 1 (thuộc bậc dinh dưỡng cấp 2).', answer: false, explain: 'Sai. Cỏ (bậc 1) → Chuột (TT bậc 1, bậc 2) → Rắn (TT bậc 2, bậc 3).' }
       ]
     },
     {
@@ -734,7 +544,7 @@
       statements: [
         { text: 'a) Thực vật có thể hấp thụ trực tiếp khí N₂ trong không khí qua khí khổng ở lá để tổng hợp amino acid mà không cần vi khuẩn.', answer: false, explain: 'Sai. Thực vật chỉ hấp thụ dạng khoáng NH₄⁺ và NO₃⁻ trong đất nhờ rễ (trừ cây có vi khuẩn cộng sinh chuyển N₂ trước).' },
         { text: 'b) Vi khuẩn Rhizobium trong nốt sần rễ cây họ Đậu có enzyme nitrogenase chuyển hóa N₂ thành NH₃.', answer: true, explain: 'Đúng.' },
-        { text: 'c) Việc trồng luân canh hoặc xen canh cây họ Đậu giúp bổ sung đạm sinh học làm tăng độ phì nhiêu của đất.', answer: true, explain: 'Đúng.' },
+        { text: 'c) Việc trồng xen canh cây họ Đậu luôn làm đất mất sạch đạm nhanh chóng do phản nitrat hóa.', answer: false, explain: 'Sai. Vi khuẩn Rhizobium cộng sinh ở rễ cây họ Đậu giúp cố định đạm bổ sung cho đất.' },
         { text: 'd) Vi khuẩn phản nitrat hóa chuyển nitrate (NO₃⁻) thành khí N₂ bay vào khí quyển, đặc biệt mạnh khi đất ngập úng kị khí.', answer: true, explain: 'Đúng.' }
       ]
     },
@@ -764,7 +574,7 @@
       statements: [
         { text: 'a) Cứu hộ và nuôi nhân giống rùa biển/sếu đầu đỏ trong trung tâm chuyên biệt rồi thả về tự nhiên là sự kết hợp giữa bảo tồn chuyển vị (ex-situ) và phục hồi nguyên vị.', answer: true, explain: 'Đúng.' },
         { text: 'b) Nghiêm cấm khai thác gỗ rừng đặc dụng nhưng cho phép săn bắn thoải mái động vật hoang dã là bảo tồn toàn diện.', answer: false, explain: 'Sai. Săn bắn phá vỡ lưới thức ăn, tuyệt chủng các loài phát tán hạt và mất cân bằng hệ sinh thái rừng.' },
-        { text: 'c) Trồng rừng ngập mặn ven biển vừa chống xói lở, vừa tạo sinh cảnh sinh sản cho tôm cua cá tự nhiên.', answer: true, explain: 'Đúng.' },
+        { text: 'c) Rừng ngập mặn ven biển làm tăng tốc độ xói lở bờ biển và tiêu diệt hoàn toàn bãi đẻ của hải sản.', answer: false, explain: 'Sai. Rừng ngập mặn chắn sóng chống xói lở và là vườn ươm tự nhiên cho tôm cua cá.' },
         { text: 'd) Hạn chế rác thải nhựa và chuyển đổi sang năng lượng tái tạo (mặt trời, gió) góp phần giảm áp lực lên Sinh quyển.', answer: true, explain: 'Đúng.' }
       ]
     },

@@ -139,58 +139,43 @@ window.POPULATION_DATA = (function () {
     {
       id: 'pop_q1', type: 'mcq', scope: 'hardy',
       question: 'Một quần thể sinh vật có cấu trúc di truyền là 0,25 AA : 0,50 Aa : 0,25 aa. Tần số tương đối của allele A và allele a trong quần thể này lần lượt là:',
-      options: ['p(A) = 0,25; q(a) = 0,75', 'p(A) = 0,50; q(a) = 0,50', 'p(A) = 0,75; q(a) = 0,25', 'p(A) = 0,60; q(a) = 0,40'],
-      answer: 1,
+      options: ['p(A) = 0,25; q(a) = 0,75', 'p(A) = 0,75; q(a) = 0,25', 'p(A) = 0,50; q(a) = 0,50', 'p(A) = 0,60; q(a) = 0,40'],
+      answer: 2,
       explain: 'p(A) = 0,25 + 0,50/2 = 0,50; q(a) = 0,25 + 0,50/2 = 0,50.'
     },
     {
       id: 'pop_q2', type: 'mcq', scope: 'hardy',
       question: 'Quần thể nào sau đây đang ở trạng thái cân bằng di truyền theo định luật Hardy–Weinberg?',
-      options: [
-        '0,49 AA : 0,42 Aa : 0,09 aa',
-        '0,40 AA : 0,40 Aa : 0,20 aa',
-        '0,20 AA : 0,60 Aa : 0,20 aa',
-        '0,50 AA : 0,00 Aa : 0,50 aa'
-      ],
+      options: ['0,49 AA : 0,42 Aa : 0,09 aa', '0,40 AA : 0,40 Aa : 0,20 aa', '0,20 AA : 0,60 Aa : 0,20 aa', '0,50 AA : 0,00 Aa : 0,50 aa'],
       answer: 0,
       explain: 'Kiểm tra tích x·z = (y/2)²: với 0,49 AA : 0,42 Aa : 0,09 aa ta có 0,49 × 0,09 = 0,0441 = (0,42/2)² ⇒ Đạt cân bằng (p = 0,7; q = 0,3).'
     },
     {
       id: 'pop_q3', type: 'mcq', scope: 'selfing',
       question: 'Một quần thể thực vật tự thụ phấn bắt buộc xuất phát có 100% cá thể mang kiểu gene dị hợp Aa. Sau 3 thế hệ tự thụ phấn liên tiếp (F₃), tỉ lệ cá thể có kiểu gene dị hợp Aa còn lại là:',
-      options: ['50%', '25%', '12,5%', '6,25%'],
-      answer: 2,
+      options: ['50%', '25%', '6,25%', '12,5%'],
+      answer: 3,
       explain: 'Sau n = 3 thế hệ tự thụ phấn, tỉ lệ dị hợp Aa = 1 × (1/2)³ = 1/8 = 12,5%.'
     },
     {
       id: 'pop_q4', type: 'mcq', scope: 'selfing',
       question: 'Đặc điểm nổi bật nhất của quần thể thực vật tự thụ phấn hoặc động vật giao phối gần qua nhiều thế hệ là:',
-      options: [
-        'Làm tăng tần số allele lặn và giảm tần số allele trội',
-        'Không làm thay đổi tần số allele nhưng làm giảm tỉ lệ kiểu gene dị hợp và tăng tỉ lệ đồng hợp',
-        'Làm tăng nhanh độ đa dạng di truyền và xuất hiện nhiều biến dị tổ hợp mới',
-        'Đạt cân bằng Hardy–Weinberg ngay sau một thế hệ'
-      ],
+      options: ['Tăng dần tần số allele lặn và làm giảm đều tần số allele trội', 'Giữ nguyên tần số allele, giảm tỉ lệ dị hợp và tăng đồng hợp', 'Tăng mạnh độ đa dạng di truyền và phát sinh biến dị tổ hợp mới', 'Nhanh chóng đạt cân bằng Hardy–Weinberg chỉ sau một thế hệ'],
       answer: 1,
       explain: 'Tự thụ phấn / giao phối gần không làm thay đổi tần số allele của quần thể (nếu không có các nhân tố khác), nhưng làm tăng đồng hợp (gây thoái hóa giống nếu có allele lặn có hại) và giảm dị hợp.'
     },
     {
       id: 'pop_q5', type: 'mcq', scope: 'hardy',
       question: 'Điều kiện nào sau đây KHÔNG bắt buộc để một quần thể đạt trạng thái cân bằng Hardy–Weinberg qua ngẫu phối?',
-      options: [
-        'Kích thước quần thể rất lớn và các cá thể giao phối hoàn toàn ngẫu nhiên',
-        'Không có tác động của đột biến và chọn lọc tự nhiên',
-        'Không có sự di – nhập gene giữa các quần thể',
-        'Mọi cá thể phải có kiểu hình giống hệt nhau ngay từ thế hệ xuất phát'
-      ],
+      options: ['Kích thước quần thể rất lớn và các cá thể giao phối hoàn toàn ngẫu nhiên', 'Không có tác động của đột biến và chọn lọc tự nhiên', 'Không có sự di – nhập gene giữa các quần thể', 'Mọi cá thể phải có kiểu hình giống hệt nhau ngay từ thế hệ xuất phát'],
       answer: 3,
       explain: '5 điều kiện cân bằng Hardy–Weinberg: quần thể lớn, ngẫu phối, không đột biến, không chọn lọc tự nhiên (mọi KG có sức sống/sinh sản như nhau) và cách li hoàn toàn (không di–nhập gene).'
     },
     {
       id: 'pop_q6', type: 'mcq', scope: 'random',
       question: 'Một quần thể ngẫu phối xuất phát ở thế hệ P có thành phần kiểu gene 0,5 AA : 0,2 Aa : 0,3 aa. Ở thế hệ F₁ (sau 1 thế hệ ngẫu phối, không chịu tác động nhân tố tiến hóa), tỉ lệ kiểu gene dị hợp Aa là:',
-      options: ['0,48', '0,32', '0,20', '0,36'],
-      answer: 0,
+      options: ['0,20', '0,32', '0,48', '0,36'],
+      answer: 2,
       explain: 'p(A) = 0,5 + 0,2/2 = 0,6; q(a) = 0,4. Sau 1 thế hệ ngẫu phối, quần thể đạt cân bằng với Aa = 2pq = 2 × 0,6 × 0,4 = 0,48.'
     },
     {
@@ -203,8 +188,8 @@ window.POPULATION_DATA = (function () {
     {
       id: 'pop_q8', type: 'mcq', scope: 'selfing',
       question: 'Một quần thể giao phối ngẫu nhiên có gene nằm trên NST X (không có allele trên Y). Ở thế hệ P, tần số allele A ở giới cái là p_f = 0,2 và ở giới đực là p_m = 0,8. Khi quần thể đạt trạng thái cân bằng di truyền về gene này thì tần số chung p(A) ở cả 2 giới tiến tới:',
-      options: ['0,50', '0,40', '0,60', '0,35'],
-      answer: 1,
+      options: ['0,40', '0,50', '0,60', '0,35'],
+      answer: 0,
       explain: 'Do giới cái XX mang 2 NST X và giới đực XY mang 1 NST X, tần số allele cân bằng là p* = (2 × p_f + p_m) / 3 = (2×0,2 + 0,8) / 3 = 1,2 / 3 = 0,40.'
     },
     {
@@ -212,7 +197,7 @@ window.POPULATION_DATA = (function () {
       question: 'Một quần thể thực vật tự thụ phấn ở thế hệ xuất phát (P) có thành phần kiểu gene: 0,4 AA : 0,4 Aa : 0,2 aa. Giả sử sức sống và khả năng sinh sản như nhau. Các phát biểu sau Đúng hay Sai?',
       statements: [
         { text: 'a) Tần số allele A và allele a ở thế hệ P lần lượt là 0,6 và 0,4.', answer: true, explain: 'Đúng. p(A) = 0,4 + 0,4/2 = 0,6; q(a) = 0,2 + 0,4/2 = 0,4.' },
-        { text: 'b) Sau 2 thế hệ tự thụ phấn (F₂), tỉ lệ kiểu gene dị hợp Aa giảm xuống còn 0,1 (10%).', answer: true, explain: 'Đúng. Aa ở F₂ = 0,4 × (1/2)² = 0,1.' },
+        { text: 'b) Sau 2 thế hệ tự thụ phấn (F₂), tỉ lệ kiểu gene dị hợp Aa giảm xuống còn 0,2 (20%).', answer: false, explain: 'Sai. Aa ở F₂ = 0,4 × (1/2)² = 0,1 (10%), không phải 0,2.' },
         { text: 'c) Ở thế hệ F₂, tỉ lệ kiểu gene đồng hợp lặn aa là 0,45.', answer: false, explain: 'Sai. aa ở F₂ = 0,2 + 0,4 × (1 − 1/4)/2 = 0,2 + 0,15 = 0,35 (không phải 0,45).' },
         { text: 'd) Tần số allele a ở thế hệ F₂ vẫn bằng 0,4 không đổi so với thế hệ P.', answer: true, explain: 'Đúng. Tự thụ phấn không làm thay đổi tần số allele.' }
       ]
@@ -222,7 +207,7 @@ window.POPULATION_DATA = (function () {
       question: 'Xét một quần thể động vật ngẫu phối đạt cân bằng Hardy–Weinberg gồm 1000 cá thể, trong đó có 160 cá thể mang kiểu hình lặn (aa), còn lại là kiểu hình trội (AA và Aa). Nhận định nào Đúng, nhận định nào Sai?',
       statements: [
         { text: 'a) Tần số allele lặn a trong quần thể là 0,4.', answer: true, explain: 'Đúng. q² = 160 / 1000 = 0,16 ⇒ q = √0,16 = 0,4.' },
-        { text: 'b) Tần số kiểu gene đồng hợp trội AA là 0,36 (có 360 cá thể).', answer: true, explain: 'Đúng. p = 1 − 0,4 = 0,6 ⇒ AA = p² = 0,36.' },
+        { text: 'b) Tần số kiểu gene đồng hợp trội AA là 0,46 (có 460 cá thể).', answer: false, explain: 'Sai. p = 1 − 0,4 = 0,6 ⇒ AA = p² = 0,36 (360 cá thể).' },
         { text: 'c) Số cá thể mang kiểu gene dị hợp Aa trong quần thể là 240 con.', answer: false, explain: 'Sai. Aa = 2pq = 2×0,6×0,4 = 0,48 ⇒ 0,48 × 1000 = 480 cá thể.' },
         { text: 'd) Nếu lấy ngẫu nhiên 1 cặp cá thể có kiểu hình trội cho giao phối, xác suất sinh con mang kiểu hình lặn aa bằng 4/49.', answer: true, explain: 'Đúng. Trong nhóm trội (0,84), tỉ lệ Aa = 0,48/0,84 = 4/7. Xác suất sinh aa = 4/7 × 4/7 × 1/4 = 4/49.' }
       ]

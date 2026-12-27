@@ -22,14 +22,34 @@ def unesc(s):
 
 def extract_mcqs(txt):
     out = []
+    seen_spans = []
+    # Pattern 1: M(id, scope, question, [opts], ans, ...)
     for m in re.finditer(r"""\bM\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*'((?:\\'|[^'])*)'\s*,\s*\[(.*?)\]\s*,\s*(\d+)\s*,""", txt, re.S):
         opts = [unesc(x.group(1)) for x in re.finditer(r"'((?:\\'|[^'])*)'", m.group(4))]
         if len(opts) == 4:
             out.append((m.group(1), unesc(m.group(3)), opts, int(m.group(5))))
+            seen_spans.append((m.start(), m.end()))
+    # Pattern 2: M(id, question, [opts], ans, ...) — used by pedigree-extra.js
+    for m in re.finditer(r"""\bM\(\s*'([^']+)'\s*,\s*'((?:\\'|[^'])*)'\s*,\s*\[(.*?)\]\s*,\s*(\d+)\s*,""", txt, re.S):
+        if any(s <= m.start() < e for s, e in seen_spans):
+            continue
+        opts = [unesc(x.group(1)) for x in re.finditer(r"'((?:\\'|[^'])*)'", m.group(3))]
+        if len(opts) == 4:
+            out.append((m.group(1), unesc(m.group(2)), opts, int(m.group(4))))
+            seen_spans.append((m.start(), m.end()))
+    # Pattern 3: { id: '...', type: 'mcq', question: '...', options: [...], answer: N }
     for m in re.finditer(r"""id\s*:\s*'([^']+)'[^{}]*?type\s*:\s*'mcq'[^{}]*?question\s*:\s*'((?:\\'|[^'])*)'[^{}]*?options\s*:\s*\[(.*?)\][^{}]*?answer\s*:\s*(\d+)""", txt, re.S):
         opts = [unesc(x.group(1)) for x in re.finditer(r"'((?:\\'|[^'])*)'", m.group(3))]
         if len(opts) == 4:
             out.append((m.group(1), unesc(m.group(2)), opts, int(m.group(4))))
+            seen_spans.append((m.start(), m.end()))
+    # Pattern 4: { type: 'mcq', question: '...', options: [...], answer: N } (no id, used by pedigrees.js)
+    for m in re.finditer(r"""type\s*:\s*'mcq'\s*,\s*question\s*:\s*'((?:\\'|[^'])*)'\s*,\s*options\s*:\s*\[(.*?)\]\s*,\s*answer\s*:\s*(\d+)""", txt, re.S):
+        if any(s <= m.start() < e for s, e in seen_spans):
+            continue
+        opts = [unesc(x.group(1)) for x in re.finditer(r"'((?:\\'|[^'])*)'", m.group(2))]
+        if len(opts) == 4:
+            out.append(('(anon)', unesc(m.group(1)), opts, int(m.group(3))))
     return out
 
 def extract_tfs(txt):

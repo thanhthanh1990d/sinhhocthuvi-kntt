@@ -731,7 +731,6 @@
           </div>
         </div>
       </div>
-      ${window.APP_PRACTICE ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📖 Kiến thức mở rộng & Lưu ý trọng tâm — Di truyền học Quần thể') : ''}
     `;
   }
 

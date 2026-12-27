@@ -4,7 +4,7 @@
  *  - Tab 1: Đường cong tăng trưởng Quần thể (Chữ J vs Chữ S, điểm K/2) & 3 kiểu phân bố cá thể
  *  - Tab 2: Lưới thức ăn tương tác (loại bỏ loài xem biến động chuỗi) & Bài tập 7 mối quan hệ quần xã
  *  - Tab 3: Tháp năng lượng hiệu suất sinh thái (10% / tùy biến), Diễn thế & Chu trình Sinh địa hóa
- *  - Tab 4: Luyện tập Chương 5 chuẩn TN THPT 2025
+ *  - Tab 4: Luyện tập Chương VI–VIII chuẩn TN THPT 2025
  *  - Tích hợp Thử thách theo seed & Xuất phiếu bài tập
  */
 (function () {
@@ -468,7 +468,7 @@
       <div class="section-box">
         <div class="section-title-row" style="margin-bottom:8px">
           <div>
-            <strong>📝 Luyện tập Chương 5: Sinh thái học (Chuẩn TN THPT 2025)</strong>
+            <strong>📝 Luyện tập Chương VI–VIII: Sinh thái học (Chuẩn TN THPT 2025)</strong>
             <div class="helper-text" style="margin:2px 0 0">Gồm Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý và Trả lời ngắn số.</div>
           </div>
           <span class="pill sync-pill">Đúng lượt này: ${solved}/${displayList.length}</span>
@@ -476,7 +476,7 @@
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="eco-quiz-scope" class="compact-select">
-            <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả Chương 5 (${list.length} câu)</option>
+            <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả Chương VI–VIII (${list.length} câu)</option>
             <option value="pop" ${state.quizScope === 'pop' ? 'selected' : ''}>Quần thể sinh vật (Mật độ, Tăng trưởng)</option>
             <option value="comm" ${state.quizScope === 'comm' ? 'selected' : ''}>Quần xã, Mối quan hệ & Diễn thế</option>
             <option value="eco" ${state.quizScope === 'eco' ? 'selected' : ''}>Hệ sinh thái, Tháp năng lượng & Chu trình</option>
@@ -515,7 +515,7 @@
     if (BANK) {
       BANK.bindTopicControlBar({
         topicId: 'ecology',
-        topicTitle: 'Sinh thái học (Chương 5)',
+        topicTitle: 'Sinh thái học (Chương VI–VIII)',
         builtinQuestions: DATA.QUIZZES,
         getDisplayedQuestions: () => list,
         onSourceChange: src => { state.quizSource = src; renderQuizTab(); },
@@ -745,7 +745,7 @@
     const box = $('eco-formulas-panel');
     if (!box) return;
     box.innerHTML = window.APP_PRACTICE
-      ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📚 Kiến thức trọng tâm & Công thức — Chương 5: Sinh thái học (KNTT)')
+      ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📚 Kiến thức trọng tâm & Công thức — Chương VI–VIII: Sinh thái học (KNTT)')
       : '<div class="feedback-box info">Đang tải tài liệu kiến thức...</div>';
   }
 
@@ -775,7 +775,7 @@
           <div class="eco-hero-head">
             <div class="title-row">
               <h2 style="margin:0;font-size:1.25rem">🌿 Chuyên đề 6: Sinh thái học — Sinh học 12 (KNTT)</h2>
-              <span class="badge green">Chương 5</span>
+              <span class="badge green">Chương VI–VIII</span>
               <span class="badge purple">Lưới thức ăn & Tháp sinh thái</span>
             </div>
             <p class="helper-text" style="margin:4px 0 0">Mô phỏng tăng trưởng quần thể chữ J/S, lưới thức ăn tương tác loại bỏ loài, tháp năng lượng hiệu suất 10% & chu trình sinh địa hóa.</p>
@@ -786,7 +786,7 @@
             <button class="subtab" data-tab="growth" role="tab">2. Quần thể &amp; Tăng trưởng</button>
             <button class="subtab" data-tab="foodweb" role="tab">3. Lưới thức ăn &amp; Quan hệ</button>
             <button class="subtab" data-tab="pyramid" role="tab">4. Tháp năng lượng &amp; Chu trình</button>
-            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 5</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương VI–VIII</button>
           </div>
 
           <div id="eco-formulas-panel" class="eco-tab-panel active"></div>
@@ -847,7 +847,7 @@
 
     getChallengeScopes() {
       return [
-        { id: 'all', label: '🎲 Tổng hợp Sinh thái học (Chương 5 KNTT)' },
+        { id: 'all', label: '🎲 Tổng hợp Sinh thái học (Chương VI–VIII KNTT)' },
         { id: 'pop', label: '📈 Quần thể & Tăng trưởng chữ S (K/2)' },
         { id: 'eco', label: '🔺 Hệ sinh thái, Lưới thức ăn & Hiệu suất 10%' }
       ];
@@ -875,7 +875,7 @@
               qKind: 'eco_short',
               kindLabel: 'Bài toán Sinh thái',
               timeLimit: 50,
-              caseName: 'Chương 5 KNTT',
+              caseName: 'Chương VI–VIII KNTT',
               prompt: q.question,
               inputType: 'short_answer',
               placeholder: 'Nhập con số...',
@@ -891,7 +891,7 @@
               qKind: 'eco_mcq',
               kindLabel: 'Sinh thái học',
               timeLimit: 45,
-              caseName: 'Chương 5 KNTT',
+              caseName: 'Chương VI–VIII KNTT',
               prompt: q.question,
               inputType: 'choices',
               options: q.options.map((o, oi) => ({ value: String(oi), label: `${String.fromCharCode(65 + oi)}. ${o}` })),
@@ -920,7 +920,7 @@
     getExportables() {
       return [
         { id: 'eco_pyramid_10', label: '🔺 Bài tập Tháp năng lượng (10%)', fullName: 'Tính năng lượng các bậc dinh dưỡng trong chuỗi thức ăn', variantCount: 1 },
-        { id: 'eco_quiz_ch5', label: '📝 Trắc nghiệm Sinh thái học (Chương 5)', fullName: 'Bộ câu hỏi Chương 5 — Sinh thái học KNTT', variantCount: 1 }
+        { id: 'eco_quiz_ch5', label: '📝 Trắc nghiệm Sinh thái học (Chương VI–VIII)', fullName: 'Bộ câu hỏi Chương VI–VIII — Sinh thái học KNTT', variantCount: 1 }
       ];
     },
 

@@ -4,7 +4,7 @@
  *  - Tab 1: Mô phỏng 20 thế hệ 5 nhân tố tiến hóa (Đột biến, Di–nhập gene, CLTN, Phiêu bạt di truyền, Giao phối không ngẫu nhiên)
  *  - Tab 2: Bằng chứng Tiến hóa (Cytochrome c phân tử & Thực hành phân biệt Tương đồng / Tương tự / Thoái hóa)
  *  - Tab 3: Cơ chế hình thành loài mới (SVG Cách li địa lí vs Lai xa đa bội hóa) & Phân loại Cách li sinh sản
- *  - Tab 4: Luyện tập Chương 4 chuẩn TN THPT 2025
+ *  - Tab 4: Luyện tập Chương V chuẩn TN THPT 2025
  *  - Tích hợp Thử thách theo seed & Xuất phiếu bài tập
  */
 (function () {
@@ -493,7 +493,7 @@
       <div class="section-box">
         <div class="section-title-row" style="margin-bottom:8px">
           <div>
-            <strong>📝 Luyện tập Chương 4: Tiến hóa (Chuẩn TN THPT 2025)</strong>
+            <strong>📝 Luyện tập Chương V: Tiến hóa (Chuẩn TN THPT 2025)</strong>
             <div class="helper-text" style="margin:2px 0 0">Gồm Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý và Trả lời ngắn số.</div>
           </div>
           <span class="pill sync-pill">Đúng lượt này: ${solved}/${displayList.length}</span>
@@ -501,7 +501,7 @@
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="evo-quiz-scope" class="compact-select">
-            <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả Chương 4 (${list.length} câu)</option>
+            <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả Chương V (${list.length} câu)</option>
             <option value="evidence" ${state.quizScope === 'evidence' ? 'selected' : ''}>Bằng chứng Tiến hóa</option>
             <option value="factors" ${state.quizScope === 'factors' ? 'selected' : ''}>5 Nhân tố Tiến hóa & Chọn lọc</option>
             <option value="speciation" ${state.quizScope === 'speciation' ? 'selected' : ''}>Cách li & Hình thành loài mới</option>
@@ -540,7 +540,7 @@
     if (BANK) {
       BANK.bindTopicControlBar({
         topicId: 'evolution',
-        topicTitle: 'Tiến hóa (Chương 4)',
+        topicTitle: 'Tiến hóa (Chương V)',
         builtinQuestions: DATA.QUIZZES,
         getDisplayedQuestions: () => list,
         onSourceChange: src => { state.quizSource = src; renderQuizTab(); },
@@ -769,7 +769,7 @@
     const box = $('evo-formulas-panel');
     if (!box) return;
     box.innerHTML = window.APP_PRACTICE
-      ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📚 Kiến thức trọng tâm — Chương 4: Tiến hóa (KNTT)')
+      ? window.APP_PRACTICE.renderKnowledgeCardsHtml(DATA.KNOWLEDGE_CARDS, '📚 Kiến thức trọng tâm — Chương V: Tiến hóa (KNTT)')
       : '<div class="feedback-box info">Đang tải tài liệu kiến thức...</div>';
   }
 
@@ -799,7 +799,7 @@
           <div class="evo-hero-head">
             <div class="title-row">
               <h2 style="margin:0;font-size:1.25rem">🦴 Chuyên đề 5: Tiến hóa — Sinh học 12 (KNTT)</h2>
-              <span class="badge green">Chương 4</span>
+              <span class="badge green">Chương V</span>
               <span class="badge purple">5 Nhân tố & Hình thành loài</span>
             </div>
             <p class="helper-text" style="margin:4px 0 0">Mô phỏng 20 thế hệ 5 nhân tố tiến hóa lên tần số p, q, phân biệt bằng chứng giải phẫu – phân tử và cơ chế hình thành loài mới.</p>
@@ -810,7 +810,7 @@
             <button class="subtab" data-tab="factors" role="tab">2. Mô phỏng 5 Nhân tố</button>
             <button class="subtab" data-tab="evidence" role="tab">3. Bằng chứng tiến hóa</button>
             <button class="subtab" data-tab="speciation" role="tab">4. Hình thành loài &amp; Cách li</button>
-            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương 4</button>
+            <button class="subtab" data-tab="quiz" role="tab">5. Luyện tập Chương V</button>
           </div>
 
           <div id="evo-formulas-panel" class="evo-tab-panel active"></div>
@@ -871,7 +871,7 @@
 
     getChallengeScopes() {
       return [
-        { id: 'all', label: '🎲 Tổng hợp Tiến hóa (Chương 4 KNTT)' },
+        { id: 'all', label: '🎲 Tổng hợp Tiến hóa (Chương V KNTT)' },
         { id: 'factors', label: '📉 5 Nhân tố Tiến hóa & Di–nhập gene' },
         { id: 'speciation', label: '🌿 Hình thành loài & Cách li sinh sản' }
       ];
@@ -899,7 +899,7 @@
               qKind: 'evo_short',
               kindLabel: 'Bài toán Tiến hóa',
               timeLimit: 50,
-              caseName: 'Chương 4 KNTT',
+              caseName: 'Chương V KNTT',
               prompt: q.question,
               inputType: 'short_answer',
               placeholder: 'Nhập con số...',
@@ -915,7 +915,7 @@
               qKind: 'evo_mcq',
               kindLabel: 'Tiến hóa',
               timeLimit: 45,
-              caseName: 'Chương 4 KNTT',
+              caseName: 'Chương V KNTT',
               prompt: q.question,
               inputType: 'choices',
               options: q.options.map((o, oi) => ({ value: String(oi), label: `${String.fromCharCode(65 + oi)}. ${o}` })),
@@ -944,7 +944,7 @@
     getExportables() {
       return [
         { id: 'evo_5factors_table', label: '📉 Bảng so sánh 5 Nhân tố tiến hóa', fullName: 'So sánh 5 Nhân tố Tiến hóa (Thuyết Tổng hợp)', variantCount: 1 },
-        { id: 'evo_quiz_ch4', label: '📝 Trắc nghiệm Tiến hóa (Chương 4)', fullName: 'Bộ câu hỏi Chương 4 — Tiến hóa KNTT', variantCount: 1 }
+        { id: 'evo_quiz_ch4', label: '📝 Trắc nghiệm Tiến hóa (Chương V)', fullName: 'Bộ câu hỏi Chương V — Tiến hóa KNTT', variantCount: 1 }
       ];
     },
 

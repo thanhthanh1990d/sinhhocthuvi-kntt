@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261227-2e529065` *(ĐÃ PUSH `origin/main` — hoàn tất **App Shell v2 đa khối 10–11–12** + **Đợt 1 Bridge & CĐ 1–2 PASS**; khóa tạm `'admin'` cho Sách đúc túi)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261227-4b6d3dec` *(ĐÃ PUSH `origin/main` — hoàn tất **App Shell v2** + **6/6 Chuyên đề `audit_topic_banks: PASS`** + đồng bộ nhãn Chương V / VI–VIII)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -39,10 +39,10 @@
 | :--- | :--- | :--- |
 | **1. Di truyền phân tử** | `molecular/molecular-module.js` | `molecular-data.js` + `molecular-extra.js` (**190 câu** sau Bridge, `audit_topic_banks: PASS`) |
 | **2. NST & Quy luật DT** | `inheritance/inheritance-module.js` | `inheritance-data.js` + `inheritance-extra.js` (**181 câu** sau Bridge, `audit_topic_banks: PASS`) |
-| **3. DT học Quần thể** | `population/population-module.js` | `population-data.js` + `population-extra.js` (100 câu) |
-| **4. Phả hệ & DT Người** | `pedigree/pedigree-module.js` | `pedigrees.js` + `genetics.js` + `variants.js` + `pedigree-extra.js` (292 câu chuẩn) |
-| **5. Tiến hóa** | `evolution/evolution-module.js` | `evolution-data.js` + `evolution-extra.js` (100 câu) |
-| **6. Sinh thái học** | `ecology/ecology-module.js` | `ecology-data.js` + `ecology-extra.js` (100 câu) |
+| **3. DT học Quần thể** | `population/population-module.js` | `population-data.js` + `population-extra.js` (**116 câu** sau Bridge, `audit_topic_banks: PASS`) |
+| **4. Phả hệ & DT Người** | `pedigree/pedigree-module.js` | `pedigrees.js` + `genetics.js` + `variants.js` + `pedigree-extra.js` (**292 câu chuẩn**, `audit_topic_banks: PASS`) |
+| **5. Tiến hóa** | `evolution/evolution-module.js` | `evolution-data.js` + `evolution-extra.js` (**144 câu** sau Bridge, `audit_topic_banks: PASS`) |
+| **6. Sinh thái học** | `ecology/ecology-module.js` | `ecology-data.js` + `ecology-extra.js` (**199 câu** sau Bridge, `audit_topic_banks: PASS`) |
 | **7. Ôn tập Cuối kỳ I** | `review-hk1/review-hk1-module.js` | `hk1-bank.js` (K12), `hk1-bank-10.js` (K10), `hk1-bank-11.js` (K11), `hk1-extra.js` (100 câu/khối), `hk1-curated-exams.js` (30 đề sưu tầm 2026–2027), `hk1-parser.js` |
 
 ---
@@ -249,7 +249,11 @@
   - **Chương VI (`Bài 23–25` + `Ôn tập Chương VI`, `pocket-book-data-p6.js`):** `3, 4, 2` trang + `8 trang` ôn tập chia đều (`20 MCQ • 3 Đ/S • 6 TLN • 6 TL`, ẩn `.pb-q-lv`) • SVG mới (`SVGS.tolerance` giới hạn nhiệt cá rô phi VN `5,6°C–42°C`) + mô phỏng Canvas 2D 3 tab tại **`b24`** (*Tăng trưởng `J`/`S` với `r`, `K`, điểm uốn `K/2` • Tháp tuổi 3 kiểu • Bắt–đánh dấu–bắt lại Lincoln–Petersen*). Đã bổ sung thanh nổi **`↩️ Quay lại Bài X (tr. Y)`** (`#pb-ch-return-bar`) cho luồng 2 chiều `Bài học ↔ Ôn tập Chương`.
   - **Chương VII (`Bài 26–32` + `Ôn tập Chương VII`, `pocket-book-data-p6.js`):** `4, 2, 3, 4, 3, 4, 2` trang + `12 trang` ôn tập chia đều (`32 MCQ • 6 Đ/S • 10 TLN • 10 TL`, ẩn `.pb-q-lv`) • 2 SVG mới (`SVGS.ecosystem` hệ sinh thái, `SVGS.succession` diễn thế nguyên sinh) + 3 mô phỏng Canvas 2D (`b26` **Lotka–Volterra Thỏ–Cáo** + **7 quan hệ `+/−/0`**; `b29` **Tháp năng lượng 10%** + **Lưới thức ăn & khuếch đại DDT**; `b31` **Chu trình Carbon & Nitơ** kèm công tắc đốt hoá thạch / bón thừa đạm). Đã sửa `b24` `Tháp tuổi` chia nửa chuẩn đực/cái (`22% | 22%`).
   - **Chương VIII (`Bài 33–35` + `Ôn tập Chương VIII`, `pocket-book-data-p6.js`):** `3, 4, 2` trang + `6 trang` ôn tập chia đều (`15 MCQ • 3 Đ/S • 4 TLN • 4 TL`, ẩn `.pb-q-lv`) • 2 SVG mới (`SVGS.conservation` In-situ vs Ex-situ, `SVGS.sustainable` 3 trụ cột SDGs — đã căn thoáng nhãn) + mô phỏng Canvas 2D **`b34`** (*Dấu chân sinh thái & Kịch bản 2025–2050*: kéo % NL sạch, Rừng, 3R; nút `Hiện trạng` / `Net Zero 2050`). Đã sửa vị trí nhãn đỏ **`b31` Carbon** & mở rộng **`GLOSSARY_TERMS`** lên **`24 thuật ngữ`** chia đều `12 / 12` (`tr. 188–189`).
+- **Đã hoàn tất & QA PASS trọn bộ `Đợt 1–3` đồng bộ ngân hàng câu hỏi (`6/6 PASS`, `20261227-4b6d3dec`, `0` Console errors):**
+  - **CĐ 1–6** (`audit_topic_banks.py`): `387 MCQ` (`95/96/99/97`, `SEV = 0`) • `368 ý Đ/S` (`184Đ/184S = 50.0%`, `10` mẫu `1Đ–3S`) • `0` `"kỹ thuật"`.
+  - **CĐ 3 `population` (`116` câu):** sửa `pop_x10`, `pop_x72`, `pop_x23 d)` và xoá thẻ `Kiến thức mở rộng` lặp ở Tab 1.
+  - **CĐ 4 `pedigree` (`292` chuẩn):** sửa `"kỹ thuật"` → `"kĩ thuật"` (`pedigrees.js:557`), dọn ghi chú nháp `pedigrees.js:458`, giữ `b13`/`b15` đổ vào CĐ 2.
+  - **CĐ 5 `evolution` (`144` câu) & CĐ 6 `ecology` (`199` câu):** viết lại `39 + 45` MCQ lệch nặng, cân bằng Đ/S `50/50`, sửa phân bố `ecology` `0 D → 17/17/18/18`, đồng bộ nhãn **`Chương V`** & **`Chương VI–VIII`** trong module.
 - **Việc tiếp theo ở phiên mới:**
-  1. **Đợt 2 đồng bộ ngân hàng câu hỏi (`population` + `pedigree`):** kiểm tra format factory `pedigree-extra.js` (cập nhật regex `scripts/audit_topic_banks.py`), sửa `"kỹ thuật"` → `"kĩ thuật"`, viết lại MCQ lệch độ dài, cân bằng A/B/C/D & Đ/S (`1Đ-3S`), kiểm định **`PASS`** & build.
-  2. **Đợt 3 (`evolution` + `ecology`):** chuẩn hoá toàn bộ câu lệch độ dài (`39 + 45` MCQ), cân bằng Đ/S & A/B/C/D → chạy `audit_topic_banks.py` **`PASS`** trọn bộ 6 chuyên đề.
-  3. **Mở rộng 2 cuốn Sinh học 10 & Sinh học 11** (cả Sách đúc túi lẫn chuyên đề trên App Shell v2) — áp dụng đầy đủ **mục `5.1–5.5`**.
+  1. Rà soát & chuẩn hoá thêm **CĐ 7 (`review-hk1`)** (`hk1-bank.js`, `hk1-extra.js`) nếu cần.
+  2. **Mở rộng 2 cuốn Sinh học 10 & Sinh học 11** (cả Sách đúc túi lẫn chuyên đề trên App Shell v2) — áp dụng đầy đủ **mục `5.1–5.5`**.

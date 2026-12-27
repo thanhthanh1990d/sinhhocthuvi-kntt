@@ -63,27 +63,22 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Nếu người III.2 kết hôn với một người có kiểu gene giống III.3 (không bị bệnh, bố mẹ đều dị hợp Aa), xác suất cặp vợ chồng này sinh con đầu lòng bị bệnh bạch tạng là bao nhiêu?',
-          options: ['1/4', '1/6', '1/8', '1/12'],
-          answer: 1,
+          options: ['1/4', '1/12', '1/8', '1/6'],
+          answer: 3,
           explanation: 'III.2 chắc chắn có kiểu gene Aa. III.3 có tỉ lệ 1/3 AA : 2/3 Aa. Xác suất sinh con aa = 1 × (2/3) × (1/4) = 1/6.'
         },
         {
           type: 'mcq',
           question: 'Cặp vợ chồng II.4 × II.5 dự định sinh thêm người con thứ ba. Xác suất đứa con thứ ba này là CON TRAI bình thường là bao nhiêu?',
-          options: ['3/8', '3/4', '1/4', '1/8'],
-          answer: 0,
+          options: ['3/4', '3/8', '1/4', '1/8'],
+          answer: 1,
           explanation: 'II.4 (Aa) × II.5 (Aa) cho tỉ lệ con bình thường là 3/4. Nhân với xác suất sinh con trai 1/2 → 3/4 × 1/2 = 3/8.'
         },
         {
           type: 'mcq',
           question: 'Nguyên nhân phân tử trực tiếp gây ra bệnh bạch tạng ở người là gì?',
-          options: [
-            'Đột biến làm tăng quá mức tổng hợp sắc tố melanin dưới da',
-            'Đột biến gene TYR làm mất hoạt tính enzyme tyrosinase không tổng hợp được melanin',
-            'Thiếu hụt yếu tố đông máu VIII trên NST giới tính X',
-            'Đột biến lặp bộ ba CAG gây thoái hóa tế bào thần kinh'
-          ],
-          answer: 1,
+          options: ['Đột biến gene làm tăng quá mức tốc độ tổng hợp melanin ở da', 'Đột biến gene nằm trên NST X làm thiếu yếu tố đông máu VIII', 'Đột biến gene TYR làm mất enzyme tyrosinase tạo sắc tố melanin', 'Đột biến lặp bộ ba CAG trên NST thường gây thoái hóa thần kinh'],
+          answer: 2,
           explanation: 'Đột biến gene TYR (NST 11) làm thiếu hụt enzyme tyrosinase, cản trở quá trình tổng hợp sắc tố melanin.'
         },
         {
@@ -91,7 +86,7 @@ window.PEDIGREE_DATA = {
           question: 'Đánh giá các nhận định sau về phả hệ bệnh bạch tạng (Đúng / Sai):',
           statements: [
             { text: 'a) Có thể xác định chính xác kiểu gene của tối thiểu 9 người trong phả hệ.', answer: true, explain: 'Đúng. Chỉ có II.3 và III.3 chưa xác định được (2/11 người), còn lại 9 người xác định chính xác.' },
-            { text: 'b) Cặp vợ chồng II.1 × II.2 có xác suất sinh con bình thường là 50%.', answer: true, explain: 'Đúng. Phép lai Aa × aa cho 1/2 Aa (bình thường) : 1/2 aa (bị bệnh).' },
+            { text: 'b) Cặp vợ chồng II.1 × II.2 có xác suất sinh con bình thường là 25%.', answer: false, explain: 'Sai. Phép lai Aa × aa cho 1/2 Aa (bình thường) : 1/2 aa (bị bệnh), tức 50%.' },
             { text: 'c) Bệnh bạch tạng chỉ biểu hiện ở giới nữ nhiều hơn giới nam.', answer: false, explain: 'Sai. Gene nằm trên NST thường nên tỉ lệ mắc bệnh ở nam và nữ là như nhau.' },
             { text: 'd) Hôn nhân cận huyết làm tăng nguy cơ gặp nhau của các allele lặn a tạo kiểu gene aa.', answer: true, explain: 'Đúng. Đây là lý do Luật Hôn nhân và Gia đình nghiêm cấm kết hôn cận huyết.' }
           ]
@@ -101,9 +96,9 @@ window.PEDIGREE_DATA = {
           question: 'Phân tích sâu hơn về kiểu gene và xác suất trong phả hệ bệnh bạch tạng:',
           statements: [
             { text: 'a) Trong phả hệ có đúng 6 người chắc chắn mang kiểu gene dị hợp Aa.', answer: true, explain: 'Đúng: I.1, I.2, II.1, II.4, II.5 và III.2 (6 người).' },
-            { text: 'b) Nếu II.3 kết hôn với người có kiểu gene giống III.2 (Aa), xác suất họ sinh con bị bệnh là 1/6.', answer: true, explain: 'Đúng. (2/3) × (1/4) = 1/6.' },
+            { text: 'b) Nếu II.3 kết hôn với người có kiểu gene giống III.2 (Aa), xác suất họ sinh con bị bệnh là 1/8.', answer: false, explain: 'Sai. II.3 có xác suất 2/3 Aa nên con aa = (2/3) × (1/4) = 1/6.' },
             { text: 'c) Người II.3 chắc chắn không mang allele gây bệnh vì có kiểu hình bình thường.', answer: false, explain: 'Sai. II.3 có xác suất mang kiểu gene dị hợp Aa lên tới 2/3.' },
-            { text: 'd) Xác suất cặp II.1 × II.2 sinh được một người con trai bình thường là 1/4.', answer: true, explain: 'Đúng. Aa × aa cho 1/2 con bình thường × 1/2 con trai = 1/4.' }
+            { text: 'd) Xác suất cặp II.1 × II.2 sinh được một người con trai bình thường là 1/2.', answer: false, explain: 'Sai. Aa × aa cho 1/2 bình thường × 1/2 con trai = 1/4.' }
           ]
         }
       ],
@@ -166,20 +161,15 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Xác suất cặp vợ chồng II.2 × II.3 sinh con đầu lòng là một người CON TRAI bị bệnh Thalassemia là bao nhiêu?',
-          options: ['1/9', '1/18', '2/9', '1/8'],
-          answer: 1,
+          options: ['1/9', '2/9', '1/18', '1/8'],
+          answer: 2,
           explanation: 'Xác suất sinh con bị bệnh aa là 1/9; nhân thêm xác suất giới tính nam (1/2) → (1/9) × (1/2) = 1/18.'
         },
         {
           type: 'mcq',
           question: 'Tại sao sàng lọc tiền hôn nhân (tổng phân tích máu, điện di huyết sắc tố) có ý nghĩa rất lớn trong phòng chống Thalassemia ở Việt Nam?',
-          options: [
-            'Vì bệnh chỉ di truyền theo dòng mẹ nên dễ chữa trị bằng thuốc uống',
-            'Vì tỉ lệ người lành mang gene bệnh trong cộng đồng cao (~13%), hai người mang gene kết hôn có 25% nguy cơ sinh con thể nặng mỗi lần sinh',
-            'Vì bệnh do virus lây truyền qua đường máu có thể tiêm vắc-xin phòng ngừa',
-            'Vì tất cả người mang gene dị hợp đều biểu hiện triệu chứng nặng ngay từ khi sinh ra'
-          ],
-          answer: 1,
+          options: ['Vì bệnh chỉ di truyền theo dòng mẹ và dễ điều trị dứt điểm bằng thuốc uống', 'Vì người mang gene dị hợp đều biểu hiện triệu chứng nặng ngay từ khi mới sinh', 'Vì bệnh do virus lây qua máu nhưng có thể sàng lọc sớm bằng tiêm vắc-xin ngừa', 'Vì tỉ lệ mang gene trong cộng đồng cao, cặp dị hợp có 25% nguy cơ sinh con nặng'],
+          answer: 3,
           explanation: 'Người lành mang gene dị hợp thường không có triệu chứng nặng nên chỉ phát hiện qua xét nghiệm sàng lọc tiền hôn nhân.'
         },
         {
@@ -188,7 +178,7 @@ window.PEDIGREE_DATA = {
           statements: [
             { text: 'a) Cả II.2 và II.3 đều có khả năng mang allele gây bệnh là 50%.', answer: false, explain: 'Sai. Vì cả hai đều có kiểu hình bình thường nên loại trừ tổ hợp aa (1/4), xác suất mang gene Aa là 2/3 (~66,7%).' },
             { text: 'b) Nên chỉ định xét nghiệm DNA cho II.2 và II.3 để xác định chính xác xem có mang allele a hay không.', answer: true, explain: 'Đúng. Nếu cả hai đều Aa thì mỗi lần mang thai có 25% nguy cơ sinh con bị bệnh; nếu ít nhất một người là AA thì con 100% không mắc bệnh.' },
-            { text: 'c) Xác suất cả II.2 và II.3 đều mang kiểu gene dị hợp Aa là 4/9.', answer: true, explain: 'Đúng. (2/3) × (2/3) = 4/9.' },
+            { text: 'c) Xác suất cả II.2 và II.3 đều mang kiểu gene dị hợp Aa là 1/4.', answer: false, explain: 'Sai. Mỗi người có xác suất 2/3 Aa nên cả hai cùng mang là (2/3) × (2/3) = 4/9.' },
             { text: 'd) Nếu xét nghiệm cho thấy II.2 là AA còn II.3 là Aa, xác suất con sinh ra mắc bệnh thể nặng là 0%.', answer: true, explain: 'Đúng. Phép lai AA × Aa chỉ tạo 1/2 AA và 1/2 Aa, không thể tạo kiểu gene aa.' }
           ]
         },
@@ -196,7 +186,7 @@ window.PEDIGREE_DATA = {
           type: 'tf',
           question: 'Đánh giá thêm các nhận định về di truyền học phả hệ Thalassemia trên:',
           statements: [
-            { text: 'a) Cặp I.1 × I.2 có thể sinh thêm con gái bình thường với xác suất 3/8.', answer: true, explain: 'Đúng. Aa × Aa cho 3/4 con bình thường × 1/2 con gái = 3/8.' },
+            { text: 'a) Cặp I.1 × I.2 có thể sinh thêm con gái bình thường với xác suất 3/4.', answer: false, explain: 'Sai. 3/4 là xác suất con bình thường chung; thêm giới tính gái phải nhân 1/2 thành 3/8.' },
             { text: 'b) Trong số 8 cá thể ở phả hệ, có thể xác định chắc chắn kiểu gene của 6 cá thể.', answer: true, explain: 'Đúng: I.1, I.2, I.3, I.4 (Aa) và II.1, II.4 (aa).' },
             { text: 'c) Nếu II.2 và II.3 đều dị hợp Aa và sinh người con đầu bình thường, xác suất người con đầu mang gene bệnh (Aa) là 2/3.', answer: true, explain: 'Đúng. Trong số con bình thường từ Aa × Aa có 1/3 AA và 2/3 Aa.' },
             { text: 'd) Bệnh Thalassemia lây qua tiếp xúc thông thường chứ không truyền từ bố mẹ sang con.', answer: false, explain: 'Sai. Đây là bệnh di truyền lặn trên NST thường.' }
@@ -256,15 +246,15 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Nếu người II.2 kết hôn với một người đàn ông bình thường (hh), xác suất họ sinh con đầu lòng KHÔNG mắc bệnh Huntington là bao nhiêu?',
-          options: ['1/2', '1/3', '2/3', '1/6'],
-          answer: 1,
+          options: ['1/3', '1/2', '2/3', '1/6'],
+          answer: 0,
           explanation: 'II.2 có tỉ lệ 1/3 HH : 2/3 Hh. Phép lai với người bình thường (hh) chỉ sinh con hh khi II.2 là Hh (xác suất 2/3) và truyền allele h (xác suất 1/2). Vậy xác suất = (2/3) × (1/2) = 1/3.'
         },
         {
           type: 'mcq',
           question: 'Cặp vợ chồng II.3 × II.4 có xác suất sinh thêm một người CON TRAI bị bệnh Huntington là bao nhiêu?',
-          options: ['1/4', '1/2', '3/4', '1/8'],
-          answer: 0,
+          options: ['1/2', '1/4', '3/4', '1/8'],
+          answer: 1,
           explanation: 'II.3 (Hh) × II.4 (hh) cho 1/2 con bị bệnh (Hh). Nhân với xác suất con trai 1/2 → 1/2 × 1/2 = 1/4.'
         },
         {
@@ -274,7 +264,7 @@ window.PEDIGREE_DATA = {
             { text: 'a) Chỉ cần mang 1 allele đột biến H là cá thể đã biểu hiện bệnh.', answer: true, explain: 'Đúng, vì H là allele trội hoàn toàn.' },
             { text: 'b) Cặp vợ chồng II.3 × II.4 có khả năng sinh con bị bệnh ở lần sinh tiếp theo là 25%.', answer: false, explain: 'Sai. Hh × hh cho tỉ lệ 1/2 Hh (bị bệnh) : 1/2 hh (bình thường), tức là 50%.' },
             { text: 'c) Bệnh xuất hiện liên tục qua các thế hệ I, II, III (đặc trưng phổ biến của di truyền trội).', answer: true, explain: 'Đúng.' },
-            { text: 'd) Có thể xác định chính xác kiểu gene của 7/8 cá thể trong phả hệ.', answer: true, explain: 'Đúng. Chỉ có II.2 là HH hoặc Hh.' }
+            { text: 'd) Có thể xác định chính xác kiểu gene của cả 8/8 cá thể trong phả hệ.', answer: false, explain: 'Sai. Cá thể II.2 vẫn có hai khả năng HH hoặc Hh nên chỉ xác định chắc chắn 7/8.' }
           ]
         },
         {
@@ -282,7 +272,7 @@ window.PEDIGREE_DATA = {
           question: 'Phân tích lập luận và tư vấn di truyền bệnh Huntington:',
           statements: [
             { text: 'a) Chi tiết bố II.3 bị bệnh sinh con gái III.1 bình thường giúp loại trừ quy luật trội liên kết NST X.', answer: true, explain: 'Đúng. Nếu trội trên X thì bố bệnh luôn truyền Xᴴ cho con gái khiến con gái phải bị bệnh.' },
-            { text: 'b) Tất cả các cá thể bình thường (II.1, II.4, III.1) đều có kiểu gene đồng hợp lặn hh.', answer: true, explain: 'Đúng.' },
+            { text: 'b) Các cá thể bình thường (II.1, II.4, III.1) đều mang kiểu gene dị hợp Hh.', answer: false, explain: 'Sai. Bệnh trội nên cá thể bình thường phải mang đồng hợp lặn hh.' },
             { text: 'c) Nếu III.2 kết hôn với người bình thường (hh), toàn bộ con của họ chắc chắn mắc bệnh.', answer: false, explain: 'Sai. III.2 là Hh × hh cho 50% con hh bình thường.' },
             { text: 'd) Vì bệnh thường khởi phát muộn sau tuổi sinh sản nên xét nghiệm di truyền dự đoán rất có giá trị cho người có bố mẹ mắc bệnh.', answer: true, explain: 'Đúng.' }
           ]
@@ -342,15 +332,15 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Nếu người phụ nữ III.1 kết hôn với một người đàn ông bình thường (XᴴY), xác suất họ sinh một đứa con đầu lòng bị bệnh máu khó đông là bao nhiêu?',
-          options: ['1/4', '1/8', '1/16', '1/2'],
-          answer: 1,
+          options: ['1/4', '1/2', '1/16', '1/8'],
+          answer: 3,
           explanation: 'III.1 có xác suất 1/2 XᴴXᴴ : 1/2 XᴴXʰ. Để sinh con bị bệnh (chỉ có thể là con trai XʰY), III.1 phải là XᴴXʰ (1/2) và truyền Xʰ (1/2), chồng truyền Y (1/2). Xác suất = (1/2) × (1/2) × (1/2) = 1/8.'
         },
         {
           type: 'mcq',
           question: 'Trong gia đình II.3 × II.4, xác suất họ sinh thêm một người CON TRAI KHÔNG bị bệnh máu khó đông là bao nhiêu?',
-          options: ['1/4 (25%)', '1/2 (50%)', '1/8 (12,5%)', '3/4 (75%)'],
-          answer: 0,
+          options: ['1/2 (50%)', '1/4 (25%)', '1/8 (12,5%)', '3/4 (75%)'],
+          answer: 1,
           explanation: 'Phép lai XᴴXʰ × XᴴY tạo 1/4 XᴴXᴴ : 1/4 XᴴXʰ : 1/4 XᴴY : 1/4 XʰY. Tổ hợp con trai bình thường (XᴴY) chiếm 1/4.'
         },
         {
@@ -359,8 +349,8 @@ window.PEDIGREE_DATA = {
           statements: [
             { text: 'a) Tỉ lệ nam giới mắc bệnh trong thực tế cao hơn nhiều so với nữ giới.', answer: true, explain: 'Đúng. Nam chỉ cần 1 allele Xʰ đã biểu hiện bệnh, còn nữ cần đồng hợp XʰXʰ.' },
             { text: 'b) Bố bị bệnh (XʰY) luôn truyền trực tiếp bệnh cho con trai ruột của mình.', answer: false, explain: 'Sai. Bố truyền NST Y cho con trai và truyền NST Xʰ cho con gái (di truyền chéo).' },
-            { text: 'c) Xác suất cặp II.3 × II.4 sinh thêm một người con gái mang gene bệnh (XᴴXʰ) là 25%.', answer: true, explain: 'Đúng. XᴴXʰ × XᴴY sinh ra 1/4 XᴴXᴴ : 1/4 XᴴXʰ : 1/4 XᴴY : 1/4 XʰY.' },
-            { text: 'd) Có thể xác định chắc chắn kiểu gene của 8/9 cá thể trong phả hệ.', answer: true, explain: 'Đúng. Chỉ có III.1 có hai khả năng XᴴXᴴ hoặc XᴴXʰ.' }
+            { text: 'c) Xác suất cặp II.3 × II.4 sinh thêm một người con gái mang gene bệnh (XᴴXʰ) là 50%.', answer: false, explain: 'Sai. XᴴXʰ × XᴴY sinh ra 1/4 XᴴXʰ nên xác suất là 25%.' },
+            { text: 'd) Có thể xác định chắc chắn kiểu gene của cả 9/9 cá thể trong phả hệ.', answer: false, explain: 'Sai. III.1 vẫn có hai khả năng XᴴXᴴ hoặc XᴴXʰ nên chỉ xác định được 8/9.' }
           ]
         },
         {
@@ -435,8 +425,8 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Cặp vợ chồng II.2 × II.3 có xác suất sinh thêm một người con BÌNH THƯỜNG (không mắc bệnh) là bao nhiêu?',
-          options: ['25%', '50%', '75%', '100%'],
-          answer: 1,
+          options: ['50%', '25%', '75%', '100%'],
+          answer: 0,
           explanation: 'II.2 (XᴰXᵈ) × II.3 (XᵈY) sinh 1/4 XᴰXᵈ : 1/4 XᵈXᵈ : 1/4 XᴰY : 1/4 XᵈY. Tỉ lệ con bình thường = 1/4 + 1/4 = 1/2 (50%).'
         },
         {
@@ -444,9 +434,9 @@ window.PEDIGREE_DATA = {
           question: 'Nhận xét về quy luật di truyền của bệnh còi xương kháng vitamin D:',
           statements: [
             { text: 'a) Trong quần thể, nữ giới có xu hướng mắc bệnh trội trên X nhiều hơn nam giới (gần gấp đôi).', answer: true, explain: 'Đúng, vì nữ có 2 NST X nên cơ hội nhận allele trội Xᴰ cao hơn nam.' },
-            { text: 'b) Mẹ dị hợp tử XᴰXᵈ lấy chồng bình thường sẽ sinh con trai với 50% nguy cơ mắc bệnh.', answer: true, explain: 'Đúng. Trong số con trai sinh ra, 1/2 nhận Xᴰ từ mẹ nên bị bệnh.' },
+            { text: 'b) Mẹ dị hợp tử XᴰXᵈ lấy chồng bình thường sẽ sinh 100% con trai mắc bệnh.', answer: false, explain: 'Sai. Trong số con trai, chỉ 50% nhận Xᴰ từ mẹ nên mắc bệnh.' },
             { text: 'c) Có thể xác định chính xác kiểu gene của cả 10/10 cá thể trong phả hệ.', answer: true, explain: 'Đúng.' },
-            { text: 'd) Bố bị bệnh (XᴰY) không bao giờ truyền trực tiếp bệnh này cho con trai ruột.', answer: true, explain: 'Đúng, vì bố luôn truyền NST Y cho con trai.' }
+            { text: 'd) Bố bị bệnh (XᴰY) truyền trực tiếp bệnh này cho 100% con trai ruột.', answer: false, explain: 'Sai. Bố truyền NST Y cho con trai và truyền Xᴰ cho 100% con gái.' }
           ]
         },
         {
@@ -454,8 +444,8 @@ window.PEDIGREE_DATA = {
           question: 'Phân tích các cặp hôn nhân và đặc điểm lâm sàng:',
           statements: [
             { text: 'a) Tất cả phụ nữ bị bệnh trong phả hệ (II.2, II.4, III.1) đều mang kiểu gene dị hợp XᴰXᵈ.', answer: true, explain: 'Đúng.' },
-            { text: 'b) Nếu III.1 (XᴰXᵈ) kết hôn với nam giới bình thường (XᵈY), xác suất sinh được một người con trai bị bệnh là 25%.', answer: true, explain: 'Đúng. 1/4 XᴰY = 25%.' },
-            { text: 'c) Nếu III.3 (XᵈY? Không, III.3 là nữ XᵈXᵈ) kết hôn với nam giới bình thường (XᵈY), mọi người con đều bình thường.', answer: true, explain: 'Đúng. XᵈXᵈ × XᵈY cho 100% con bình thường.' },
+            { text: 'b) Nếu III.1 (XᴰXᵈ) kết hôn với nam giới bình thường (XᵈY), xác suất sinh được một người con trai bị bệnh là 50%.', answer: false, explain: 'Sai. XᴰXᵈ × XᵈY cho tỉ lệ 1/4 XᴰY nên xác suất là 25%.' },
+            { text: 'c) Nếu người nữ III.3 (XᵈXᵈ) kết hôn với nam giới bình thường (XᵈY), mọi người con đều bình thường.', answer: true, explain: 'Đúng. XᵈXᵈ × XᵈY cho 100% con bình thường.' },
             { text: 'd) Bệnh còi xương kháng vitamin D dễ dàng chữa khỏi hoàn toàn chỉ bằng cách uống vitamin D liều thông thường.', answer: false, explain: 'Sai. Cần phối hợp bổ sung phosphate và dạng vitamin D hoạt hóa (calcitriol) theo chỉ định bác sĩ.' }
           ]
         }
@@ -514,13 +504,8 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Tại sao người đàn ông II.3 bị bệnh nhưng tất cả các con (III.3, III.4) đều bình thường?',
-          options: [
-            'Vì gene gây bệnh nằm trên NST X nên chỉ truyền cho con gái',
-            'Vì tinh trùng hầu như chỉ truyền nhân, không truyền tế bào chất (ty thể) cho hợp tử',
-            'Vì allele bệnh bị át chế bởi allele trội của mẹ II.4',
-            'Vì đột biến đã tự phục hồi ở thế hệ III'
-          ],
-          answer: 1,
+          options: ['Vì gene bệnh nằm trên vùng không tương đồng của NST X nên tránh con trai', 'Vì allele gây bệnh ở bố bị át chế hoàn toàn bởi allele trội của mẹ II.4', 'Vì tinh trùng hầu như không truyền tế bào chất chứa ty thể cho hợp tử', 'Vì đột biến ở tế bào sinh dục nam tự phục hồi nguyên trạng ở thế hệ III'],
+          answer: 2,
           explanation: 'Trong thụ tinh, tế bào trứng cung cấp hầu hết tế bào chất (chứa ty thể) cho hợp tử, còn tinh trùng gần như chỉ truyền bộ NST trong nhân.'
         },
         {
@@ -537,7 +522,7 @@ window.PEDIGREE_DATA = {
             { text: 'a) Kết quả phép lai thuận và phép lai nghịch cho tỉ lệ kiểu hình khác nhau.', answer: true, explain: 'Đúng. Tính trạng luôn biểu hiện theo dòng mẹ.' },
             { text: 'b) Nếu III.2 kết hôn với người đàn ông bình thường, mọi người con của họ đều nhận mtDNA đột biến từ III.2.', answer: true, explain: 'Đúng.' },
             { text: 'c) Tỉ lệ phân li kiểu hình tuân theo quy luật Mendel 3:1.', answer: false, explain: 'Sai. Di truyền ngoài nhân không tuân theo các quy luật phân li của Mendel.' },
-            { text: 'd) Nếu người đàn ông III.1 kết hôn với phụ nữ mang mtDNA bình thường, mọi người con đều bình thường.', answer: true, explain: 'Đúng. Con nhận ty thể từ người mẹ bình thường.' }
+            { text: 'd) Nếu người đàn ông III.1 kết hôn với phụ nữ mang mtDNA bình thường, mọi con trai đều mắc bệnh.', answer: false, explain: 'Sai. Con nhận ty thể từ mẹ bình thường nên mọi người con đều bình thường.' }
           ]
         },
         {
@@ -546,7 +531,7 @@ window.PEDIGREE_DATA = {
           statements: [
             { text: 'a) Tính trạng bệnh di truyền hoàn toàn theo dòng mẹ qua tế bào chất của trứng.', answer: true, explain: 'Đúng.' },
             { text: 'b) Gene gây bệnh nằm trên phân tử DNA vòng nhỏ bên trong ty thể.', answer: true, explain: 'Đúng.' },
-            { text: 'c) Mọi con trai sinh ra từ mẹ bị bệnh II.2 đều không truyền tiếp bệnh này cho đời con của mình.', answer: true, explain: 'Đúng, vì tinh trùng không truyền ty thể cho hợp tử.' },
+            { text: 'c) Mọi con trai sinh ra từ mẹ bị bệnh II.2 sẽ truyền tiếp bệnh này cho 100% con gái của mình.', answer: false, explain: 'Sai. Tinh trùng không truyền ty thể cho hợp tử nên con trai không truyền tiếp bệnh.' },
             { text: 'd) Bệnh Leber xảy ra do đột biến gene nằm trên NST giới tính X.', answer: false, explain: 'Sai. Bệnh nằm trên DNA ty thể (ngoài nhân).' }
           ]
         }
@@ -554,7 +539,7 @@ window.PEDIGREE_DATA = {
       medicalInfo: {
         mechanism: 'Đột biến điểm trên DNA ty thể (mtDNA) làm suy giảm chuỗi chuyền electron hô hấp tế bào, dẫn đến thiếu hụt ATP cho tế bào hạch võng mạc và dây thần kinh thị giác.',
         vietnamContext: 'Hiện tượng di truyền theo dòng mẹ là nội dung trọng tâm trong bài Di truyền gene ngoài nhân (SGK Sinh học 12 — Kết nối tri thức).',
-        counseling: 'Y học hiện đại đang ứng dụng kỹ thuật "chuyển nhân / thay thế ty thể" (kết hợp nhân của trứng mẹ với tế bào chất chứa ty thể lành từ trứng người hiến tặng) để sinh con khỏe mạnh.'
+        counseling: 'Y học hiện đại đang ứng dụng kĩ thuật "chuyển nhân / thay thế ty thể" (kết hợp nhân của trứng mẹ với tế bào chất chứa ty thể lành từ trứng người hiến tặng) để sinh con khỏe mạnh.'
       }
     },
 
@@ -611,13 +596,8 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Nếu người phụ nữ III.1 kết hôn với một người đàn ông nhìn màu bình thường (XᴹY), nhận định nào sau đây ĐÚNG về các con của họ?',
-          options: [
-            '100% con trai bị mù màu, 100% con gái nhìn màu bình thường',
-            '50% con trai bị mù màu, 50% con gái bị mù màu',
-            'Tất cả các con cả trai và gái đều bị mù màu',
-            'Tất cả các con cả trai và gái đều bình thường'
-          ],
-          answer: 0,
+          options: ['50% con trai bị mù màu, 50% con gái bị mù màu', '100% con trai bị mù màu, 100% con gái nhìn màu bình thường', 'Tất cả các con cả trai và gái đều bị mù màu', 'Tất cả các con cả trai và gái đều bình thường'],
+          answer: 1,
           explanation: 'III.1 (XᵐXᵐ) × XᴹY sinh 1/2 XᴹXᵐ (gái bình thường mang gene) và 1/2 XᵐY (trai bị mù màu).'
         },
         {
@@ -627,7 +607,7 @@ window.PEDIGREE_DATA = {
             { text: 'a) Có thể xác định chính xác kiểu gene của cả 9/9 cá thể trong phả hệ.', answer: true, explain: 'Đúng. Cả 9 cá thể đều có đủ dữ kiện để xác định duy nhất kiểu gene.' },
             { text: 'b) Phụ nữ vẫn có thể mắc bệnh mù màu nếu đồng thời nhận allele Xᵐ từ cả bố và mẹ.', answer: true, explain: 'Đúng, như trường hợp của III.1 trong phả hệ.' },
             { text: 'c) Nếu III.2 kết hôn với người đàn ông bình thường (XᴹY), con gái của họ có thể bị bệnh mù màu.', answer: false, explain: 'Sai. Bố XᴹY luôn truyền Xᴹ cho con gái nên con gái 100% nhìn màu bình thường.' },
-            { text: 'd) Xác suất cặp II.2 × II.3 sinh thêm một người con trai bình thường (XᴹY) là 25%.', answer: true, explain: 'Đúng. Tổ hợp XᴹY chiếm 1/4 = 25%.' }
+            { text: 'd) Xác suất cặp II.2 × II.3 sinh thêm một người con trai bình thường (XᴹY) là 50%.', answer: false, explain: 'Sai. Tổ hợp XᴹY chỉ chiếm 1/4 (25%) tổng số con sinh ra.' }
           ]
         },
         {
@@ -636,7 +616,7 @@ window.PEDIGREE_DATA = {
           statements: [
             { text: 'a) Cả II.2 và III.2 đều có kiểu gene dị hợp XᴹXᵐ.', answer: true, explain: 'Đúng.' },
             { text: 'b) Ông ngoại I.1 bị mù màu là nguồn gốc truyền trực tiếp allele Xᵐ cho mẹ II.2.', answer: false, explain: 'Sai. Trong phả hệ này I.1 bình thường (XᴹY), người truyền Xᵐ cho II.2 là bà ngoại I.2 (XᴹXᵐ).' },
-            { text: 'c) Nếu III.3 kết hôn với phụ nữ đồng hợp trội XᴹXᴹ, mọi người con của họ đều nhìn màu bình thường.', answer: true, explain: 'Đúng. XᴹY × XᴹXᴹ chỉ tạo XᴹXᴹ và XᴹY.' },
+            { text: 'c) Nếu III.3 kết hôn với phụ nữ đồng hợp trội XᴹXᴹ, 50% con trai của họ bị mù màu.', answer: false, explain: 'Sai. XᴹY × XᴹXᴹ chỉ tạo XᴹXᴹ và XᴹY nên 100% con bình thường.' },
             { text: 'd) Kiểm tra bằng bảng Ishihara là phương pháp phổ biến để phát hiện sớm tật mù màu đỏ - lục.', answer: true, explain: 'Đúng.' }
           ]
         }
@@ -693,15 +673,15 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Nếu người III.1 kết hôn với một người có kiểu gene giống II.4 (không bị bệnh, bố mẹ dị hợp Pp), xác suất con đầu lòng của họ bị bệnh PKU là bao nhiêu?',
-          options: ['1/9', '1/6', '1/4', '1/12'],
-          answer: 0,
+          options: ['1/12', '1/6', '1/4', '1/9'],
+          answer: 3,
           explanation: 'Cả III.1 và II.4 đều có tỉ lệ 1/3 PP : 2/3 Pp. Xác suất sinh con pp = (2/3) × (2/3) × (1/4) = 1/9.'
         },
         {
           type: 'mcq',
           question: 'Xác suất cặp vợ chồng II.2 × II.3 sinh thêm một người CON GÁI không bị bệnh PKU là bao nhiêu?',
-          options: ['3/8', '3/4', '1/4', '1/8'],
-          answer: 0,
+          options: ['3/4', '3/8', '1/4', '1/8'],
+          answer: 1,
           explanation: 'Pp × Pp cho 3/4 con không bị bệnh. Nhân với xác suất sinh con gái (1/2) → 3/4 × 1/2 = 3/8.'
         },
         {
@@ -711,7 +691,7 @@ window.PEDIGREE_DATA = {
             { text: 'a) Trẻ mang kiểu gene pp nếu được phát hiện sớm và ăn kiêng giảm amino acid phenylalanin vẫn có thể phát triển trí tuệ bình thường.', answer: true, explain: 'Đúng. Đây là ví dụ kinh điển về tương tác giữa kiểu gene và môi trường (dinh dưỡng) giúp phòng tránh biểu hiện bệnh.' },
             { text: 'b) Sàng lọc sơ sinh bằng xét nghiệm máu gót chân giúp phát hiện sớm PKU ngay trong những ngày đầu sau sinh.', answer: true, explain: 'Đúng.' },
             { text: 'c) Chế độ ăn kiêng giúp biến đổi kiểu gene của người bệnh từ pp thành PP.', answer: false, explain: 'Sai. Chế độ ăn chỉ điều chỉnh kiểu hình (mức độ biểu hiện bệnh), không làm thay đổi kiểu gene pp.' },
-            { text: 'd) Có thể xác định chính xác kiểu gene của 6/9 cá thể trong phả hệ.', answer: true, explain: 'Đúng. 4 người dị hợp (I.1, I.2, II.2, II.3) và 2 người bệnh (II.1, III.2).' }
+            { text: 'd) Có thể xác định chính xác kiểu gene của tất cả 9/9 cá thể trong phả hệ.', answer: false, explain: 'Sai. Chỉ xác định chắc chắn 6/9 cá thể trong phả hệ.' }
           ]
         },
         {
@@ -719,8 +699,8 @@ window.PEDIGREE_DATA = {
           question: 'Phân tích kiểu gene và xác suất trong phả hệ PKU:',
           statements: [
             { text: 'a) Trong phả hệ có đúng 4 cá thể chắc chắn mang kiểu gene dị hợp Pp.', answer: true, explain: 'Đúng: I.1, I.2, II.2, II.3.' },
-            { text: 'b) Người II.4 có xác suất mang kiểu gene dị hợp Pp là 2/3.', answer: true, explain: 'Đúng.' },
-            { text: 'c) Nếu III.1 kết hôn với III.2 (pp), xác suất sinh con bị bệnh là 1/3.', answer: true, explain: 'Đúng. III.1 (1/3 PP : 2/3 Pp) × pp → xác suất sinh con pp = (2/3) × (1/2) = 1/3.' },
+            { text: 'b) Người II.4 có xác suất mang kiểu gene dị hợp Pp là 1/2.', answer: false, explain: 'Sai. Trong nhóm bình thường từ Pp × Pp, xác suất dị hợp Pp là 2/3.' },
+            { text: 'c) Nếu III.1 kết hôn với III.2 (pp), xác suất sinh con bị bệnh là 1/2.', answer: false, explain: 'Sai. III.1 (1/3 PP : 2/3 Pp) × pp → con bị bệnh pp = (2/3) × (1/2) = 1/3.' },
             { text: 'd) Bệnh PKU do gene nằm trên NST X nên chỉ biểu hiện ở nữ giới.', answer: false, explain: 'Sai. Gene nằm trên NST thường.' }
           ]
         }
@@ -777,8 +757,8 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Cặp vợ chồng II.3 × II.4 có xác suất sinh thêm một người con bình thường (5 ngón) là bao nhiêu?',
-          options: ['1/4 (25%)', '1/2 (50%)', '3/4 (75%)', '1/3 (33,3%)'],
-          answer: 0,
+          options: ['3/4 (75%)', '1/2 (50%)', '1/4 (25%)', '1/3 (33,3%)'],
+          answer: 2,
           explanation: 'Cả II.3 và II.4 đều dị hợp Dd. Phép lai Dd × Dd cho 3/4 thừa ngón (1 DD : 2 Dd) và 1/4 bình thường (dd).'
         },
         {
@@ -793,7 +773,7 @@ window.PEDIGREE_DATA = {
           question: 'Nhận xét về tật thừa ngón tay trong phả hệ:',
           statements: [
             { text: 'a) Có 7/8 người trong phả hệ xác định được chính xác kiểu gene.', answer: true, explain: 'Đúng. Chỉ có III.2 là DD hoặc Dd.' },
-            { text: 'b) Nếu III.2 kết hôn với người có kiểu gene bình thường (dd), xác suất sinh con bình thường là 1/3.', answer: true, explain: 'Đúng. III.2 có tỉ lệ 1/3 DD : 2/3 Dd; xác suất sinh con dd = (2/3) × (1/2) = 1/3.' },
+            { text: 'b) Nếu III.2 kết hôn với người có kiểu gene bình thường (dd), xác suất sinh con bình thường là 1/2.', answer: false, explain: 'Sai. III.2 có tỉ lệ 1/3 DD : 2/3 Dd nên xác suất sinh con dd = (2/3) × (1/2) = 1/3.' },
             { text: 'c) Tật thừa ngón chỉ xảy ra ở nam giới.', answer: false, explain: 'Sai. Gene nằm trên NST thường nên gặp ở cả nam và nữ.' },
             { text: 'd) Cặp II.3 × II.4 đều thừa ngón sinh con gái III.1 bình thường chứng tỏ tính trạng do gene trội trên NST thường.', answer: true, explain: 'Đúng.' }
           ]
@@ -863,15 +843,15 @@ window.PEDIGREE_DATA = {
         {
           type: 'mcq',
           question: 'Nếu người đàn ông III.3 kết hôn với một người phụ nữ bình thường (XX), xác suất sinh được một người con trai mang tật dính ngón 2-3 là bao nhiêu?',
-          options: ['1/2 (50%)', '1/4 (25%)', '100%', '0%'],
-          answer: 0,
+          options: ['100%', '1/4 (25%)', '1/2 (50%)', '0%'],
+          answer: 2,
           explanation: 'III.3 (XYᵃ) × XX sinh 1/2 con trai XYᵃ (mang tật) và 1/2 con gái XX (bình thường). Vậy xác suất sinh con trai mang tật là 1/2.'
         },
         {
           type: 'mcq',
           question: 'Nếu cặp vợ chồng II.3 × II.4 sinh thêm một người con và biết trước đứa con này là CON TRAI, xác suất đứa con trai đó mang tật dính ngón 2-3 là bao nhiêu?',
-          options: ['100%', '50%', '25%', '0%'],
-          answer: 0,
+          options: ['0%', '50%', '25%', '100%'],
+          answer: 3,
           explanation: 'Vì đã biết đứa con là con trai nên chắc chắn nhận NST Yᵃ từ bố II.3 (XYᵃ), do đó xác suất mang tật là 100%.'
         },
         {
@@ -881,7 +861,7 @@ window.PEDIGREE_DATA = {
             { text: 'a) Tính trạng chỉ xuất hiện ở giới dị giao tử XY (nam giới ở người).', answer: true, explain: 'Đúng.' },
             { text: 'b) Bố mang tính trạng trên Y sẽ truyền cho 100% con trai của mình.', answer: true, explain: 'Đúng, vì mọi con trai đều nhận NST Y từ bố.' },
             { text: 'c) Con gái của người bố mang tật có thể truyền ngầm tính trạng này cho cháu trai ngoại.', answer: false, explain: 'Sai. Con gái chỉ nhận X từ bố, hoàn toàn không nhận NST Y.' },
-            { text: 'd) Có thể xác định chắc chắn kiểu gene của cả 10/10 cá thể trong phả hệ.', answer: true, explain: 'Đúng.' }
+            { text: 'd) Chỉ xác định chắc chắn được kiểu gene của tối đa 5/10 cá thể trong phả hệ.', answer: false, explain: 'Sai. Với di truyền thẳng trên Y, có thể xác định chắc chắn kiểu gene của cả 10/10 cá thể.' }
           ]
         },
         {
@@ -889,7 +869,7 @@ window.PEDIGREE_DATA = {
           question: 'Kiểm tra nhận định về các thế hệ trong phả hệ tật dính ngón 2-3:',
           statements: [
             { text: 'a) Nếu cặp I.1 × I.2 sinh thêm con gái, xác suất con gái mang tật này là 0%.', answer: true, explain: 'Đúng. Con gái nhận X từ bố nên không bao giờ nhận NST Yᵃ.' },
-            { text: 'b) Mọi con trai sinh ra từ cặp II.1 × II.2 đều bình thường (XY).', answer: true, explain: 'Đúng, vì bố II.1 có kiểu gene XY bình thường.' },
+            { text: 'b) Khoảng 50% con trai sinh ra từ cặp II.1 × II.2 sẽ mang tật dính ngón 2-3.', answer: false, explain: 'Sai. Bố II.1 có kiểu gene XY bình thường nên 100% con trai đều bình thường.' },
             { text: 'c) Tật dính ngón 2-3 di truyền theo quy luật phân li độc lập với cặp NST thường.', answer: true, explain: 'Đúng, vì NST giới tính phân li độc lập với các cặp NST thường.' },
             { text: 'd) Con gái của người đàn ông III.3 có thể biểu hiện tật dính ngón 2-3 nếu lấy chồng bình thường.', answer: false, explain: 'Sai. Nữ giới không có NST Y.' }
           ]

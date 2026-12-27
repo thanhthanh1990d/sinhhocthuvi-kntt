@@ -154,51 +154,36 @@ window.ECOLOGY_DATA = (function () {
     {
       id: 'eco_q1', type: 'mcq', scope: 'pop',
       question: 'Trong quần thể sinh vật, kiểu phân bố cá thể đồng đều thường xảy ra trong điều kiện môi trường nào và có ý nghĩa sinh thái gì?',
-      options: [
-        'Môi trường không đồng nhất; giúp các cá thể hỗ trợ nhau chống kẻ thù',
-        'Môi trường đồng nhất và có sự cạnh tranh gay gắt; giúp giảm mức độ cạnh tranh giữa các cá thể',
-        'Môi trường khắc nghiệt; giúp tận dụng nguồn sống tiềm tàng ngẫu nhiên',
-        'Mật độ cá thể rất thấp; giúp tăng tỉ lệ giao phối gần'
-      ],
-      answer: 1,
+      options: ['Môi trường không đồng nhất; giúp các cá thể hỗ trợ chống kẻ thù', 'Môi trường khắc nghiệt; tận dụng ngẫu nhiên các nguồn sống phân tán', 'Môi trường đồng nhất, cạnh tranh gay gắt; giảm cạnh tranh trực tiếp', 'Mật độ cá thể rất thấp; tăng tần suất gặp gỡ giao phối giữa cá thể'],
+      answer: 2,
       explain: 'Phân bố đồng đều gặp khi điều kiện sống đồng nhất và cá thể có tính lãnh thổ/cạnh tranh gay gắt, giúp giảm cạnh tranh (VD: chim hải âu làm tổ).'
     },
     {
       id: 'eco_q2', type: 'mcq', scope: 'pop',
       question: 'Khi quần thể tăng trưởng theo đường cong chữ S (giới hạn bởi sức chứa môi trường K), tốc độ tăng trưởng của quần thể đạt giá trị CỰC ĐẠI tại thời điểm mật độ cá thể (N) bằng:',
-      options: ['N ≈ K', 'N ≈ K / 2', 'N ≈ K / 4', 'N ≈ 0'],
-      answer: 1,
+      options: ['N ≈ K', 'N ≈ 0', 'N ≈ K / 4', 'N ≈ K / 2'],
+      answer: 3,
       explain: 'Trong phương trình logistic dN/dt = r·N·(1 − N/K), tốc độ tăng số lượng đạt cực đại tại điểm uốn N = K/2 (mức khai thác bền vững tối ưu).'
     },
     {
       id: 'eco_q3', type: 'mcq', scope: 'comm',
       question: 'Quan hệ nào sau đây thuộc nhóm quan hệ HỖ TRỢ giữa hai loài trong quần xã sinh vật?',
-      options: [
-        'Dây tơ hồng bám trên tán cây nhãn',
-        'Cỏ lồng vực mọc xen trong ruộng lúa',
-        'Phong lan bám trên thân cây gỗ trong rừng để nhận ánh sáng (Hội sinh)',
-        'Nấm Penicillium tiết kháng sinh ức chế vi khuẩn xung quanh'
-      ],
-      answer: 2,
+      options: ['Phong lan bám trên thân cây gỗ lớn để đón ánh sáng', 'Cỏ lồng vực mọc xen tranh dinh dưỡng trong ruộng lúa', 'Dây tơ hồng quấn chặt hút chất hữu cơ từ cây nhãn', 'Nấm Penicillium tiết kháng sinh ức chế vi khuẩn gần'],
+      answer: 0,
       explain: 'Phong lan bám trên thân cây gỗ (hội sinh) là quan hệ hỗ trợ (+/0); ba ví dụ còn lại là kí sinh, cạnh tranh và ức chế – cảm nhiễm (đối kháng).'
     },
     {
       id: 'eco_q4', type: 'mcq', scope: 'comm',
       question: 'Loài có vai trò kiểm soát và khống chế sự phát triển của các loài khác, duy trì cấu trúc ổn định của quần xã dù số lượng cá thể có thể không nhiều (như rái cá biển trong rừng tảo bẹ) được gọi là:',
-      options: ['Loài ưu thế', 'Loài đặc trưng', 'Loài chủ chốt', 'Loài thứ yếu'],
-      answer: 2,
+      options: ['Loài ưu thế', 'Loài chủ chốt', 'Loài đặc trưng', 'Loài thứ yếu'],
+      answer: 1,
       explain: 'Loài chủ chốt tuy không chiếm sinh khối lớn nhất nhưng có vai trò khống chế mạnh lưới thức ăn, nếu mất đi sẽ làm thay đổi mạnh cấu trúc quần xã.'
     },
     {
       id: 'eco_q5', type: 'mcq', scope: 'eco',
       question: 'Trong hệ sinh thái, năng lượng chuyển lên các bậc dinh dưỡng cao hơn thường mất đi khoảng 90% qua từng bậc. Nguyên nhân tiêu hao năng lượng lớn nhất là do:',
-      options: [
-        'Phần lớn năng lượng bị mất qua hoạt động hô hấp (tạo nhiệt) ở mỗi bậc dinh dưỡng',
-        'Sinh vật sản xuất không sử dụng được ánh sáng mặt trời',
-        'Năng lượng được tái tuần hoàn 100% ngược lại từ sinh vật phân giải về sinh vật sản xuất',
-        'Không có sinh vật tiêu thụ bậc 2 trong lưới thức ăn'
-      ],
-      answer: 0,
+      options: ['Không có sinh vật tiêu thụ bậc 2 trong lưới thức ăn', 'Sinh vật sản xuất không sử dụng được ánh sáng mặt trời', 'Năng lượng được tái tuần hoàn 100% ngược lại từ sinh vật phân giải về sinh vật sản xuất', 'Phần lớn năng lượng bị mất qua hoạt động hô hấp (tạo nhiệt) ở mỗi bậc dinh dưỡng'],
+      answer: 3,
       explain: 'Khoảng 70% năng lượng bị tiêu hao qua hô hấp tế bào (tỏa nhiệt), ~10% mất qua chất thải/rơi rụng, chỉ ~10% tích lũy thành sinh khối chuyển lên bậc kế tiếp.'
     },
     {
@@ -211,20 +196,15 @@ window.ECOLOGY_DATA = (function () {
     {
       id: 'eco_q7', type: 'mcq', scope: 'eco',
       question: 'Trên cạn, sinh vật nào sau đây giữ vai trò quan trọng nhất chuyển hóa N₂ khí quyển thành NH₃/NH₄⁺ (cố định đạm sinh học) đưa vào chu trình Nitrogen?',
-      options: [
-        'Vi khuẩn phản nitrat hóa',
-        'Vi khuẩn cố định đạm (như Rhizobium sống cộng sinh ở nốt sần cây họ Đậu)',
-        'Động vật ăn thực vật',
-        'Nấm kí sinh trên lá cây'
-      ],
+      options: ['Vi khuẩn phản nitrat hóa kị khí', 'Vi khuẩn cố định đạm cộng sinh', 'Động vật ăn thực vật trên cạn', 'Nấm kí sinh gây hại trên lá cây'],
       answer: 1,
       explain: 'Vi khuẩn có enzyme nitrogenase (như Rhizobium, Anabaena) thực hiện khử N₂ → NH₃ để thực vật hấp thụ.'
     },
     {
       id: 'eco_q8', type: 'mcq', scope: 'comm',
       question: 'Quá trình biến đổi quần xã sinh vật trên một vùng đất sau khi rừng bị chặt phá hoặc cháy rừng (còn lại đất trồng, hạt giống và hệ rễ) thuộc loại diễn thế nào?',
-      options: ['Diễn thế nguyên sinh', 'Diễn thế thứ sinh', 'Ổn định đỉnh cực ngay lập tức', 'Cách li sinh sản'],
-      answer: 1,
+      options: ['Diễn thế thứ sinh', 'Diễn thế nguyên sinh', 'Ổn định đỉnh cực ngay lập tức', 'Cách li sinh sản'],
+      answer: 0,
       explain: 'Diễn thế thứ sinh khởi đầu từ môi trường đã từng có quần xã sinh vật sinh sống nay bị hủy diệt nhưng vẫn còn mầm mống sinh vật.'
     },
     {
@@ -232,7 +212,7 @@ window.ECOLOGY_DATA = (function () {
       question: 'Khi phân tích dòng năng lượng và chu trình vật chất trong hệ sinh thái, các phát biểu sau Đúng hay Sai?',
       statements: [
         { text: 'a) Trong hệ sinh thái, năng lượng đi theo một chiều từ Mặt Trời → SV sản xuất → các bậc SV tiêu thụ → mất ra môi trường dưới dạng nhiệt.', answer: true, explain: 'Đúng. Năng lượng không tuần hoàn mà luôn thất thoát dần dưới dạng nhiệt.' },
-        { text: 'b) Vật chất (C, N, P, H₂O) được tuần hoàn liên tục qua chu trình sinh địa hóa nhờ vai trò phân giải của vi khuẩn và nấm.', answer: true, explain: 'Đúng. Dòng năng lượng hở còn chu trình vật chất khép kín.' },
+        { text: 'b) Cả năng lượng và vật chất đều được tuần hoàn khép kín vô tận qua các chu trình sinh địa hóa.', answer: false, explain: 'Sai. Vật chất tuần hoàn khép kín, còn năng lượng đi theo một chiều và thất thoát dần qua nhiệt.' },
         { text: 'c) Ở hệ sinh thái thủy vực (ao hồ), tháp sinh khối có thể bị đảo ngược (sinh khối SV tiêu thụ bậc 1 lớn hơn sinh khối tảo thực vật phù du tại một thời điểm).', answer: true, explain: 'Đúng. Vì tảo có chu kì sống ngắn, sinh sản và bị ăn cực nhanh nên sinh khối tức thời nhỏ dù năng suất vẫn cao.' },
         { text: 'd) Chuỗi thức ăn trên cạn càng dài (10–12 bậc dinh dưỡng) thì càng ổn định và hiệu suất truyền năng lượng càng tăng.', answer: false, explain: 'Sai. Do mất ~90% năng lượng mỗi bậc nên chuỗi thức ăn thường chỉ dài 3–5 bậc dinh dưỡng.' }
       ]
@@ -243,7 +223,7 @@ window.ECOLOGY_DATA = (function () {
       statements: [
         { text: 'a) Mật độ cá thể là một trong những đặc trưng cơ bản nhất vì ảnh hưởng tới mức sử dụng nguồn sống, tần suất gặp nhau giữa đực – cái và sức sinh sản.', answer: true, explain: 'Đúng. Mật độ quyết định tương tác cùng loài và cân bằng quần thể.' },
         { text: 'b) Quần thể có tháp tuổi dạng đáy rộng (nhóm tuổi trước sinh sản lớn hơn hẳn nhóm sinh sản) thường đang có xu hướng giảm nhanh số lượng.', answer: false, explain: 'Sai. Tháp đáy rộng là tháp ĐANG PHÁT TRIỂN (số lượng cá thể tăng nhanh trong tương lai).' },
-        { text: 'c) Biến động số lượng theo chu kì nhiều năm (như chu kì 9–10 năm của thỏ tuyết và mèo rừng Canada) phản ánh mối quan hệ vật ăn thịt – con mồi.', answer: true, explain: 'Đúng. Đây là ví dụ kinh điển về biến động theo chu kì nhiều năm.' },
+        { text: 'c) Biến động số lượng theo chu kì nhiều năm của thỏ tuyết và mèo rừng Canada là biến động không theo chu kì.', answer: false, explain: 'Sai. Đây là biến động theo chu kì 9–10 năm phản ánh quan hệ vật ăn thịt – con mồi.' },
         { text: 'd) Khi mật độ quần thể vượt quá sức chứa K của môi trường, sự cạnh tranh cùng loài tăng mạnh làm giảm tỉ lệ sinh và tăng tỉ lệ tử vong.', answer: true, explain: 'Đúng. Đây là cơ chế tự điều chỉnh mật độ quần thể về quanh mức K.' }
       ]
     },
