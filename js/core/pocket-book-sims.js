@@ -338,7 +338,7 @@ window.APP_POCKET_BOOK_SIMS = (function () {
   function stopAll() {
     for (const [k] of activeLoops) stop(k);
   }
-  function hasSim(id) { return ['b01','b02','b03','b04','b05','b07','b08','b11','b13','b15','b18'].includes(id); }
+  function hasSim(id) { return ['b01','b02','b03','b04','b05','b07','b08','b11','b13','b15','b18','b21','b22','b24','b26','b29','b31','b34'].includes(id); }
   function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
   function smooth(t, s, e) { return clamp((t - s) / (e - s)); }
 
@@ -5792,6 +5792,1949 @@ window.APP_POCKET_BOOK_SIMS = (function () {
     syncUI(); draw();
   }
 
+  // ===== BÀI 21: CHỌN LỌC TỰ NHIÊN & 5 NHÂN TỐ TIẾN HOÁ =====
+  function renderEvolutionSimMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b21 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">🦋 Chọn lọc &amp; Tiến hoá</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-seg-btn active" data-b21-tab="moth">Chọn lọc bướm</button>
+            <button type="button" class="pb-seg-btn" data-b21-tab="factors">5 Nhân tố</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b21">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b21-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 330 : 284}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountEvolutionSim(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b21-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b21) {
+      savedStates.b21 = {
+        tab: 'moth',
+        soot: 20,      // 0..100 (% bồ hóng phủ thân cây)
+        gen: 0,
+        pDark: 0.25,   // tần số allele cánh đen trội (D)
+        hist: [0.25],
+        factor: 'cltn' // mut | flow | cltn | drift | nonrand
+      };
+    }
+    const st = savedStates.b21;
+
+    function seeded(i) {
+      const x = Math.sin((i + 1) * 127.1 + st.gen * 31.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    function stepGen(count = 1) {
+      for (let k = 0; k < count; k++) {
+        const s = st.soot / 100;
+        // Khi rừng sạch (s=0): sáng sống tốt (wLight=1, wDark=0.45). Khi ô nhiễm (s=1): đen sống tốt (wDark=1, wLight=0.42).
+        const wDark = 0.45 + 0.55 * s;
+        const wLight = 1.0 - 0.58 * s;
+        const p = st.pDark;
+        const q = 1 - p;
+        const fDD = p * p * wDark;
+        const fDd = 2 * p * q * wDark;
+        const fdd = q * q * wLight;
+        const meanW = Math.max(0.001, fDD + fDd + fdd);
+        const nextP = Math.max(0.02, Math.min(0.98, (fDD + 0.5 * fDd) / meanW));
+        st.pDark = nextP;
+        st.gen += 1;
+        st.hist.push(nextP);
+        if (st.hist.length > 26) st.hist.shift();
+      }
+      renderSub();
+      draw();
+    }
+
+    function drawMoth(x, y, ang, isDark, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.scale(scale, scale);
+      // Bóng đổ nổi khối 3D trên vỏ cây
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(1.5, 4.5, 19, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+      const gWing = ctx.createLinearGradient(-20, -10, 20, 10);
+      if (isDark) { gWing.addColorStop(0, '#475569'); gWing.addColorStop(0.5, '#1e293b'); gWing.addColorStop(1, '#0f172a'); }
+      else { gWing.addColorStop(0, '#ffffff'); gWing.addColorStop(0.55, '#e2e8f0'); gWing.addColorStop(1, '#cbd5e1'); }
+      ctx.fillStyle = gWing;
+      ctx.strokeStyle = isDark ? '#94a3b8' : '#64748b';
+      ctx.lineWidth = 1.25;
+      // Cánh trước & sau có lượn sóng dạng Biston betularia thật
+      [-1, 1].forEach(dir => {
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.quadraticCurveTo(dir * 16, -13, dir * 21, 1);
+        ctx.quadraticCurveTo(dir * 16, 7, dir * 11, 5);
+        ctx.quadraticCurveTo(dir * 9, 12, dir * 2, 7);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Đốm hoa văn cẩm thạch trên cánh
+        ctx.fillStyle = isDark ? 'rgba(203,213,225,0.28)' : 'rgba(51,65,85,0.38)';
+        ctx.beginPath();
+        ctx.ellipse(dir * 9, 0, 3.6, 1.5, dir * 0.25, 0, Math.PI * 2);
+        ctx.ellipse(dir * 13, 3.2, 2.2, 1.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = gWing;
+      });
+      // Râu lông vũ & thân nổi khối
+      ctx.strokeStyle = isDark ? '#cbd5e1' : '#475569';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath(); ctx.moveTo(-1, -5); ctx.quadraticCurveTo(-5, -11, -8, -12); ctx.moveTo(1, -5); ctx.quadraticCurveTo(5, -11, 8, -12); ctx.stroke();
+      ctx.fillStyle = isDark ? '#334155' : '#475569';
+      ctx.beginPath(); ctx.ellipse(0, 1.5, 2.7, 7.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.32)';
+      ctx.beginPath(); ctx.ellipse(-0.8, 0, 0.9, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMothTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cột trái: Thân cây bạch dương (rừng sạch ↔ phủ bồ hóng)
+      const barkX = 20, barkY = 18, barkW = 390, barkH = H - 36;
+      const s = st.soot / 100;
+      const r1 = Math.round(226 - s * 185);
+      const g1 = Math.round(222 - s * 179);
+      const b1 = Math.round(212 - s * 168);
+      const grad = ctx.createLinearGradient(barkX, 0, barkX + barkW, 0);
+      grad.addColorStop(0, `rgb(${Math.max(15, r1 - 24)},${Math.max(15, g1 - 24)},${Math.max(15, b1 - 24)})`);
+      grad.addColorStop(0.5, `rgb(${r1},${g1},${b1})`);
+      grad.addColorStop(1, `rgb(${Math.max(12, r1 - 28)},${Math.max(12, g1 - 28)},${Math.max(12, b1 - 28)})`);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(barkX, barkY, barkW, barkH, 12);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.clip();
+
+      // Vân vỏ cây & rêu địa y (mờ dần khi ô nhiễm tăng)
+      ctx.fillStyle = `rgba(30, 41, 59, ${0.22 + s * 0.35})`;
+      for (let i = 0; i < 18; i++) {
+        const y = barkY + 12 + i * 16;
+        const w = 36 + (i * 29) % 85;
+        const x = barkX + ((i * 73) % (barkW - 50));
+        ctx.fillRect(x, y, w, 3 + (i % 3));
+      }
+      if (s < 0.65) {
+        ctx.fillStyle = `rgba(22, 163, 74, ${(0.65 - s) * 0.42})`;
+        for (let i = 0; i < 8; i++) {
+          ctx.beginPath();
+          ctx.ellipse(barkX + 45 + (i * 51) % 300, barkY + 35 + (i * 43) % (barkH - 60), 16, 8, (i % 3) * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Đàn 20 con bướm theo tỉ lệ kiểu hình trội (D- = 1 - q²)
+      const p = st.pDark, q = 1 - p;
+      const darkShare = 1 - q * q;
+      const total = 20;
+      const nDark = Math.round(total * darkShare);
+      for (let i = 0; i < total; i++) {
+        const col = i % 5, row = Math.floor(i / 5);
+        const mx = barkX + 46 + col * 74 + (seeded(i) - 0.5) * 26;
+        const my = barkY + 42 + row * 56 + (seeded(i + 50) - 0.5) * 18;
+        const ang = (seeded(i + 90) - 0.5) * 0.9;
+        drawMoth(mx, my, ang, i < nDark, 0.95);
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(barkX, barkY, barkW, barkH, 12);
+      ctx.stroke();
+
+      // Pill chú thích góc dưới thân cây
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.roundRect(barkX + 12, barkY + barkH - 34, 232, 24, 999);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 11px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      const darkPct = Math.round(darkShare * 100);
+      ctx.fillText(`Đen (D-): ${darkPct}% • Sáng (dd): ${100 - darkPct}%`, barkX + 24, barkY + barkH - 18);
+
+      // Cột phải: Đồ thị tần số allele qua các thế hệ
+      const gx = 442, gy = 30, gw = 296, gh = H - 82;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(gx - 12, gy - 12, gw + 24, gh + 54, 12);
+      ctx.fill(); ctx.stroke();
+
+      // Lưới
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+        const y = gy + gh - v * gh;
+        ctx.beginPath(); ctx.moveTo(gx + 26, y); ctx.lineTo(gx + gw - 6, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${Math.round(v * 100)}%`, gx + 22, y + 3.5);
+      });
+
+      const plotX = gx + 26, plotW = gw - 32;
+      const steps = Math.max(1, st.hist.length - 1);
+      // Đường p(D) cánh đen (#0f766e)
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      st.hist.forEach((pv, idx) => {
+        const x = plotX + (idx / Math.max(5, steps)) * plotW;
+        const y = gy + gh - pv * gh;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Đường q(d) cánh sáng (#ea580c)
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      st.hist.forEach((pv, idx) => {
+        const x = plotX + (idx / Math.max(5, steps)) * plotW;
+        const y = gy + gh - (1 - pv) * gh;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Chú giải gọn
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText(`● p(D) đen = ${st.pDark.toFixed(2)}`, gx + 24, gy + gh + 18);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillText(`-- q(d) sáng = ${(1 - st.pDark).toFixed(2)}`, gx + 150, gy + gh + 18);
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 10px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText(`Thế hệ hiện tại: F${st.gen} • Ô nhiễm bồ hóng: ${st.soot}%`, gx + 24, gy + gh + 34);
+
+      if (capEl) {
+        capEl.textContent = st.soot >= 55
+          ? `Rừng ô nhiễm (${st.soot}%): thân cây tối màu → bướm đen ngụy trang tốt hơn, tần số allele D tăng lên ${st.pDark.toFixed(2)} sau ${st.gen} thế hệ.`
+          : `Rừng sạch (${st.soot}%): thân cây sáng màu & còn địa y → bướm sáng dễ ẩn mình hơn, chim ăn thịt dễ phát hiện bướm đen.`;
+      }
+    }
+
+    function computeFactorSeries(kind) {
+      let p = 0.5, d = 0.25, h = 0.5, r = 0.25;
+      const pArr = [p], hArr = [h];
+      for (let g = 1; g <= 15; g++) {
+        if (kind === 'mut') {
+          p = p * 0.985 + (1 - p) * 0.002;
+          const q = 1 - p; d = p * p; h = 2 * p * q; r = q * q;
+        } else if (kind === 'flow') {
+          // Dòng gene nhập từ QT có pM = 0.9
+          p = p + 0.14 * (0.9 - p);
+          const q = 1 - p; d = p * p; h = 2 * p * q; r = q * q;
+        } else if (kind === 'cltn') {
+          const w1 = 1.0, w2 = 0.95, w3 = 0.65;
+          const q = 1 - p;
+          const mean = p * p * w1 + 2 * p * q * w2 + q * q * w3;
+          p = (p * p * w1 + p * q * w2) / mean;
+          const q2 = 1 - p; d = p * p; h = 2 * p * q2; r = q2 * q2;
+        } else if (kind === 'drift') {
+          // Chuỗi ngẫu nhiên tất định đẹp minh hoạ QT nhỏ
+          const delta = [0.09, -0.13, 0.11, -0.07, -0.14, 0.05, -0.11, -0.08, 0.06, -0.09, -0.05, -0.04, 0.02, -0.03, 0][g - 1] || 0;
+          p = Math.max(0.05, Math.min(0.95, p + delta));
+          const q = 1 - p; d = p * p; h = 2 * p * q; r = q * q;
+        } else if (kind === 'nonrand') {
+          // Tự thụ phấn: p giữ nguyên, dị hợp h giảm 1/2 mỗi thế hệ
+          const nextH = h * 0.5;
+          d = d + h * 0.25;
+          r = r + h * 0.25;
+          h = nextH;
+          p = d + h * 0.5;
+        }
+        pArr.push(p);
+        hArr.push(h);
+      }
+      return { pArr, hArr };
+    }
+
+    function drawFactorsTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+
+      const metaMap = {
+        mut: { name: 'Đột biến', dir: 'Vô hướng', allele: 'Đổi rất chậm', div: 'Tăng allele mới', note: 'Nguồn nguyên liệu SƠ CẤP tạo allele mới cho tiến hoá.' },
+        flow: { name: 'Di – nhập gene', dir: 'Vô hướng', allele: 'Đổi (kéo về QT nguồn)', div: 'Tăng/giảm tuỳ nguồn', note: 'Dòng gene (p nguồn = 0,90) làm tần số p dịch dần về phía QT cho.' },
+        cltn: { name: 'Chọn lọc tự nhiên', dir: 'CÓ HƯỚNG (duy nhất)', allele: 'Đổi có hướng', div: 'Thường giảm', note: 'Ưu thế kiểu hình trội → p(A) tăng ổn định, hình thành thích nghi.' },
+        drift: { name: 'Phiêu bạt di truyền', dir: 'Vô hướng (ngẫu nhiên)', allele: 'Dao động mạnh (QT nhỏ)', div: 'Giảm (nghèo vốn gene)', note: 'Yếu tố ngẫu nhiên dễ làm mất cả allele có lợi ở quần thể nhỏ.' },
+        nonrand: { name: 'Giao phối không ngẫu nhiên', dir: 'Không định hướng', allele: 'KHÔNG ĐỔI (p = 0,50)', div: 'Giảm mạnh dị hợp 2pq', note: 'Tự thụ phấn giữ nguyên đường p(A) nhưng kéo tụt dị hợp Aa xuống 0!' }
+      };
+      const info = metaMap[st.factor] || metaMap.cltn;
+      const { pArr, hArr } = computeFactorSeries(st.factor);
+
+      // Đồ thị lớn bên trái
+      const gx = 54, gy = 30, gw = 408, gh = H - 82;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(gx - 34, gy - 12, gw + 52, gh + 54, 12);
+      ctx.fill(); ctx.stroke();
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+        const y = gy + gh - v * gh;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(v.toFixed(2), gx - 6, y + 3.5);
+      });
+      [0, 5, 10, 15].forEach(g => {
+        const x = gx + (g / 15) * gw;
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ctx.fillText(`F${g}`, x, gy + gh + 16);
+      });
+
+      // Đường p(A)
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      pArr.forEach((v, i) => {
+        const x = gx + (i / 15) * gw;
+        const y = gy + gh - v * gh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Đường dị hợp Aa
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      hArr.forEach((v, i) => {
+        const x = gx + (i / 15) * gw;
+        const y = gy + gh - v * gh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText(`● Tần số allele p(A): 0,50 → ${pArr[pArr.length - 1].toFixed(2)}`, gx, gy + gh + 34);
+      ctx.fillStyle = '#b45309';
+      ctx.fillText(`-- Dị hợp Aa: 0,50 → ${hArr[hArr.length - 1].toFixed(2)}`, gx + 225, gy + gh + 34);
+
+      // Thẻ tóm tắt bên phải
+      const cx = 496, cy = 18, cw = 244, ch = H - 36;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, 12);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, 38, [12, 12, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 13px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(info.name, cx + 14, cy + 24);
+
+      const rows = [
+        ['Chiều hướng', info.dir],
+        ['Tần số allele', info.allele],
+        ['Đa dạng DT', info.div]
+      ];
+      rows.forEach(([k, v], i) => {
+        const ry = cy + 62 + i * 48;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 10px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(k.toUpperCase(), cx + 14, ry);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 12px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(v, cx + 14, ry + 18);
+      });
+
+      ctx.fillStyle = '#f0fdfa';
+      ctx.strokeStyle = '#99f6e4';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cx + 12, cy + ch - 60, cw - 24, 48, 8);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#115e59';
+      ctx.font = '600 10.2px "Be Vietnam Pro", Arial, sans-serif';
+      const words = info.note.split(' ');
+      let line = '', ly = cy + ch - 42;
+      words.forEach(w => {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > cw - 40) {
+          ctx.fillText(line, cx + 20, ly);
+          line = w; ly += 15;
+        } else line = test;
+      });
+      if (line) ctx.fillText(line, cx + 20, ly);
+
+      if (capEl) capEl.textContent = `${info.name}: ${info.note}`;
+    }
+
+    function draw() {
+      if (st.tab === 'moth') drawMothTab();
+      else drawFactorsTab();
+    }
+
+    function renderSub() {
+      if (!subEl) return;
+      if (st.tab === 'moth') {
+        subEl.innerHTML = `
+          <label class="pb-inline-lbl">Ô nhiễm bồ hóng: <strong>${st.soot}%</strong>
+            <input type="range" min="0" max="100" step="5" value="${st.soot}" data-b21-soot style="width:110px;vertical-align:middle" />
+          </label>
+          <div class="pb-org-switch">
+            <button type="button" class="pb-org-btn" data-b21-preset="10">Rừng sạch</button>
+            <button type="button" class="pb-org-btn" data-b21-preset="85">Công nghiệp</button>
+          </div>
+          <button type="button" class="pb-org-btn active" data-b21-step="1">▶ +1 thế hệ</button>
+          <button type="button" class="pb-org-btn" data-b21-step="5">⏩ +5 thế hệ</button>
+          <button type="button" class="pb-org-btn" data-b21-reset>↺</button>
+        `;
+        const rng = subEl.querySelector('[data-b21-soot]');
+        if (rng) rng.oninput = () => { st.soot = Number(rng.value); renderSub(); draw(); };
+        subEl.querySelectorAll('[data-b21-preset]').forEach(b => {
+          b.onclick = () => { st.soot = Number(b.dataset.b21Preset); renderSub(); draw(); };
+        });
+        subEl.querySelectorAll('[data-b21-step]').forEach(b => {
+          b.onclick = () => stepGen(Number(b.dataset.b21Step));
+        });
+        const rb = subEl.querySelector('[data-b21-reset]');
+        if (rb) rb.onclick = () => { st.gen = 0; st.pDark = 0.25; st.hist = [0.25]; renderSub(); draw(); };
+      } else {
+        const items = [
+          ['mut', 'Đột biến'],
+          ['flow', 'Di–nhập'],
+          ['cltn', 'CLTN'],
+          ['drift', 'Phiêu bạt'],
+          ['nonrand', 'GP không ngẫu nhiên']
+        ];
+        subEl.innerHTML = `<div class="pb-org-switch">${items.map(([k, lbl]) =>
+          `<button type="button" class="pb-org-btn ${st.factor === k ? 'active' : ''}" data-b21-f="${k}">${lbl}</button>`
+        ).join('')}</div>`;
+        subEl.querySelectorAll('[data-b21-f]').forEach(b => {
+          b.onclick = () => { st.factor = b.dataset.b21F; renderSub(); draw(); };
+        });
+      }
+      wrap.querySelectorAll('[data-b21-tab]').forEach(b => b.classList.toggle('active', b.dataset.b21Tab === st.tab));
+    }
+
+    wrap.querySelectorAll('[data-b21-tab]').forEach(b => {
+      b.onclick = () => { st.tab = b.dataset.b21Tab; renderSub(); draw(); };
+    });
+    renderSub();
+    draw();
+  }
+
+  // ===== BÀI 22: CÂY PHÁT SINH CHỦNG LOẠI (CLADOGRAM) & HÌNH THÀNH LOÀI =====
+  function renderSpeciationMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b22 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">🌿 Cladogram &amp; Loài mới</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-seg-btn active" data-b22-tab="clado">Cladogram</button>
+            <button type="button" class="pb-seg-btn" data-b22-tab="spec">Hình thành loài</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b22">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b22-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 330 : 284}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountSpeciation(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b22-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b22) {
+      savedStates.b22 = {
+        tab: 'clado',
+        flipped: false,      // Xoay nhánh Chim–Cá sấu & Thằn lằn để chứng minh thứ tự ngang không đổi họ hàng
+        pair: 'bird-croc',   // 'bird-croc' | 'bird-lizard' | 'bird-mammal'
+        specMode: 'allo',    // 'allo' (khác khu địa lí) | 'poly' (đa bội hoá)
+        step: 0              // 0..3
+      };
+    }
+    const st = savedStates.b22;
+
+    function drawCladogram() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cấu trúc cây động vật có xương sống:
+      // ((Cá), (Lưỡng cư, (Thú, (Thằn lằn, (Cá sấu, Chim)))))
+      const yTop = 58, yBot = H - 36;
+      const nodeColors = {
+        root: '#475569',
+        tetrapod: '#0284c7',
+        amniote: '#0f766e',
+        diapsid: '#d97706',
+        archosaur: '#ea580c'
+      };
+      const leaves = st.flipped
+        ? [
+          { id: 'fish', lbl: 'Cá', icon: '🐟', x: 78 },
+          { id: 'amph', lbl: 'Lưỡng cư', icon: '🐸', x: 204 },
+          { id: 'bird', lbl: 'Chim', icon: '🐦', x: 332 },
+          { id: 'croc', lbl: 'Cá sấu', icon: '🐊', x: 446 },
+          { id: 'liz', lbl: 'Thằn lằn', icon: '🦎', x: 562 },
+          { id: 'mam', lbl: 'Thú', icon: '🦊', x: 678 }
+        ]
+        : [
+          { id: 'fish', lbl: 'Cá', icon: '🐟', x: 78 },
+          { id: 'amph', lbl: 'Lưỡng cư', icon: '🐸', x: 204 },
+          { id: 'mam', lbl: 'Thú', icon: '🦊', x: 332 },
+          { id: 'liz', lbl: 'Thằn lằn', icon: '🦎', x: 446 },
+          { id: 'croc', lbl: 'Cá sấu', icon: '🐊', x: 562 },
+          { id: 'bird', lbl: 'Chim', icon: '🐦', x: 678 }
+        ];
+      const lx = Object.fromEntries(leaves.map(l => [l.id, l.x]));
+
+      // Toạ độ các nút phân nhánh
+      const yArch = 112, yDiap = 152, yAmn = 194, yTet = 232, yRoot = 258;
+      const xArch = (lx.croc + lx.bird) / 2;
+      const xDiap = (xArch + lx.liz) / 2;
+      const xAmn = (xDiap + lx.mam) / 2;
+      const xTet = (xAmn + lx.amph) / 2;
+      const xRoot = (xTet + lx.fish) / 2;
+
+      const drawSeg = (x1, y1, x2, y2, col = '#334155', w = 3.2) => {
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      };
+
+      // Highlight nhánh theo cặp loài đang chọn
+      const hiMap = {
+        'bird-croc': { mrca: [xArch, yArch], ids: ['bird', 'croc'], label: 'Nút MRCA: Tổ tiên có lỗ trước mắt (Archosauria) — GẦN NHẤT!' },
+        'bird-lizard': { mrca: [xDiap, yDiap], ids: ['bird', 'liz'], label: 'Nút MRCA: Tổ tiên bò sát (Diapsida) — Xa hơn Chim–Cá sấu.' },
+        'bird-mammal': { mrca: [xAmn, yAmn], ids: ['bird', 'mam'], label: 'Nút MRCA: Tổ tiên có màng ối (Amniota) — Xa nhất trong 3 cặp.' }
+      };
+      const hi = hiMap[st.pair] || hiMap['bird-croc'];
+
+      // Vẽ khung nhánh chính
+      drawSeg(xRoot, yBot - 2, xRoot, yRoot, '#475569', 3.4);
+      drawSeg(lx.fish, yRoot, xTet, yRoot);
+      drawSeg(lx.fish, yRoot, lx.fish, yTop);
+      drawSeg(xTet, yRoot, xTet, yTet);
+
+      drawSeg(lx.amph, yTet, xAmn, yTet);
+      drawSeg(lx.amph, yTet, lx.amph, yTop);
+      drawSeg(xAmn, yTet, xAmn, yAmn);
+
+      drawSeg(lx.mam, yAmn, xDiap, yAmn);
+      drawSeg(lx.mam, yAmn, lx.mam, yTop);
+      drawSeg(xDiap, yAmn, xDiap, yDiap);
+
+      drawSeg(lx.liz, yDiap, xArch, yDiap);
+      drawSeg(lx.liz, yDiap, lx.liz, yTop);
+      drawSeg(xArch, yDiap, xArch, yArch);
+
+      drawSeg(lx.croc, yArch, lx.bird, yArch);
+      drawSeg(lx.croc, yArch, lx.croc, yTop);
+      drawSeg(lx.bird, yArch, lx.bird, yTop);
+
+      // Tô sáng đường nối về nút MRCA
+      const hiCol = '#ea580c';
+      if (st.pair === 'bird-croc') {
+        drawSeg(lx.croc, yTop, lx.croc, yArch, hiCol, 4.5);
+        drawSeg(lx.bird, yTop, lx.bird, yArch, hiCol, 4.5);
+        drawSeg(lx.croc, yArch, lx.bird, yArch, hiCol, 4.5);
+      } else if (st.pair === 'bird-lizard') {
+        drawSeg(lx.bird, yTop, lx.bird, yArch, hiCol, 4.5);
+        drawSeg(lx.bird, yArch, xArch, yArch, hiCol, 4.5);
+        drawSeg(xArch, yArch, xArch, yDiap, hiCol, 4.5);
+        drawSeg(xArch, yDiap, lx.liz, yDiap, hiCol, 4.5);
+        drawSeg(lx.liz, yDiap, lx.liz, yTop, hiCol, 4.5);
+      } else {
+        drawSeg(lx.bird, yTop, lx.bird, yArch, hiCol, 4.5);
+        drawSeg(lx.bird, yArch, xArch, yArch, hiCol, 4.5);
+        drawSeg(xArch, yArch, xArch, yDiap, hiCol, 4.5);
+        drawSeg(xArch, yDiap, xDiap, yDiap, hiCol, 4.5);
+        drawSeg(xDiap, yDiap, xDiap, yAmn, hiCol, 4.5);
+        drawSeg(xDiap, yAmn, lx.mam, yAmn, hiCol, 4.5);
+        drawSeg(lx.mam, yAmn, lx.mam, yTop, hiCol, 4.5);
+      }
+
+      // Đánh dấu các đặc điểm dẫn xuất dùng chung (synapomorphies)
+      const traits = [
+        [xRoot, yRoot - 11, 'Xương sống', nodeColors.root],
+        [xTet, yTet + 14, '4 chi', nodeColors.tetrapod],
+        [xAmn, yAmn + 14, 'Màng ối', nodeColors.amniote],
+        [xDiap, yDiap + 14, 'Vảy sừng', nodeColors.diapsid],
+        [lx.bird, yArch - 24, 'Lông vũ', '#0f766e']
+      ];
+      traits.forEach(([tx, ty, txt, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.roundRect(tx - 34, ty - 9, 68, 17, 5);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 9px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(txt, tx, ty + 3);
+      });
+
+      // Vẽ nút tổ tiên chung MRCA nổi bật
+      ctx.beginPath();
+      ctx.arc(hi.mrca[0], hi.mrca[1], 11, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(234, 179, 8, 0.35)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hi.mrca[0], hi.mrca[1], 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2;
+      ctx.fill(); ctx.stroke();
+
+      // Vẽ các lá (loài)
+      const sprMap = { fish: 'fish', amph: 'frog', mam: 'fox', liz: 'lizard', croc: 'croc', bird: 'bird' };
+      leaves.forEach(l => {
+        const isSel = hi.ids.includes(l.id);
+        ctx.fillStyle = isSel ? '#fff7ed' : '#ffffff';
+        ctx.strokeStyle = isSel ? '#ea580c' : '#94a3b8';
+        ctx.lineWidth = isSel ? 2.4 : 1.3;
+        ctx.beginPath();
+        ctx.roundRect(l.x - 42, 8, 84, 50, 10);
+        ctx.fill(); ctx.stroke();
+        if (window.APP_PB_SPRITES) {
+          window.APP_PB_SPRITES.draw(ctx, sprMap[l.id] || 'bird', l.x, 26, 0.72);
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isSel ? '#9a3412' : '#0f172a';
+        ctx.font = '800 10.2px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(l.lbl, l.x, 51);
+      });
+
+      if (capEl) capEl.textContent = `${hi.label}${st.flipped ? ' (Đã xoay nhánh — thứ tự ngang đổi nhưng nút MRCA KHÔNG đổi!)' : ''}`;
+    }
+
+    function drawAllopatric() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2 + 12;
+
+      // Bãi cỏ nền
+      ctx.fillStyle = '#dcfce7';
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(24, 24, W - 48, H - 48, 16);
+      ctx.fill(); ctx.stroke();
+
+      const dot = (x, y, col, r = 10) => {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      };
+
+      const step = st.step;
+      if (step >= 1 && step <= 2) {
+        // Dãy núi chia cắt ở giữa
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(cx - 48, H - 24);
+        ctx.lineTo(cx - 14, 52);
+        ctx.lineTo(cx + 6, 98);
+        ctx.lineTo(cx + 28, 42);
+        ctx.lineTo(cx + 52, H - 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(cx + 28, 42);
+        ctx.lineTo(cx + 18, 72);
+        ctx.lineTo(cx + 38, 74);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 10.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('RÀO CẢN', cx, H - 56);
+        ctx.fillText('ĐỊA LÍ', cx, H - 42);
+      }
+
+      const leftCol = step >= 2 ? '#0f766e' : '#0284c7';
+      const rightCol = step >= 2 ? '#ea580c' : '#0284c7';
+      const spread = step === 0 ? 0 : 120;
+
+      // Vẽ quần thể trái & phải bằng hình 3D-shaded thật (Thỏ / Cáo khác hoá!)
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const rad = 38 + (i % 2) * 18;
+        const lx = cx - spread + Math.cos(ang) * rad;
+        const ly = cy + Math.sin(ang) * rad * 0.76;
+        if (window.APP_PB_SPRITES) window.APP_PB_SPRITES.draw(ctx, 'rabbit', lx, ly, 0.72);
+        else dot(lx, ly, leftCol, 11);
+      }
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + 0.35;
+        const rad = 38 + (i % 2) * 18;
+        const rx = cx + spread + Math.cos(ang) * rad;
+        const ry = cy + Math.sin(ang) * rad * 0.76;
+        if (window.APP_PB_SPRITES) window.APP_PB_SPRITES.draw(ctx, step >= 2 ? 'fox' : 'rabbit', rx, ry, 0.72);
+        else dot(rx, ry, rightCol, 11);
+      }
+
+      // Nhãn trạng thái
+      ctx.font = '800 12px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      if (step === 0) {
+        ctx.fillStyle = '#075985';
+        ctx.fillText('1 Quần thể gốc giao phối tự do (Dòng gene liên tục)', cx, 50);
+      } else if (step === 1) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('Quần thể A (bị tách)', cx - 180, 50);
+        ctx.fillText('Quần thể B (bị tách)', cx + 180, 50);
+      } else if (step === 2) {
+        ctx.fillStyle = '#0f766e';
+        ctx.fillText('Thích nghi môi trường ẩm', cx - 180, 50);
+        ctx.fillStyle = '#c2410c';
+        ctx.fillText('Thích nghi môi trường khô', cx + 180, 50);
+      } else {
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '800 12.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText('✕ CÁCH LI SINH SẢN → 2 loài mới!', cx, 50);
+        ctx.fillStyle = '#0f766e'; ctx.fillText('Loài 1', cx - 180, H - 40);
+        ctx.fillStyle = '#ea580c'; ctx.fillText('Loài 2', cx + 180, H - 40);
+      }
+
+      const caps = [
+        'Bước 1: Một quần thể thống nhất, các cá thể giao phối tự do (chung vốn gene).',
+        'Bước 2: Núi/sông hình thành chia cắt 2 quần thể → ngăn cản hoàn toàn dòng gene.',
+        'Bước 3: Đột biến, CLTN & phiêu bạt tích luỹ khác biệt di truyền theo 2 hướng khác nhau.',
+        'Bước 4: Dù rào cản biến mất, 2 nhóm không còn giao phối được → 2 loài sinh học mới!'
+      ];
+      if (capEl) capEl.textContent = caps[step];
+    }
+
+    function drawPolyploid() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      const cy = H / 2 + 8;
+
+      const drawCell = (x, y, r, label, sub, chrA, chrB, bg = '#ffffff', border = '#0f766e') => {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.strokeStyle = border; ctx.lineWidth = 2.6; ctx.stroke();
+        // Vẽ que NST bên trong
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 4;
+        for (let i = 0; i < chrA; i++) {
+          const ox = -14 - (chrA > 1 ? (i - (chrA - 1) / 2) * 10 : 0);
+          ctx.beginPath(); ctx.moveTo(x + ox, y - 16); ctx.lineTo(x + ox, y + 12); ctx.stroke();
+        }
+        ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 4;
+        for (let i = 0; i < chrB; i++) {
+          const ox = 14 + (chrB > 1 ? (i - (chrB - 1) / 2) * 10 : 0);
+          ctx.beginPath(); ctx.moveTo(x + ox, y - 16); ctx.lineTo(x + ox, y + 12); ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a'; ctx.font = '800 11.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y + r + 20);
+        ctx.fillStyle = '#475569'; ctx.font = '600 10px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(sub, x, y + r + 35);
+      };
+
+      const step = st.step;
+      drawCell(102, cy - 10, 44, 'Loài A (2n = 14)', 'Hữu thụ (bộ AA)', 2, 0, '#f0fdfa', '#0f766e');
+      ctx.fillStyle = '#334155'; ctx.font = '800 22px Arial'; ctx.textAlign = 'center'; ctx.fillText('×', 176, cy - 4);
+      drawCell(250, cy - 10, 44, 'Loài B (2n = 14)', 'Hữu thụ (bộ BB)', 0, 2, '#fff7ed', '#ea580c');
+
+      if (step >= 1) {
+        ctx.fillStyle = '#0f766e'; ctx.font = '800 20px Arial'; ctx.fillText('→', 324, cy - 4);
+        drawCell(410, cy - 10, 44, 'Con lai AB (nA+nB)', step >= 2 ? 'Bất thụ (lệch cặp!)' : 'Mỗi NST chỉ 1 chiếc', 1, 1, '#fee2e2', '#dc2626');
+      }
+      if (step >= 2) {
+        ctx.fillStyle = '#0f766e'; ctx.font = '800 20px Arial'; ctx.fillText('→', 494, cy - 4);
+        ctx.fillStyle = '#b45309'; ctx.font = '700 10px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText('Đa bội hoá', 494, cy - 26);
+        drawCell(612, cy - 10, 54, 'Loài mới AABB (2n=28)', 'Hữu thụ • Cách li gốc!', 2, 2, '#dcfce7', '#15803d');
+      }
+
+      const caps = [
+        'Bước 1: Hai loài thực vật khác nhau (2n = 14) giao phấn tự nhiên hoặc nhân tạo.',
+        'Bước 2: Tạo con lai khác loài (AB) — mỗi NST chỉ có 1 chiếc nên KHÔNG giảm phân được (bất thụ).',
+        'Bước 3: Đột biến đa bội hoá (2×) giúp mọi NST đều có cặp tương đồng (AABB, 2n = 28) → HỮU THỤ!',
+        'Kết luận: Loài mới song nhị bội cách li sinh sản tức thì với cả loài A và B (vd: Lúa mì 6n).'
+      ];
+      if (capEl) capEl.textContent = caps[step];
+    }
+
+    function draw() {
+      if (st.tab === 'clado') drawCladogram();
+      else if (st.specMode === 'allo') drawAllopatric();
+      else drawPolyploid();
+    }
+
+    function renderSub() {
+      if (!subEl) return;
+      if (st.tab === 'clado') {
+        subEl.innerHTML = `
+          <div class="pb-org-switch">
+            <button type="button" class="pb-org-btn ${st.pair === 'bird-croc' ? 'active' : ''}" data-b22-pair="bird-croc">Chim – Cá sấu</button>
+            <button type="button" class="pb-org-btn ${st.pair === 'bird-lizard' ? 'active' : ''}" data-b22-pair="bird-lizard">Chim – Thằn lằn</button>
+            <button type="button" class="pb-org-btn ${st.pair === 'bird-mammal' ? 'active' : ''}" data-b22-pair="bird-mammal">Chim – Thú</button>
+          </div>
+          <button type="button" class="pb-org-btn ${st.flipped ? 'active' : ''}" data-b22-flip>🔄 Xoay nhánh</button>
+        `;
+        subEl.querySelectorAll('[data-b22-pair]').forEach(b => {
+          b.onclick = () => { st.pair = b.dataset.b22Pair; renderSub(); draw(); };
+        });
+        const fb = subEl.querySelector('[data-b22-flip]');
+        if (fb) fb.onclick = () => { st.flipped = !st.flipped; renderSub(); draw(); };
+      } else {
+        subEl.innerHTML = `
+          <div class="pb-org-switch">
+            <button type="button" class="pb-org-btn ${st.specMode === 'allo' ? 'active' : ''}" data-b22-sm="allo">Khác khu địa lí</button>
+            <button type="button" class="pb-org-btn ${st.specMode === 'poly' ? 'active' : ''}" data-b22-sm="poly">Đa bội hoá</button>
+          </div>
+          <div class="pb-org-switch">
+            ${[0, 1, 2, 3].map(s => `<button type="button" class="pb-org-btn ${st.step === s ? 'active' : ''}" data-b22-st="${s}">B${s + 1}</button>`).join('')}
+          </div>
+        `;
+        subEl.querySelectorAll('[data-b22-sm]').forEach(b => {
+          b.onclick = () => { st.specMode = b.dataset.b22Sm; st.step = 0; renderSub(); draw(); };
+        });
+        subEl.querySelectorAll('[data-b22-st]').forEach(b => {
+          b.onclick = () => { st.step = Number(b.dataset.b22St); renderSub(); draw(); };
+        });
+      }
+      wrap.querySelectorAll('[data-b22-tab]').forEach(b => b.classList.toggle('active', b.dataset.b22Tab === st.tab));
+    }
+
+    wrap.querySelectorAll('[data-b22-tab]').forEach(b => {
+      b.onclick = () => { st.tab = b.dataset.b22Tab; renderSub(); draw(); };
+    });
+    renderSub();
+    draw();
+  }
+
+  // ===== BÀI 24: SINH THÁI HỌC QUẦN THỂ (J/S, THÁP TUỔI, BẮT–ĐÁNH DẤU–BẮT LẠI) =====
+  function renderPopulationSimMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b24 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">📈 Quần thể sinh vật</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-seg-btn active" data-b24-tab="growth">J vs S</button>
+            <button type="button" class="pb-seg-btn" data-b24-tab="pyramid">Tháp tuổi</button>
+            <button type="button" class="pb-seg-btn" data-b24-tab="mark">Bắt–Đánh dấu</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b24">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b24-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 330 : 284}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountPopulationSim(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b24-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b24) {
+      savedStates.b24 = {
+        tab: 'growth',
+        r: 0.55,
+        K: 600,
+        pyr: 'grow',     // 'grow' | 'stable' | 'decline'
+        trueN: 160,
+        M: 40,
+        nSample: 40,
+        mMarked: 10,
+        runs: 0
+      };
+    }
+    const st = savedStates.b24;
+
+    function sampleFish() {
+      // Lấy mẫu ngẫu nhiên không hoàn lại (hypergeometric) từ ao có trueN cá gồm M cá mang dấu
+      let markedLeft = st.M, totalLeft = st.trueN, hit = 0;
+      for (let i = 0; i < st.nSample && totalLeft > 0; i++) {
+        if (Math.random() < markedLeft / totalLeft) { hit++; markedLeft--; }
+        totalLeft--;
+      }
+      st.mMarked = Math.max(1, hit);
+      st.runs += 1;
+      renderSub();
+      draw();
+    }
+
+    function drawGrowthTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      const gx = 56, gy = 30, gw = 468, gh = H - 78;
+      const yMax = 1100;
+      const T = 14;
+      const N0 = 25;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(gx - 38, gy - 12, gw + 56, gh + 50, 12);
+      ctx.fill(); ctx.stroke();
+
+      // Lưới ngang
+      [0, 250, 500, 750, 1000].forEach(v => {
+        const y = gy + gh - (v / yMax) * gh;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(v), gx - 6, y + 3.5);
+      });
+      [0, 4, 8, 12].forEach(t => {
+        const x = gx + (t / T) * gw;
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ctx.fillText(`t=${t}`, x, gy + gh + 16);
+      });
+
+      // Vạch sức chứa K
+      const yK = gy + gh - (st.K / yMax) * gh;
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(gx, yK); ctx.lineTo(gx + gw, yK); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = '800 10px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Sức chứa K = ${st.K}`, gx + 8, Math.max(gy + 12, yK - 6));
+
+      // Đường cong J (tiềm năng không giới hạn)
+      ctx.strokeStyle = '#ea580c';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 140; i++) {
+        const t = (i / 140) * T;
+        const nj = N0 * Math.exp(st.r * t);
+        if (nj > yMax * 1.04) break;
+        const x = gx + (t / T) * gw;
+        const y = gy + gh - (nj / yMax) * gh;
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Đường cong S (logistic)
+      let ns = N0;
+      const dt = T / 140;
+      let tHalf = 0, yHalf = gy + gh - (st.K / 2 / yMax) * gh, foundHalf = false;
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const t = i * dt;
+        const x = gx + (t / T) * gw;
+        const y = gy + gh - (ns / yMax) * gh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (!foundHalf && ns >= st.K / 2) { tHalf = t; yHalf = y; foundHalf = true; }
+        ns += st.r * ns * (1 - ns / st.K) * dt;
+      }
+      ctx.stroke();
+
+      // Điểm uốn K/2 (khai thác bền vững tối đa)
+      if (foundHalf) {
+        const xHalf = gx + (tHalf / T) * gw;
+        ctx.beginPath();
+        ctx.arc(xHalf, yHalf, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#eab308';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2;
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#92400e';
+        ctx.font = '800 9.8px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`K/2 = ${Math.round(st.K / 2)} (tăng nhanh nhất)`, Math.min(gx + gw - 140, xHalf + 10), yHalf + 4);
+      }
+
+      // Chú giải dưới biểu đồ
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillStyle = '#0f766e';
+      ctx.fillText('— Logistic chữ S (thực tế)', gx, gy + gh + 32);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillText('-- Chữ J (không giới hạn)', gx + 190, gy + gh + 32);
+
+      // Thẻ tóm tắt bên phải
+      const cx = 562, cy = 18, cw = 180, ch = H - 36;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, 34, [12, 12, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 11.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('Thông số quần thể', cx + 12, cy + 21);
+
+      const cards = [
+        ['Tốc độ r', st.r.toFixed(2)],
+        ['Sức chứa K', `${st.K} cá thể`],
+        ['Mức tối ưu K/2', `${Math.round(st.K / 2)} cá thể`],
+        ['Cực đại dN/dt', `${Math.round(st.r * st.K / 4)} / kỳ`]
+      ];
+      cards.forEach(([k, v], i) => {
+        const ry = cy + 56 + i * 44;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(k.toUpperCase(), cx + 12, ry);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 13px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(v, cx + 12, ry + 18);
+      });
+
+      if (capEl) capEl.textContent = `Với r = ${st.r.toFixed(2)} và sức chứa K = ${st.K}: tốc độ tăng thực tế đạt cực đại tại N = K/2 = ${Math.round(st.K / 2)} cá thể (mức khai thác bền vững tối đa).`;
+    }
+
+    function drawPyramidTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+
+      const configs = {
+        grow: {
+          title: 'Quần thể đang phát triển (Trẻ)',
+          trend: 'Số lượng TĂNG mạnh trong tương lai',
+          pre: 56, repro: 30, post: 14,
+          col: '#0f766e',
+          note: 'Đáy rất rộng: nhóm trước sinh sản chiếm ưu thế tuyệt đối → tỉ lệ sinh cao.'
+        },
+        stable: {
+          title: 'Quần thể ổn định',
+          trend: 'Số lượng DUY TRÌ tương đối ổn định',
+          pre: 36, repro: 36, post: 28,
+          col: '#0284c7',
+          note: 'Đáy và thân xấp xỉ nhau → số cá thể bổ sung cân bằng với số tử vong.'
+        },
+        decline: {
+          title: 'Quần thể suy thoái (Già)',
+          trend: 'Số lượng GIẢM dần (nguy cơ suy thoái)',
+          pre: 18, repro: 38, post: 44,
+          col: '#ea580c',
+          note: 'Đáy thu hẹp: ít cá thể non kế cận → dễ rơi vào già hoá hoặc suy giảm.'
+        }
+      };
+      const cfg = configs[st.pyr] || configs.grow;
+      const cx = 240, baseY = H - 46, tierH = 52;
+
+      const tiers = [
+        { pct: cfg.pre, lbl: 'Trước sinh sản', fill: '#0f766e', y: baseY - tierH },
+        { pct: cfg.repro, lbl: 'Sinh sản', fill: '#0284c7', y: baseY - tierH * 2 - 6 },
+        { pct: cfg.post, lbl: 'Sau sinh sản', fill: '#eab308', y: baseY - tierH * 3 - 12 }
+      ];
+
+      tiers.forEach(tr => {
+        const w = (tr.pct / 60) * 320;
+        ctx.fillStyle = tr.fill;
+        ctx.beginPath();
+        ctx.roundRect(cx - w / 2, tr.y, w, tierH, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Trục giữa chia 2 giới
+        ctx.beginPath(); ctx.moveTo(cx, tr.y + 4); ctx.lineTo(cx, tr.y + tierH - 4); ctx.stroke();
+
+        ctx.fillStyle = tr.fill === '#eab308' ? '#422006' : '#ffffff';
+        ctx.font = '800 11.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        const half = Math.round(tr.pct / 2);
+        ctx.fillText(`${half}%`, cx - w / 4, tr.y + tierH / 2 + 4);
+        ctx.fillText(`${half}%`, cx + w / 4, tr.y + tierH / 2 + 4);
+
+        // Chú nhãn tầng bên trái/phải
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(tr.lbl, cx + 178, tr.y + tierH / 2 + 4);
+      });
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('♀ Cá thể cái', cx - 64, baseY + 20);
+      ctx.fillText('♂ Cá thể đực', cx + 64, baseY + 20);
+
+      // Thẻ nhận định bên phải
+      const px = 528, py = 36, pw = 212, ph = H - 72;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = cfg.col;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = cfg.col;
+      ctx.font = '800 12.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('PHÂN TÍCH', px + 16, py + 28);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 13px "Be Vietnam Pro", Arial, sans-serif';
+      const w1 = cfg.title.split(' ');
+      let l1 = '', y1 = py + 52;
+      w1.forEach(w => {
+        const t = l1 ? `${l1} ${w}` : w;
+        if (ctx.measureText(t).width > pw - 32) { ctx.fillText(l1, px + 16, y1); l1 = w; y1 += 18; }
+        else l1 = t;
+      });
+      if (l1) ctx.fillText(l1, px + 16, y1);
+
+      ctx.fillStyle = '#0f766e';
+      ctx.font = '700 11px "Be Vietnam Pro", Arial, sans-serif';
+      const wTrend = cfg.trend.split(' ');
+      let lt = '', yt = y1 + 24;
+      wTrend.forEach(w => {
+        const t = lt ? `${lt} ${w}` : w;
+        if (ctx.measureText(t).width > pw - 32) { ctx.fillText(lt, px + 16, yt); lt = w; yt += 16; }
+        else lt = t;
+      });
+      if (lt) ctx.fillText(lt, px + 16, yt);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      const w2 = cfg.note.split(' ');
+      let l2 = '', y2 = yt + 24;
+      w2.forEach(w => {
+        const t = l2 ? `${l2} ${w}` : w;
+        if (ctx.measureText(t).width > pw - 32) { ctx.fillText(l2, px + 16, y2); l2 = w; y2 += 16; }
+        else l2 = t;
+      });
+      if (l2) ctx.fillText(l2, px + 16, y2);
+
+      if (capEl) capEl.textContent = `${cfg.title}: ${cfg.note}`;
+    }
+
+    function drawFish(x, y, marked) {
+      if (window.APP_PB_SPRITES) {
+        if (marked) window.APP_PB_SPRITES.draw(ctx, 'fish', x, y, 0.92, true, '#fed7aa', '#ea580c', '#9a3412');
+        else window.APP_PB_SPRITES.draw(ctx, 'fish', x, y, 0.92, false, '#bae6fd', '#0284c7', '#0c4a6e');
+        return;
+      }
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = marked ? '#ea580c' : '#0284c7';
+      ctx.beginPath(); ctx.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-18, -6); ctx.lineTo(-18, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(6, -1.8, 1.8, 0, Math.PI * 2); ctx.fill();
+      if (marked) {
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(-2, -1, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawMarkTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+
+      // Ao cá bên trái
+      const px = 22, py = 20, pw = 420, ph = H - 40;
+      const wg = ctx.createLinearGradient(0, py, 0, py + ph);
+      wg.addColorStop(0, '#bae6fd');
+      wg.addColorStop(1, '#0284c7');
+      ctx.fillStyle = wg;
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 22); ctx.fill(); ctx.stroke();
+
+      // Vẽ 24 con cá đại diện (6 con mang dấu cam-vàng)
+      for (let i = 0; i < 24; i++) {
+        const col = i % 6, row = Math.floor(i / 6);
+        const fx = px + 46 + col * 64 + Math.sin(i * 3.1 + st.runs) * 14;
+        const fy = py + 48 + row * 52 + Math.cos(i * 2.3 + st.runs) * 10;
+        drawFish(fx, fy, i < 6);
+      }
+
+      // Chú giải ao
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath(); ctx.roundRect(px + 14, py + ph - 32, 290, 22, 999); ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('● Cam có chấm: đã đánh dấu (M)  •  ● Xanh: chưa dấu', px + 24, py + ph - 17);
+
+      // Bảng kết quả bên phải
+      const bx = 468, by = 20, bw = 270, bh = H - 40;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 36, [12, 12, 0, 0]); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 12px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('Lincoln–Petersen: N̂ = (M × n) / m', bx + 14, by + 23);
+
+      const estN = Math.round((st.M * st.nSample) / Math.max(1, st.mMarked));
+      const errPct = Math.round(((estN - st.trueN) / st.trueN) * 100);
+      const rows = [
+        ['Số cá đánh dấu (M)', `${st.M} con`, '#ea580c'],
+        ['Cỡ mẫu bắt lại (n)', `${st.nSample} con`, '#0284c7'],
+        ['Con có dấu bắt lại (m)', `${st.mMarked} con`, '#b45309'],
+        ['Kích thước ước tính (N̂)', `${estN} con`, '#0f766e'],
+        ['Số cá thật trong ao (N)', `${st.trueN} con`, '#334155']
+      ];
+      rows.forEach(([k, v, col], i) => {
+        const ry = by + 62 + i * 33;
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10.8px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(k, bx + 14, ry);
+        ctx.fillStyle = col;
+        ctx.font = '800 12.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(v, bx + bw - 14, ry);
+      });
+
+      ctx.fillStyle = Math.abs(errPct) <= 15 ? '#dcfce7' : '#fef3c7';
+      ctx.beginPath(); ctx.roundRect(bx + 14, by + bh - 38, bw - 28, 26, 8); ctx.fill();
+      ctx.fillStyle = Math.abs(errPct) <= 15 ? '#166534' : '#92400e';
+      ctx.font = '800 10.8px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Sai lệch lấy mẫu: ${errPct >= 0 ? '+' : ''}${errPct}% (lần thử #${Math.max(1, st.runs)})`, bx + bw / 2, by + bh - 21);
+
+      if (capEl) capEl.textContent = `N̂ = (${st.M} × ${st.nSample}) / ${st.mMarked} = ${estN} con (thật: ${st.trueN} con). Bấm nhiều lần để thấy sai số ngẫu nhiên khi lấy mẫu!`;
+    }
+
+    function draw() {
+      if (st.tab === 'growth') drawGrowthTab();
+      else if (st.tab === 'pyramid') drawPyramidTab();
+      else drawMarkTab();
+    }
+
+    function renderSub() {
+      if (!subEl) return;
+      if (st.tab === 'growth') {
+        subEl.innerHTML = `
+          <label class="pb-inline-lbl">r = <strong>${st.r.toFixed(2)}</strong>
+            <input type="range" min="0.2" max="1.0" step="0.05" value="${st.r}" data-b24-r style="width:92px" />
+          </label>
+          <label class="pb-inline-lbl">K = <strong>${st.K}</strong>
+            <input type="range" min="200" max="1000" step="50" value="${st.K}" data-b24-k style="width:96px" />
+          </label>
+        `;
+        const rr = subEl.querySelector('[data-b24-r]');
+        const rk = subEl.querySelector('[data-b24-k]');
+        if (rr) rr.oninput = () => { st.r = Number(rr.value); renderSub(); draw(); };
+        if (rk) rk.oninput = () => { st.K = Number(rk.value); renderSub(); draw(); };
+      } else if (st.tab === 'pyramid') {
+        subEl.innerHTML = `<div class="pb-org-switch">
+          <button type="button" class="pb-org-btn ${st.pyr === 'grow' ? 'active' : ''}" data-b24-pyr="grow">Đang phát triển</button>
+          <button type="button" class="pb-org-btn ${st.pyr === 'stable' ? 'active' : ''}" data-b24-pyr="stable">Ổn định</button>
+          <button type="button" class="pb-org-btn ${st.pyr === 'decline' ? 'active' : ''}" data-b24-pyr="decline">Suy thoái</button>
+        </div>`;
+        subEl.querySelectorAll('[data-b24-pyr]').forEach(b => {
+          b.onclick = () => { st.pyr = b.dataset.b24Pyr; renderSub(); draw(); };
+        });
+      } else {
+        subEl.innerHTML = `
+          <button type="button" class="pb-org-btn active" data-b24-sample>🎣 Bắt mẫu n = ${st.nSample}</button>
+          <span class="pb-inline-lbl">M = ${st.M} đã đánh dấu • N thật = ${st.trueN}</span>
+        `;
+        const sb = subEl.querySelector('[data-b24-sample]');
+        if (sb) sb.onclick = sampleFish;
+      }
+      wrap.querySelectorAll('[data-b24-tab]').forEach(b => b.classList.toggle('active', b.dataset.b24Tab === st.tab));
+    }
+
+    wrap.querySelectorAll('[data-b24-tab]').forEach(b => {
+      b.onclick = () => { st.tab = b.dataset.b24Tab; renderSub(); draw(); };
+    });
+    renderSub();
+    draw();
+  }
+
+  // ===== BÀI 26: QUẦN XÃ SINH VẬT (LOTKA–VOLTERRA & QUAN HỆ +/−/0) =====
+  function renderCommunitySimMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b26 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">🐇 Quần xã sinh vật</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-seg-btn active" data-b26-tab="lv">Thỏ – Cáo</button>
+            <button type="button" class="pb-seg-btn" data-b26-tab="rel">Quan hệ +/−/0</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b26">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b26-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 330 : 284}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountCommunitySim(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b26-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b26) {
+      savedStates.b26 = { tab: 'lv', alpha: 1.0, beta: 0.04, rel: 'cong_sinh' };
+    }
+    const st = savedStates.b26;
+
+    function solveLV() {
+      const a = st.alpha, b = st.beta, d = 0.02, g = 0.65;
+      let x = 40, y = 12;
+      const dt = 0.04, steps = 550;
+      const xs = [], ys = [];
+      for (let i = 0; i <= steps; i++) {
+        xs.push(x); ys.push(y);
+        const dx1 = (a * x - b * x * y);
+        const dy1 = (d * x * y - g * y);
+        const mx = Math.max(1, x + dx1 * dt * 0.5);
+        const my = Math.max(1, y + dy1 * dt * 0.5);
+        x = Math.max(2, Math.min(180, x + (a * mx - b * mx * my) * dt));
+        y = Math.max(1, Math.min(140, y + (d * mx * my - g * my) * dt));
+      }
+      return { xs, ys };
+    }
+
+    function drawLVTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      const { xs, ys } = solveLV();
+      const maxV = Math.max(80, ...xs, ...ys);
+
+      const gx = 54, gy = 30, gw = 490, gh = H - 78;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(gx - 34, gy - 12, gw + 52, gh + 52, 12); ctx.fill(); ctx.stroke();
+
+      [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+        const y = gy + gh - f * gh;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(f * maxV)), gx - 6, y + 3.5);
+      });
+
+      // Sóng Thỏ (#0f766e)
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      xs.forEach((v, i) => {
+        const px = gx + (i / xs.length) * gw;
+        const py = gy + gh - (v / maxV) * gh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // Sóng Cáo (#ea580c)
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ys.forEach((v, i) => {
+        const px = gx + (i / ys.length) * gw;
+        const py = gy + gh - (v / maxV) * gh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillStyle = '#0f766e'; ctx.fillText('● Con mồi (Thỏ)', gx, gy + gh + 28);
+      ctx.fillStyle = '#ea580c'; ctx.fillText('● Vật ăn thịt (Cáo)', gx + 132, gy + gh + 28);
+      ctx.fillStyle = '#475569'; ctx.fillText('→ Thời gian (lệch pha chu kì)', gx + 280, gy + gh + 28);
+
+      // Thẻ tóm tắt bên phải
+      const bx = 576, by = 18, bw = 166, bh = H - 36;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 34, [12, 12, 0, 0]); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 11px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('Động thái cân bằng', bx + 12, by + 21);
+
+      const maxR = Math.round(Math.max(...xs));
+      const minR = Math.round(Math.min(...xs));
+      const maxF = Math.round(Math.max(...ys));
+      const rows = [
+        ['Thỏ cao nhất', `${maxR} con`, '#0f766e'],
+        ['Thỏ thấp nhất', `${minR} con`, '#0284c7'],
+        ['Cáo cao nhất', `${maxF} con`, '#ea580c'],
+        ['Khống chế SH', 'Tự cân bằng', '#15803d']
+      ];
+      rows.forEach(([k, v, c], i) => {
+        const ry = by + 50 + i * 38;
+        ctx.fillStyle = '#64748b'; ctx.font = '700 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(k, bx + 12, ry);
+        ctx.fillStyle = c; ctx.font = '800 12.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(v, bx + 12, ry + 16);
+      });
+      if (window.APP_PB_SPRITES) {
+        window.APP_PB_SPRITES.draw(ctx, 'rabbit', bx + 48, by + bh - 20, 0.62);
+        window.APP_PB_SPRITES.draw(ctx, 'fox', bx + 118, by + bh - 20, 0.62);
+      }
+
+      if (capEl) capEl.textContent = 'Đỉnh đàn Cáo luôn đến SAU đỉnh đàn Thỏ (dao động lệch pha): Thỏ tăng → thức ăn dồi dào → Cáo tăng → Cáo săn mạnh làm Thỏ giảm → Cáo giảm theo.';
+    }
+
+    const RELS = {
+      cong_sinh: { name: 'Cộng sinh', group: 'HỖ TRỢ (bắt buộc)', sym: ['+', '+'], col: '#15803d', bg: '#dcfce7', desc: 'Cả hai loài đều có lợi và phải sống gắn bó chặt chẽ.', ex: 'Nấm & tảo (địa y); vi khuẩn Rhizobium & rễ cây họ Đậu.' },
+      hop_tac: { name: 'Hợp tác', group: 'HỖ TRỢ (không BB)', sym: ['+', '+'], col: '#0f766e', bg: '#ccfbf1', desc: 'Cả hai loài đều có lợi nhưng có thể tách sống độc lập.', ex: 'Chim sáo bắt rận cho trâu; cò và cá; ong thụ phấn hoa.' },
+      hoi_sinh: { name: 'Hội sinh', group: 'HỖ TRỢ', sym: ['+', '0'], col: '#0284c7', bg: '#e0f2fe', desc: 'Một loài hưởng lợi, loài kia không lợi cũng không hại.', ex: 'Phong lan bám thân cây gỗ lớn; cá ép bám thân cá mập.' },
+      canh_tranh: { name: 'Cạnh tranh', group: 'ĐỐI KHÁNG', sym: ['−', '−'], col: '#b45309', bg: '#fef3c7', desc: 'Hai loài tranh giành thức ăn, ánh sáng hoặc nơi ở → cả hai cùng bị ảnh hưởng.', ex: 'Cỏ dại và lúa trên ruộng; sư tử và linh cẩu tranh mồi.' },
+      ki_sinh: { name: 'Kí sinh – vật chủ', group: 'ĐỐI KHÁNG', sym: ['+', '−'], col: '#ea580c', bg: '#ffedd5', desc: 'Loài kí sinh sống nhờ và hút dinh dưỡng của vật chủ (thường không giết ngay).', ex: 'Giun đũa kí sinh ruột người; dây tơ hồng bám cây bụi.' },
+      an_thit: { name: 'Sinh vật ăn sinh vật', group: 'ĐỐI KHÁNG', sym: ['+', '−'], col: '#dc2626', bg: '#fee2e2', desc: 'Loài này sử dụng loài kia làm thức ăn trực tiếp (khống chế sinh học).', ex: 'Cáo ăn thỏ; chim sâu ăn sâu hại; cây bắt ruồi ăn côn trùng.' },
+      uc_che: { name: 'Ức chế – cảm nhiễm', group: 'ĐỐI KHÁNG', sym: ['0', '−'], col: '#64748b', bg: '#f1f5f9', desc: 'Một loài vô tình tiết chất gây hại cho loài khác mà không thu lợi trực tiếp.', ex: 'Tảo giáp nở hoa (thuỷ triều đỏ) tiết độc tố làm chết cá.' }
+    };
+
+    function drawRelTab() {
+      ctx.fillStyle = '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      const r = RELS[st.rel] || RELS.cong_sinh;
+
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = r.col; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(36, 26, W - 72, H - 52, 16); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = r.bg;
+      ctx.beginPath(); ctx.roundRect(36, 26, W - 72, 54, [16, 16, 0, 0]); ctx.fill();
+      ctx.fillStyle = r.col; ctx.font = '800 18px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText(r.name, 60, 60);
+      ctx.font = '800 11px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'right'; ctx.fillText(r.group, W - 60, 58);
+
+      // 2 vòng biểu tượng Loài A & Loài B kèm hình 3D-shaded loài thật!
+      const pairSpr = {
+        cong_sinh: ['mushroom', 'algae', 'Nấm', 'Tảo'],
+        hop_tac: ['buffalo', 'bird', 'Trâu', 'Chim sáo'],
+        hoi_sinh: ['orchid', 'tree', 'Phong lan', 'Cây gỗ'],
+        canh_tranh: ['algae', 'algae', 'Cỏ dại', 'Cây lúa'],
+        ki_sinh: ['worm', 'buffalo', 'Giun đũa', 'Vật chủ'],
+        an_thit: ['fox', 'rabbit', 'Cáo', 'Thỏ'],
+        uc_che: ['redTide', 'fish', 'Tảo giáp', 'Cá biển']
+      };
+      const ps = pairSpr[st.rel] || pairSpr.cong_sinh;
+      const drawBadge = (x, label, s, spKey) => {
+        const sCol = s === '+' ? '#15803d' : (s === '−' ? '#dc2626' : '#475569');
+        const sBg = s === '+' ? '#dcfce7' : (s === '−' ? '#fee2e2' : '#e2e8f0');
+        ctx.beginPath(); ctx.arc(x, 140, 42, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = sCol; ctx.lineWidth = 3; ctx.stroke();
+        if (window.APP_PB_SPRITES) window.APP_PB_SPRITES.draw(ctx, spKey, x, 138, 1.06);
+        // Huy hiệu +/- góc trên phải vòng tròn
+        ctx.beginPath(); ctx.arc(x + 30, 108, 15, 0, Math.PI * 2);
+        ctx.fillStyle = sBg; ctx.fill(); ctx.strokeStyle = sCol; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = sCol; ctx.font = '800 18px Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(s, x + 30, 114);
+        ctx.fillStyle = '#0f172a'; ctx.font = '800 11.2px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(label, x, 198);
+      };
+      drawBadge(240, ps[2], r.sym[0], ps[0]);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '800 22px Arial'; ctx.textAlign = 'center'; ctx.fillText('⇄', W / 2, 146);
+      drawBadge(W - 240, ps[3], r.sym[1], ps[1]);
+
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 12.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(r.desc, W / 2, 224);
+      ctx.fillStyle = '#0f766e'; ctx.font = '700 11.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText(`Ví dụ: ${r.ex}`, W / 2, 246);
+
+      if (capEl) capEl.textContent = `${r.name} (${r.sym[0]} / ${r.sym[1]}) — ${r.ex}`;
+    }
+
+    function draw() { if (st.tab === 'lv') drawLVTab(); else drawRelTab(); }
+    function renderSub() {
+      if (!subEl) return;
+      if (st.tab === 'lv') {
+        subEl.innerHTML = `
+          <label class="pb-inline-lbl">Sinh sản thỏ: <strong>${st.alpha.toFixed(1)}</strong>
+            <input type="range" min="0.5" max="1.6" step="0.1" value="${st.alpha}" data-b26-a style="width:86px" />
+          </label>
+          <label class="pb-inline-lbl">Cáo săn mồi: <strong>${st.beta.toFixed(2)}</strong>
+            <input type="range" min="0.02" max="0.08" step="0.01" value="${st.beta}" data-b26-b style="width:86px" />
+          </label>
+        `;
+        const ra = subEl.querySelector('[data-b26-a]');
+        const rb = subEl.querySelector('[data-b26-b]');
+        if (ra) ra.oninput = () => { st.alpha = Number(ra.value); renderSub(); draw(); };
+        if (rb) rb.oninput = () => { st.beta = Number(rb.value); renderSub(); draw(); };
+      } else {
+        const keys = [['cong_sinh','Cộng sinh'],['hop_tac','Hợp tác'],['hoi_sinh','Hội sinh'],['canh_tranh','Cạnh tranh'],['ki_sinh','Kí sinh'],['an_thit','SV ăn SV'],['uc_che','Ức chế']];
+        subEl.innerHTML = `<div class="pb-org-switch">${keys.map(([k, lbl]) =>
+          `<button type="button" class="pb-org-btn ${st.rel === k ? 'active' : ''}" data-b26-r="${k}">${lbl}</button>`
+        ).join('')}</div>`;
+        subEl.querySelectorAll('[data-b26-r]').forEach(b => {
+          b.onclick = () => { st.rel = b.dataset.b26R; renderSub(); draw(); };
+        });
+      }
+      wrap.querySelectorAll('[data-b26-tab]').forEach(b => b.classList.toggle('active', b.dataset.b26Tab === st.tab));
+    }
+    wrap.querySelectorAll('[data-b26-tab]').forEach(b => {
+      b.onclick = () => { st.tab = b.dataset.b26Tab; renderSub(); draw(); };
+    });
+    renderSub(); draw();
+  }
+
+  // ===== BÀI 29: THÁP NĂNG LƯỢNG 10% & LƯỚI THỨC ĂN / TÍCH TỤ SINH HỌC =====
+  function renderEnergySimMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b29 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">⚡ Năng lượng &amp; Lưới</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-seg-btn active" data-b29-tab="pyr">Tháp năng lượng</button>
+            <button type="button" class="pb-seg-btn" data-b29-tab="web">Lưới &amp; DDT</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b29">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b29-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 330 : 284}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountEnergySim(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b29-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b29) savedStates.b29 = { tab: 'pyr', eff: 10, e1: 10000, ddt: true };
+    const st = savedStates.b29;
+
+    function drawPyrTab() {
+      ctx.fillStyle = '#f2f8f7'; ctx.fillRect(0, 0, W, H);
+      const eff = st.eff / 100;
+      const e1 = st.e1, e2 = e1 * eff, e3 = e2 * eff, e4 = e3 * eff;
+      const tiers = [
+        { lbl: 'Bậc 1 • SV Sản xuất (Cỏ, tảo)', val: e1, w: 410, col: '#15803d', y: 204 },
+        { lbl: 'Bậc 2 • TT bậc 1 (Thỏ, châu chấu)', val: e2, w: 300, col: '#0f766e', y: 148 },
+        { lbl: 'Bậc 3 • TT bậc 2 (Rắn, cá lớn)', val: e3, w: 204, col: '#0284c7', y: 92 },
+        { lbl: 'Bậc 4 • TT bậc 3 (Đại bàng)', val: e4, w: 120, col: '#ea580c', y: 36 }
+      ];
+      const cx = 250;
+      const pyrSpr = ['algae', 'rabbit', 'lizard', 'eagle'];
+      tiers.forEach((tr, i) => {
+        ctx.fillStyle = tr.col;
+        ctx.beginPath(); ctx.roundRect(cx - tr.w / 2, tr.y, tr.w, 46, 8); ctx.fill();
+        if (window.APP_PB_SPRITES) window.APP_PB_SPRITES.draw(ctx, pyrSpr[i], 470, tr.y + 23, 0.72);
+        ctx.fillStyle = '#ffffff'; ctx.font = '800 12.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        const fmt = tr.val >= 100 ? Math.round(tr.val).toLocaleString('vi-VN') : tr.val.toFixed(1);
+        ctx.fillText(`${fmt} kcal`, cx, tr.y + 27);
+        ctx.fillStyle = '#0f172a'; ctx.font = '700 10.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(tr.lbl, 502, tr.y + 20);
+        if (i > 0) {
+          ctx.fillStyle = '#dc2626'; ctx.font = '700 9.6px "Be Vietnam Pro", Arial, sans-serif';
+          ctx.fillText(`Hao hụt nhiệt: ${100 - st.eff}%`, 502, tr.y + 36);
+        } else {
+          ctx.fillStyle = '#15803d'; ctx.font = '700 9.6px "Be Vietnam Pro", Arial, sans-serif';
+          ctx.fillText('Cố định năng lượng Mặt Trời', 502, tr.y + 36);
+        }
+      });
+
+      if (capEl) capEl.textContent = `Hiệu suất H = ${st.eff}%/bậc: từ ${e1.toLocaleString('vi-VN')} kcal ở SV sản xuất chỉ còn ${e4 >= 1 ? e4.toFixed(1) : e4.toFixed(2)} kcal tới bậc 4 — nên chuỗi thức ăn luôn ngắn!`;
+    }
+
+    function drawWebTab() {
+      ctx.fillStyle = '#f2f8f7'; ctx.fillRect(0, 0, W, H);
+      const nodes = [
+        { x: 108, y: 142, lbl: 'Nước / Tảo', sp: 'algae', lvl: '1×', bg: '#dcfce7', bd: '#15803d' },
+        { x: 278, y: 78, lbl: 'ĐV phù du', sp: 'shrimp', lvl: '50×', bg: '#e0f2fe', bd: '#0284c7' },
+        { x: 278, y: 206, lbl: 'Ốc nước', sp: 'snail', lvl: '40×', bg: '#e0f2fe', bd: '#0284c7' },
+        { x: 468, y: 142, lbl: 'Cá lớn', sp: 'fish', lvl: '800×', bg: '#fef3c7', bd: '#d97706' },
+        { x: 648, y: 142, lbl: 'Đại bàng', sp: 'eagle', lvl: '10 000×', bg: st.ddt ? '#fee2e2' : '#ffedd5', bd: st.ddt ? '#dc2626' : '#ea580c' }
+      ];
+      const edges = [[0,1],[0,2],[1,3],[2,3],[3,4]];
+      edges.forEach(([a, b]) => {
+        ctx.strokeStyle = st.ddt ? '#dc2626' : '#0f766e';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(nodes[a].x, nodes[a].y); ctx.lineTo(nodes[b].x, nodes[b].y); ctx.stroke();
+      });
+      nodes.forEach(n => {
+        ctx.fillStyle = n.bg; ctx.strokeStyle = n.bd; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(n.x - 56, n.y - 40, 112, 80, 12); ctx.fill(); ctx.stroke();
+        if (window.APP_PB_SPRITES) window.APP_PB_SPRITES.draw(ctx, n.sp, n.x, n.y - 12, 0.92);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a'; ctx.font = '800 10.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(n.lbl, n.x, n.y + 18);
+        if (st.ddt) {
+          ctx.fillStyle = '#dc2626'; ctx.font = '800 10px "Be Vietnam Pro", Arial, sans-serif';
+          ctx.fillText(`DDT: ${n.lvl}`, n.x, n.y + 33);
+        }
+      });
+
+      if (capEl) capEl.textContent = st.ddt
+        ? 'Khuếch đại sinh học: DDT không phân huỷ được → tích tụ tăng vọt tới 10 000× ở đại bàng đỉnh chuỗi!'
+        : 'Bật công tắc 🧪 Nhiễm độc DDT để quan sát sự tích tụ chất độc qua các bậc dinh dưỡng.';
+    }
+
+    function draw() { if (st.tab === 'pyr') drawPyrTab(); else drawWebTab(); }
+    function renderSub() {
+      if (!subEl) return;
+      if (st.tab === 'pyr') {
+        subEl.innerHTML = `
+          <label class="pb-inline-lbl">Hiệu suất H: <strong>${st.eff}%</strong>
+            <input type="range" min="5" max="20" step="1" value="${st.eff}" data-b29-eff style="width:98px" />
+          </label>
+          <div class="pb-org-switch">
+            ${[10000, 50000].map(v => `<button type="button" class="pb-org-btn ${st.e1 === v ? 'active' : ''}" data-b29-e1="${v}">E₁=${(v/1000)}k</button>`).join('')}
+          </div>
+        `;
+        const re = subEl.querySelector('[data-b29-eff]');
+        if (re) re.oninput = () => { st.eff = Number(re.value); renderSub(); draw(); };
+        subEl.querySelectorAll('[data-b29-e1]').forEach(b => { b.onclick = () => { st.e1 = Number(b.dataset.b29E1); renderSub(); draw(); }; });
+      } else {
+        subEl.innerHTML = `<button type="button" class="pb-org-btn ${st.ddt ? 'active' : ''}" data-b29-ddt>${st.ddt ? '🧪 Nhiễm độc DDT: BẬT' : '🧪 Nhiễm độc DDT: TẮT'}</button>`;
+        const db = subEl.querySelector('[data-b29-ddt]');
+        if (db) db.onclick = () => { st.ddt = !st.ddt; renderSub(); draw(); };
+      }
+      wrap.querySelectorAll('[data-b29-tab]').forEach(b => b.classList.toggle('active', b.dataset.b29Tab === st.tab));
+    }
+    wrap.querySelectorAll('[data-b29-tab]').forEach(b => {
+      b.onclick = () => { st.tab = b.dataset.b29Tab; renderSub(); draw(); };
+    });
+    renderSub(); draw();
+  }
+
+  // ===== BÀI 31: CHU TRÌNH CARBON & NITƠ TƯƠNG TÁC =====
+  function renderCyclesSimMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b31 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">🌍 Chu trình C &amp; N</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-seg-btn active" data-b31-tab="c">Carbon (CO₂)</button>
+            <button type="button" class="pb-seg-btn" data-b31-tab="n">Nitơ (N₂)</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b31">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b31-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 330 : 284}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountCyclesSim(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b31-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b31) savedStates.b31 = { tab: 'c', fossil: true, excessN: false };
+    const st = savedStates.b31;
+
+    function box(x, y, w, h, title, sub, bg, bd, col) {
+      ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; ctx.font = '800 11.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(title, x + w / 2, y + h / 2 - 2);
+      if (sub) { ctx.fillStyle = '#334155'; ctx.font = '600 9.6px "Be Vietnam Pro", Arial, sans-serif'; ctx.fillText(sub, x + w / 2, y + h / 2 + 14); }
+    }
+    function arrow(x1, y1, x2, y2, col, lbl, lx, ly) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 9 * Math.cos(ang - 0.4), y2 - 9 * Math.sin(ang - 0.4));
+      ctx.lineTo(x2 - 9 * Math.cos(ang + 0.4), y2 - 9 * Math.sin(ang + 0.4));
+      ctx.closePath(); ctx.fill();
+      if (lbl) {
+        ctx.fillStyle = '#0f172a'; ctx.font = '700 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(lbl, lx, ly);
+      }
+    }
+
+    function drawCarbonTab() {
+      ctx.fillStyle = st.fossil ? '#fff7ed' : '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      box(260, 18, 240, 54, 'Khí quyển CO₂', st.fossil ? '≈ 425 ppm (TĂNG CAO!)' : '≈ 280 ppm (Cân bằng)', st.fossil ? '#fee2e2' : '#e0f2fe', st.fossil ? '#dc2626' : '#0284c7', st.fossil ? '#991b1b' : '#075985');
+      box(34, 146, 184, 62, 'Rừng & Thực vật', 'Hấp thụ CO₂ quang hợp', '#dcfce7', '#15803d', '#14532d');
+      box(290, 146, 180, 62, 'Động vật & SV PG', 'Hô hấp trả CO₂', '#fef3c7', '#d97706', '#92400e');
+      box(544, 146, 182, 62, 'Đại dương', st.fossil ? 'Axit hoá nhẹ!' : 'Trao đổi cân bằng', '#e0f2fe', '#0284c7', '#075985');
+      box(260, 228, 240, 42, 'Nhiên liệu hoá thạch', 'Than đá, dầu mỏ, khí đốt', '#e2e8f0', '#475569', '#0f172a');
+      if (window.APP_PB_SPRITES) {
+        window.APP_PB_SPRITES.draw(ctx, 'tree', 62, 134, 0.85);
+        window.APP_PB_SPRITES.draw(ctx, 'rabbit', 320, 134, 0.72);
+        window.APP_PB_SPRITES.draw(ctx, 'mushroom', 438, 134, 0.72);
+        window.APP_PB_SPRITES.draw(ctx, 'wave', 694, 134, 0.72);
+        if (st.fossil) window.APP_PB_SPRITES.draw(ctx, 'factory', 536, 246, 0.72);
+      }
+
+      arrow(280, 72, 140, 146, '#15803d', 'Quang hợp', 180, 100);
+      arrow(218, 177, 290, 177, '#0f766e', 'Ăn', 254, 169);
+      arrow(380, 146, 380, 72, '#d97706', 'Hô hấp', 410, 114);
+      arrow(480, 72, 620, 146, '#0284c7', 'Hoà tan CO₂', 580, 100);
+      if (st.fossil) {
+        arrow(500, 244, 500, 72, '#dc2626', 'ĐỐT HOÁ THẠCH (+CO₂!)', 632, 236);
+      }
+
+      if (capEl) capEl.textContent = st.fossil
+        ? 'Khi đốt nhiên liệu hoá thạch: giải phóng nhanh CO₂ tích tụ hàng triệu năm → tăng hiệu ứng nhà kính (~425 ppm) & axit hoá đại dương.'
+        : 'Khi cân bằng tự nhiên: quang hợp và đại dương giữ ổn định CO₂ khí quyển quanh ~280 ppm.';
+    }
+
+    function drawNitrogenTab() {
+      ctx.fillStyle = st.excessN ? '#fef3c7' : '#f2f8f7';
+      ctx.fillRect(0, 0, W, H);
+      box(256, 18, 248, 52, 'Khí quyển N₂ (~78%)', 'Cây KHÔNG hấp thụ trực tiếp!', '#e0f2fe', '#0284c7', '#075985');
+      box(34, 134, 188, 62, 'Cố định đạm', 'Rhizobium: N₂ → NH₄⁺', '#dcfce7', '#15803d', '#14532d');
+      box(288, 134, 184, 62, 'Đất (NH₄⁺ / NO₃⁻)', 'Nitrat hoá → Cây dùng', '#f0fdfa', '#0f766e', '#0f766e');
+      box(538, 134, 186, 62, 'Thực vật & ĐV', 'Protein, DNA, RNA', '#dcfce7', '#15803d', '#14532d');
+      box(288, 224, 184, 46, st.excessN ? 'Ao hồ PHÚ DƯỠNG!' : 'Ao hồ sạch', st.excessN ? 'Tảo nở hoa, thiếu O₂' : 'Cân bằng dinh dưỡng', st.excessN ? '#fee2e2' : '#e0f2fe', st.excessN ? '#dc2626' : '#0284c7', st.excessN ? '#991b1b' : '#075985');
+      if (window.APP_PB_SPRITES) {
+        window.APP_PB_SPRITES.draw(ctx, 'rootNodule', 62, 122, 0.92);
+        window.APP_PB_SPRITES.draw(ctx, 'tree', 694, 122, 0.78);
+        window.APP_PB_SPRITES.draw(ctx, st.excessN ? 'redTide' : 'wave', 260, 246, 0.78);
+      }
+
+      arrow(280, 70, 130, 134, '#15803d', 'Cố định đạm', 176, 94);
+      arrow(220, 165, 288, 165, '#0f766e', 'NH₄⁺', 254, 156);
+      arrow(472, 165, 538, 165, '#15803d', 'Hấp thụ', 505, 156);
+      arrow(380, 134, 380, 70, '#ea580c', 'Phản nitrat (N₂)', 438, 108);
+      if (st.excessN) {
+        arrow(380, 196, 380, 224, '#dc2626', 'Rửa trôi!', 428, 214);
+      }
+
+      if (capEl) capEl.textContent = st.excessN
+        ? 'Bón thừa phân đạm hoá học → NO₃⁻/NH₄⁺ rửa trôi xuống ao hồ gây phú dưỡng hoá, tảo nở hoa và làm cá chết ngạt!'
+        : 'Nhờ vi khuẩn cố định đạm (N₂ → NH₄⁺) và nitrat hoá (→ NO₃⁻), cây hấp thụ được đạm để tổng hợp protein và DNA.';
+    }
+
+    function draw() { if (st.tab === 'c') drawCarbonTab(); else drawNitrogenTab(); }
+    function renderSub() {
+      if (!subEl) return;
+      if (st.tab === 'c') {
+        subEl.innerHTML = `<button type="button" class="pb-org-btn ${st.fossil ? 'active' : ''}" data-b31-f>${st.fossil ? '🏭 Đốt hoá thạch: BẬT' : '🏭 Đốt hoá thạch: TẮT'}</button>`;
+        const fb = subEl.querySelector('[data-b31-f]');
+        if (fb) fb.onclick = () => { st.fossil = !st.fossil; renderSub(); draw(); };
+      } else {
+        subEl.innerHTML = `<button type="button" class="pb-org-btn ${st.excessN ? 'active' : ''}" data-b31-n>${st.excessN ? '⚗️ Bón thừa đạm: BẬT' : '⚗️ Bón thừa đạm: TẮT'}</button>`;
+        const nb = subEl.querySelector('[data-b31-n]');
+        if (nb) nb.onclick = () => { st.excessN = !st.excessN; renderSub(); draw(); };
+      }
+      wrap.querySelectorAll('[data-b31-tab]').forEach(b => b.classList.toggle('active', b.dataset.b31Tab === st.tab));
+    }
+    wrap.querySelectorAll('[data-b31-tab]').forEach(b => {
+      b.onclick = () => { st.tab = b.dataset.b31Tab; renderSub(); draw(); };
+    });
+    renderSub(); draw();
+  }
+
+  // ===== BÀI 34: DẤU CHÂN SINH THÁI & KỊCH BẢN BỀN VỮNG 2025–2050 =====
+  function renderFootprintSimMarkup(p, isZoom) {
+    return `
+      <div class="pb-sim-card pb-sim-b34 ${isZoom ? 'is-zoom' : ''}" id="${p}-wrap">
+        <div class="pb-sim-head">
+          <span class="pb-sim-title-pill">🌱 Dấu chân sinh thái</span>
+          <div class="pb-sim-head-actions">
+            <button type="button" class="pb-org-btn" data-b34-preset="bau">Hiện trạng</button>
+            <button type="button" class="pb-org-btn active" data-b34-preset="netzero">Net Zero 2050</button>
+            ${isZoom ? '' : `<button type="button" class="pb-diagram-zoom-btn pb-nowrap-btn" data-pb-sim-zoom="b34">🔍 Phóng to</button>`}
+          </div>
+        </div>
+        <div class="pb-sim-subrow" id="${p}-b34-sub"></div>
+        <div class="pb-sim-stage">
+          <canvas id="${p}-canvas" width="760" height="${isZoom ? 320 : 276}"></canvas>
+        </div>
+        <div class="pb-step-caption" id="${p}-cap"></div>
+      </div>
+    `;
+  }
+
+  function mountFootprintSim(cid, isZoom = false) {
+    const wrap = document.getElementById(`${cid}-wrap`);
+    if (!wrap) return;
+    const canvas = document.getElementById(`${cid}-canvas`);
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const subEl = document.getElementById(`${cid}-b34-sub`);
+    const capEl = document.getElementById(`${cid}-cap`);
+    if (!savedStates.b34) savedStates.b34 = { cleanEnergy: 45, forest: 40, greenLife: 35 };
+    const st = savedStates.b34;
+
+    function computeCurve() {
+      const target2050 = Math.max(0.68, 1.85 - (st.cleanEnergy * 0.0068 + st.forest * 0.003 + st.greenLife * 0.0042));
+      const pts = [];
+      for (let i = 0; i <= 5; i++) {
+        const yr = 2025 + i * 5;
+        const frac = i / 5;
+        // Nội suy mượt từ 1.72 Trái Đất (2025) → mục tiêu 2050
+        const val = 1.72 + (target2050 - 1.72) * Math.pow(frac, 0.85);
+        pts.push({ yr, val });
+      }
+      return { pts, endVal: target2050 };
+    }
+
+    function draw() {
+      ctx.fillStyle = '#f2f8f7'; ctx.fillRect(0, 0, W, H);
+      const { pts, endVal } = computeCurve();
+      const gx = 54, gy = 28, gw = 460, gh = H - 76;
+      const yMax = 2.2;
+
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(gx - 34, gy - 12, gw + 52, gh + 50, 12); ctx.fill(); ctx.stroke();
+
+      [0.5, 1.0, 1.5, 2.0].forEach(v => {
+        const y = gy + gh - (v / yMax) * gh;
+        ctx.strokeStyle = v === 1.0 ? '#15803d' : '#e2e8f0';
+        ctx.lineWidth = v === 1.0 ? 2 : 1;
+        if (v === 1.0) ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = v === 1.0 ? '#15803d' : '#64748b';
+        ctx.font = `${v === 1.0 ? '800' : '600'} 9.5px "Be Vietnam Pro", Arial, sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${v.toFixed(1)} TĐ`, gx - 6, y + 3.5);
+      });
+      ctx.fillStyle = '#15803d'; ctx.font = '800 9.5px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('Ngưỡng bền vững (1,0 Trái Đất)', gx + 8, gy + gh - (1.0 / yMax) * gh - 6);
+
+      pts.forEach((p, i) => {
+        const x = gx + (i / 5) * gw;
+        ctx.fillStyle = '#64748b'; ctx.font = '700 9.5px "Be Vietnam Pro", Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(String(p.yr), x, gy + gh + 16);
+      });
+
+      const lineCol = endVal <= 1.0 ? '#15803d' : (endVal <= 1.3 ? '#d97706' : '#dc2626');
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = gx + (i / 5) * gw;
+        const y = gy + gh - (p.val / yMax) * gh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      pts.forEach((p, i) => {
+        const x = gx + (i / 5) * gw;
+        const y = gy + gh - (p.val / yMax) * gh;
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = lineCol; ctx.fill();
+      });
+
+      // Thẻ đánh giá bên phải
+      const bx = 548, by = 16, bw = 192, bh = H - 32;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = lineCol; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = lineCol;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 34, [12, 12, 0, 0]); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 11px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('Dự báo năm 2050', bx + 12, by + 21);
+
+      if (window.APP_PB_SPRITES) {
+        window.APP_PB_SPRITES.draw(ctx, 'earth', bx + bw - 22, by + 17, 0.74);
+        window.APP_PB_SPRITES.draw(ctx, 'solar', bx + 38, by + bh - 26, 0.82);
+        window.APP_PB_SPRITES.draw(ctx, 'turbine', bx + 96, by + bh - 28, 0.88);
+        window.APP_PB_SPRITES.draw(ctx, 'tree', bx + 152, by + bh - 28, 0.72);
+      }
+      ctx.fillStyle = lineCol; ctx.font = '800 26px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(`${endVal.toFixed(2)}`, bx + bw / 2, by + 72);
+      ctx.fillStyle = '#475569'; ctx.font = '700 10.2px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('số Trái Đất cần có', bx + bw / 2, by + 90);
+
+      const status = endVal <= 1.0 ? 'BỀN VỮNG (Net Zero)' : (endVal <= 1.3 ? 'ĐANG CẢI THIỆN' : 'VƯỢT NGƯỠNG NẶNG');
+      ctx.fillStyle = endVal <= 1.0 ? '#dcfce7' : (endVal <= 1.3 ? '#fef3c7' : '#fee2e2');
+      ctx.beginPath(); ctx.roundRect(bx + 12, by + 104, bw - 24, 28, 8); ctx.fill();
+      ctx.fillStyle = lineCol; ctx.font = '800 10px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText(status, bx + bw / 2, by + 122);
+
+      ctx.textAlign = 'left'; ctx.fillStyle = '#334155'; ctx.font = '600 9.8px "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText(`• NL sạch: ${st.cleanEnergy}%`, bx + 14, by + 150);
+      ctx.fillText(`• Rừng: ${st.forest}%`, bx + 14, by + 166);
+      ctx.fillText(`• Sống xanh 3R: ${st.greenLife}%`, bx + 14, by + 182);
+
+      if (capEl) capEl.textContent = endVal <= 1.0
+        ? `Tuyệt vời! Đến 2050 dấu chân sinh thái giảm về ${endVal.toFixed(2)} ≤ 1,0 Trái Đất — đạt cân bằng bền vững.`
+        : `Năm 2050 vẫn cần ${endVal.toFixed(2)} Trái Đất! Hãy tăng thêm năng lượng sạch, trồng rừng và lối sống 3R để kéo xuống ≤ 1,0.`;
+    }
+
+    function renderSub() {
+      if (!subEl) return;
+      subEl.innerHTML = `
+        <label class="pb-inline-lbl">⚡ NL sạch: <strong>${st.cleanEnergy}%</strong><input type="range" min="0" max="100" step="5" value="${st.cleanEnergy}" data-b34-e style="width:70px" /></label>
+        <label class="pb-inline-lbl">🌳 Rừng: <strong>${st.forest}%</strong><input type="range" min="0" max="100" step="5" value="${st.forest}" data-b34-f style="width:70px" /></label>
+        <label class="pb-inline-lbl">♻ 3R: <strong>${st.greenLife}%</strong><input type="range" min="0" max="100" step="5" value="${st.greenLife}" data-b34-g style="width:70px" /></label>
+      `;
+      const re = subEl.querySelector('[data-b34-e]');
+      const rf = subEl.querySelector('[data-b34-f]');
+      const rg = subEl.querySelector('[data-b34-g]');
+      if (re) re.oninput = () => { st.cleanEnergy = Number(re.value); renderSub(); draw(); };
+      if (rf) rf.oninput = () => { st.forest = Number(rf.value); renderSub(); draw(); };
+      if (rg) rg.oninput = () => { st.greenLife = Number(rg.value); renderSub(); draw(); };
+    }
+    wrap.querySelectorAll('[data-b34-preset]').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.b34Preset === 'bau') { st.cleanEnergy = 15; st.forest = 15; st.greenLife = 15; }
+        else { st.cleanEnergy = 80; st.forest = 70; st.greenLife = 65; }
+        renderSub(); draw();
+      };
+    });
+    renderSub(); draw();
+  }
+
   function renderMarkup(lid, p, isZoom = false) {
     if (lid === 'b01') return renderDnaMarkup(p, isZoom);
     if (lid === 'b02') return renderDogmaMarkup(p, isZoom);
@@ -5804,6 +7747,13 @@ window.APP_POCKET_BOOK_SIMS = (function () {
     if (lid === 'b13') return renderPedigreeSimMarkup(p, isZoom);
     if (lid === 'b15') return renderExtranucMarkup(p, isZoom);
     if (lid === 'b18') return renderHardyMarkup(p, isZoom);
+    if (lid === 'b21') return renderEvolutionSimMarkup(p, isZoom);
+    if (lid === 'b22') return renderSpeciationMarkup(p, isZoom);
+    if (lid === 'b24') return renderPopulationSimMarkup(p, isZoom);
+    if (lid === 'b26') return renderCommunitySimMarkup(p, isZoom);
+    if (lid === 'b29') return renderEnergySimMarkup(p, isZoom);
+    if (lid === 'b31') return renderCyclesSimMarkup(p, isZoom);
+    if (lid === 'b34') return renderFootprintSimMarkup(p, isZoom);
     return '';
   }
   function mount(lid, p, isZoom = false) {
@@ -5818,6 +7768,13 @@ window.APP_POCKET_BOOK_SIMS = (function () {
     else if (lid === 'b13') mountPedigreeSim(p, isZoom);
     else if (lid === 'b15') mountExtranuc(p, isZoom);
     else if (lid === 'b18') mountHardy(p, isZoom);
+    else if (lid === 'b21') mountEvolutionSim(p, isZoom);
+    else if (lid === 'b22') mountSpeciation(p, isZoom);
+    else if (lid === 'b24') mountPopulationSim(p, isZoom);
+    else if (lid === 'b26') mountCommunitySim(p, isZoom);
+    else if (lid === 'b29') mountEnergySim(p, isZoom);
+    else if (lid === 'b31') mountCyclesSim(p, isZoom);
+    else if (lid === 'b34') mountFootprintSim(p, isZoom);
   }
   return { hasSim, renderMarkup, mount, stop, stopAll };
 })();

@@ -638,13 +638,14 @@
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="mol-quiz-scope" class="compact-select">
-            <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả chủ đề Chương 1 (${list.length} câu)</option>
+            <option value="all" ${state.quizScope === 'all' ? 'selected' : ''}>Tất cả chủ đề Chương 1 (${merged.length} câu)</option>
             <option value="replication" ${state.quizScope === 'replication' ? 'selected' : ''}>Tái bản DNA & Công thức tính</option>
             <option value="tx_tl" ${state.quizScope === 'tx_tl' ? 'selected' : ''}>Phiên mã, Mã DT & Dịch mã (Bài 2)</option>
             <option value="transcription" ${state.quizScope === 'transcription' ? 'selected' : ''}>Phiên mã DNA → mRNA</option>
             <option value="translation" ${state.quizScope === 'translation' ? 'selected' : ''}>Mã di truyền & Dịch mã</option>
             <option value="mutation" ${state.quizScope === 'mutation' ? 'selected' : ''}>Đột biến điểm</option>
             <option value="operon" ${state.quizScope === 'operon' ? 'selected' : ''}>Điều hòa Operon lac</option>
+            <option value="biotech" ${state.quizScope === 'biotech' ? 'selected' : ''}>Công nghệ di truyền (Bài 5)</option>
           </select>
           <button type="button" id="btn-mol-quiz-reset" class="small-btn">↺ Xóa đáp án đang hiện</button>
           <button type="button" id="btn-mol-challenge" class="small-btn accent-outline">⏱️ Thử thách Di truyền phân tử →</button>
@@ -1120,7 +1121,8 @@
         { id: 'all', label: '🎲 Tổng hợp Di truyền phân tử (Phiên mã, Tính toán, Đột biến, Operon)' },
         { id: 'dna_rna', label: '🧬 Tái bản, Phiên mã, Dịch mã & Công thức DNA' },
         { id: 'mutation', label: '🧪 Đột biến điểm (Đồng nghĩa / Sai nghĩa / Vô nghĩa / Dịch khung)' },
-        { id: 'operon', label: '🎛️ Điều hòa biểu hiện gene Operon lac' }
+        { id: 'operon', label: '🎛️ Điều hòa biểu hiện gene Operon lac' },
+        { id: 'biotech', label: '✂️ Công nghệ di truyền (DNA tái tổ hợp, PCR, CRISPR)' }
       ];
     },
 
@@ -1130,6 +1132,7 @@
       if (scopeId === 'dna_rna') bankPool = bankPool.filter(q => ['replication', 'transcription', 'translation'].includes(q.scope));
       else if (scopeId === 'mutation') bankPool = bankPool.filter(q => q.scope === 'mutation');
       else if (scopeId === 'operon') bankPool = bankPool.filter(q => q.scope === 'operon');
+      else if (scopeId === 'biotech') bankPool = bankPool.filter(q => q.scope === 'biotech');
 
       const shuffledBank = window.APP_CHALLENGE ? window.APP_CHALLENGE.shuffle(bankPool, rng) : bankPool;
       let bankIdx = 0;

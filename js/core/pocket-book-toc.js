@@ -75,16 +75,30 @@ window.APP_POCKET_BOOK_TOC = (function () {
   ];
 
   const GLOSSARY_TERMS = [
-    { term: 'Allele', def: 'Các trạng thái khác nhau của cùng một gene nằm trên cùng một locus của cặp NST tương đồng.' },
-    { term: 'Codon (Bộ ba mã hoá)', def: 'Trình tự 3 nucleotide liên tiếp trên mRNA quy định một amino acid hoặc tín hiệu kết thúc dịch mã.' },
-    { term: 'Enzyme DNA polymerase', def: 'Enzyme xúc tác tổng hợp mạch polynucleotide mới theo chiều 5\'→3\' dựa trên mạch khuôn DNA.' },
+    { term: 'Allele', def: 'Các trạng thái khác nhau của cùng một gene nằm trên cùng locus của cặp NST tương đồng.' },
+    { term: 'Bảo tồn nguyên vị (In-situ)', def: 'Bảo vệ loài và quần xã ngay trong môi trường sống tự nhiên (vườn quốc gia, khu bảo tồn).' },
+    { term: 'Bảo tồn chuyển vị (Ex-situ)', def: 'Lưu giữ loài nguy cấp ngoài sinh cảnh gốc (vườn thú, trung tâm cứu hộ, ngân hàng hạt giống).' },
+    { term: 'Cây phát sinh chủng loại (Cladogram)', def: 'Sơ đồ biểu diễn quan hệ họ hàng và lịch sử rẽ nhánh dựa trên nút tổ tiên chung gần nhất (MRCA).' },
+    { term: 'Chu trình sinh – địa – hoá', def: 'Con đường tuần hoàn các nguyên tố (C, N, H₂O…) qua sinh cảnh và quần xã sinh vật.' },
+    { term: 'Codon (Bộ ba mã hoá)', def: 'Trình tự 3 nucleotide liên tiếp trên mRNA quy định 1 amino acid hoặc tín hiệu kết thúc dịch mã.' },
+    { term: 'Cơ quan tương đồng', def: 'Cơ quan cùng nguồn gốc phôi thai nhưng khác chức năng — bằng chứng của tiến hoá phân li.' },
+    { term: 'Dấu chân sinh thái', def: 'Diện tích đất và nước cần thiết để sản xuất tài nguyên con người tiêu thụ và hấp thụ chất thải (CO₂).' },
+    { term: 'Diễn thế sinh thái', def: 'Quá trình biến đổi tuần tự của quần xã sinh vật qua nhiều giai đoạn theo thời gian.' },
+    { term: 'DNA polymerase', def: 'Enzyme xúc tác tổng hợp mạch polynucleotide mới theo chiều 5′→3′ dựa trên khuôn DNA.' },
+    { term: 'Giới hạn sinh thái', def: 'Khoảng giá trị của nhân tố sinh thái mà trong đó sinh vật có thể tồn tại và phát triển ổn định.' },
     { term: 'Hệ gene (Genome)', def: 'Toàn bộ lượng vật chất di truyền (DNA) chứa trong tế bào của một sinh vật.' },
-    { term: 'Hoán vị gene', def: 'Sự trao đổi đoạn tương ứng giữa 2 chromatid không chị em của cặp NST tương đồng ở kì đầu giảm phân I.' },
+    { term: 'Hệ sinh thái (HST)', def: 'Hệ thống mở gồm quần xã sinh vật và sinh cảnh vô sinh tác động qua lại chặt chẽ.' },
+    { term: 'Hiệu suất sinh thái', def: 'Tỉ lệ % năng lượng chuyển từ bậc dinh dưỡng thấp lên bậc kế tiếp (thường ~10%).' },
+    { term: 'Hoán vị gene', def: 'Sự trao đổi đoạn tương ứng giữa 2 chromatid không chị em ở kì đầu giảm phân I.' },
+    { term: 'Khuếch đại sinh học', def: 'Hiện tượng chất độc khó phân huỷ (DDT, thuỷ ngân) tích tụ nồng độ tăng mạnh lên bậc dinh dưỡng cao.' },
     { term: 'Liên kết gene', def: 'Hiện tượng các gene nằm trên cùng một NST di truyền cùng nhau thành nhóm liên kết.' },
-    { term: 'Nucleosome', def: 'Đơn vị cấu trúc cơ bản của sợi cơ bản NST gồm đoạn DNA ~147 cặp nu quấn quanh lõi 8 phân tử histone.' },
-    { term: 'Operon Lac', def: 'Cụm gồm vùng khởi động (P), vùng vận hành (O) và các gene cấu trúc Z, Y, A chịu sự điều hoà chung ở vi khuẩn E. coli.' },
-    { term: 'Thường biến', def: 'Những biến đổi kiểu hình phát sinh trong đời sống cá thể dưới tác động trực tiếp của môi trường, không biến đổi kiểu gene.' },
-    { term: 'Vốn gene', def: 'Tập hợp tất cả các allele của tất cả các gene trong một quần thể tại một thời điểm xác định.' }
+    { term: 'Nucleosome', def: 'Đơn vị cấu trúc cơ bản của sợi cơ bản NST gồm ~147 cặp nu DNA quấn quanh lõi 8 histone.' },
+    { term: 'Ổ sinh thái', def: 'Không gian sinh thái chứa toàn bộ điều kiện sống và vai trò chức năng giúp loài tồn tại.' },
+    { term: 'Operon Lac', def: 'Cụm gồm vùng khởi động (P), vùng vận hành (O) và cụm gene cấu trúc Z–Y–A ở vi khuẩn E. coli.' },
+    { term: 'Phiêu bạt di truyền', def: 'Sự biến đổi ngẫu nhiên tần số allele, tác động mạnh nhất lên quần thể kích thước nhỏ.' },
+    { term: 'Phát triển bền vững', def: 'Phát triển hài hoà Kinh tế – Xã hội – Môi trường, không làm tổn hại thế hệ tương lai.' },
+    { term: 'Thường biến', def: 'Biến đổi kiểu hình do môi trường tác động trực tiếp trong đời cá thể, không đổi kiểu gene.' },
+    { term: 'Vốn gene', def: 'Tập hợp tất cả các allele của tất cả các gene trong một quần thể tại một thời điểm.' }
   ];
 
   function getChapterById(chId) {

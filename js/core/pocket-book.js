@@ -5,6 +5,8 @@
 window.APP_POCKET_BOOK = (function () {
   const TOC = () => window.APP_POCKET_BOOK_TOC || { PARTS: [], CHAPTERS: [], LESSONS_LIST: [], GLOSSARY_TERMS: [], getChapterById: () => ({}) };
   const P4 = () => window.APP_POCKET_BOOK_P4 || { DEEP: {}, SVGS: {} };
+  const P5 = () => window.APP_POCKET_BOOK_P5 || { DEEP: {}, SVGS: {} };
+  const P6 = () => window.APP_POCKET_BOOK_P6 || { DEEP: {}, SVGS: {} };
   const SIMS = () => window.APP_POCKET_BOOK_SIMS || null;
   const QUIZZES = () => window.APP_POCKET_BOOK_QUIZZES || null;
   const SFX_KEY = 'sh12_pb_sfx_v1';
@@ -14,12 +16,30 @@ window.APP_POCKET_BOOK = (function () {
     b02: 'tx_tl',
     b03: 'operon',
     b04: 'mutation',
+    b05: 'biotech',
     b07: 'chrom',
     b08: 'mendel',
     b09: 'mendel',
     b11: 'linkage',
     b12: 'chrom',
-    b18: 'hardy'
+    b18: 'hardy',
+    b19: 'evidence',
+    b20: 'factors',
+    b21: 'factors',
+    b22: 'speciation',
+    b23: 'pop',
+    b24: 'pop',
+    b25: 'pop',
+    b26: 'comm',
+    b27: 'comm',
+    b28: 'eco',
+    b29: 'eco',
+    b30: 'comm',
+    b31: 'eco',
+    b32: 'eco',
+    b33: 'eco',
+    b34: 'eco',
+    b35: 'eco'
   };
 
   const EN_SUBTITLES = {
@@ -40,7 +60,24 @@ window.APP_POCKET_BOOK = (function () {
     b15: 'Extranuclear (maternal) inheritance',
     b16: 'Genotype–environment interaction & breeding',
     b17: 'Practice: Environmental modification in plants',
-    b18: 'Population genetics & Hardy–Weinberg equilibrium'
+    b18: 'Population genetics & Hardy–Weinberg equilibrium',
+    b19: 'Evidence for evolution',
+    b20: 'Darwin’s theory of natural selection',
+    b21: 'Modern evolutionary synthesis',
+    b22: 'Macroevolution and phylogeny',
+    b23: 'Environment and ecological factors',
+    b24: 'Population ecology',
+    b25: 'Practice: Estimating population distribution & size',
+    b26: 'Biological communities & interactions',
+    b27: 'Practice: Community structure & diversity',
+    b28: 'Ecosystems & functional groups',
+    b29: 'Matter cycling & energy flow (10% rule)',
+    b30: 'Ecological succession',
+    b31: 'Biosphere, biomes & biogeochemical cycles',
+    b32: 'Practice: Designing an artificial ecosystem',
+    b33: 'Restoration ecology & biodiversity conservation',
+    b34: 'Sustainable development & ecological footprint',
+    b35: 'Project: Local ecological conservation survey'
   };
 
   // Yêu cầu cần đạt gọn theo SGK 12 KNTT
@@ -116,6 +153,74 @@ window.APP_POCKET_BOOK = (function () {
     b18: [
       'Tính được tần số allele p, q và nhận biết trạng thái cân bằng Hardy–Weinberg (p² + 2pq + q² = 1).',
       'Phân biệt được xu hướng biến đổi cấu trúc quần thể tự thụ phấn, ngẫu phối và tác động của phiêu bạt di truyền.'
+    ],
+    b19: [
+      'Phân tích được các bằng chứng tiến hoá: hoá thạch, giải phẫu so sánh (tương đồng, tương tự, thoái hoá), tế bào & phân tử.',
+      'Giải thích được vì sao bằng chứng DNA/protein có độ chính xác cao nhất khi xác định quan hệ họ hàng.'
+    ],
+    b20: [
+      'Trình bày được cơ chế chọn lọc tự nhiên và phân li tính trạng hình thành loài theo Darwin.',
+      'Phân biệt được chọn lọc nhân tạo và chọn lọc tự nhiên; nêu đóng góp và hạn chế lịch sử của Darwin.'
+    ],
+    b21: [
+      'Phân tích được vai trò và đặc điểm của 5 nhân tố tiến hoá làm biến đổi vốn gene quần thể.',
+      'Giải thích được cơ chế hình thành đặc điểm thích nghi (tính tương đối) và các dạng cách li sinh sản.'
+    ],
+    b22: [
+      'Phân biệt được hình thành loài khác khu địa lí và cùng khu địa lí (đặc biệt lai xa kèm đa bội hoá).',
+      'Đọc đúng cây phát sinh chủng loại (Cladogram) dựa vào nút tổ tiên chung gần nhất (MRCA).'
+    ],
+    b23: [
+      'Phân biệt được 4 môi trường sống và nhóm nhân tố sinh thái vô sinh – hữu sinh.',
+      'Phân tích được sơ đồ giới hạn sinh thái (khoảng thuận lợi, chống chịu, điểm gây chết) và ý nghĩa vùng phân bố.'
+    ],
+    b24: [
+      'Trình bày được 6 đặc trưng cơ bản của quần thể sinh vật (nhấn mạnh mật độ, tháp tuổi, kiểu phân bố).',
+      'Phân biệt được tăng trưởng chữ J và logistic chữ S (r, K, K/2); vận dụng công thức bắt–đánh dấu–bắt lại.'
+    ],
+    b25: [
+      'Thực hiện được quy trình đặt ô tiêu chuẩn ngẫu nhiên để xác định mật độ và kích thước quần thể ít di chuyển.',
+      'Giải thích được nguyên tắc tránh thiên lệch chọn mẫu để giảm sai số thực nghiệm.'
+    ],
+    b26: [
+      'Trình bày được các đặc trưng thành phần loài, cấu trúc không gian và ổ sinh thái của quần xã.',
+      'Phân biệt được 7 mối quan hệ sinh thái (+/−/0) và cơ chế khống chế sinh học Lotka–Volterra.'
+    ],
+    b27: [
+      'Thống kê được tên loài, số cá thể, độ phong phú tương đối (pᵢ%) và tầng sống trong quần xã thực địa.',
+      'Đánh giá được loài ưu thế và đề xuất biện pháp bảo vệ đa dạng sinh học địa phương.'
+    ],
+    b28: [
+      'Phân tích được cấu trúc hệ sinh thái gồm sinh cảnh và 3 nhóm chức năng (SX, TT, PG).',
+      'So sánh được hệ sinh thái tự nhiên và hệ sinh thái nhân tạo về độ đa dạng & khả năng tự điều chỉnh.'
+    ],
+    b29: [
+      'Xây dựng được chuỗi/lưới thức ăn và tính hiệu suất sinh thái theo quy tắc 10%.',
+      'Phân biệt 3 loại tháp sinh thái và giải thích hiện tượng khuếch đại sinh học (DDT, thuỷ ngân).'
+    ],
+    b30: [
+      'Phân biệt được diễn thế nguyên sinh và diễn thế thứ sinh về điểm khởi đầu, tốc độ & kết quả.',
+      'Giải thích được nguyên nhân bên trong/bên ngoài thúc đẩy diễn thế và ý nghĩa bảo vệ rừng.'
+    ],
+    b31: [
+      'Phân biệt được các khu sinh học trên cạn chủ yếu trong sinh quyển.',
+      'Trình bày được chu trình Carbon, Nitơ và tác động của con người (đốt hoá thạch, phú dưỡng hoá).'
+    ],
+    b32: [
+      'Thiết kế được mô hình hệ sinh thái nhân tạo (bể thuỷ sinh/Aquaponics) đủ 4 thành phần cân bằng.',
+      'Giải thích được vai trò của khử clo, ánh sáng và vi sinh vật lọc sinh học.'
+    ],
+    b33: [
+      'Phân tích được 3 giải pháp phục hồi sinh thái và phân biệt bảo tồn nguyên vị (In-situ) với chuyển vị (Ex-situ).',
+      'Trình bày được 3 cấp độ đa dạng sinh học và 5 mối đe doạ chính (HIPPO).'
+    ],
+    b34: [
+      'Trình bày được 3 trụ cột phát triển bền vững (Kinh tế – Xã hội – Môi trường) và khái niệm dấu chân sinh thái.',
+      'Đề xuất được các giải pháp hướng tới Net Zero 2050 và lối sống xanh 3R.'
+    ],
+    b35: [
+      'Xây dựng được đề cương dự án khảo sát thực trạng bảo tồn sinh thái tại địa phương trong 4 tuần.',
+      'Thu thập số liệu thực địa và đề xuất giải pháp khả thi, truyền thông lan toả.'
     ]
   };
 
@@ -131,7 +236,14 @@ window.APP_POCKET_BOOK = (function () {
     b11: 'Tab Giảm phân & Chéo: chạy 5 bước từ 4 chromatid M1/M2 (xanh ngọc) – P1/P2 (cam) trao đổi chéo chiasma vàng → 4 giao tử khảm 2 màu. Tab Tần số f: kéo thanh f = 0%→50%.',
     b13: 'Chọn lần lượt Bạch tạng, Mù màu (X) và Tật dính ngón (Y), rồi bấm 🧬 Hiện kiểu gene để kiểm chứng quy luật truyền gene qua 3 thế hệ.',
     b15: 'Tab Hoa phấn (Correns): đổi giữa ♀ Xanh × ♂ Trắng, ♀ Trắng × ♂ Xanh và ♀ Đốm × ♂ Xanh. Tab Phả hệ mtDNA: so sánh mẹ bệnh vs bố bệnh.',
-    b18: 'Tab Cân bằng H–W: kéo thanh tần số p để xem ô diện tích p²/2pq/q² và đường parabol. Tab Phiêu bạt: so sánh N = 20, 200 và 2000 qua 20 thế hệ.'
+    b18: 'Tab Cân bằng H–W: kéo thanh tần số p để xem ô diện tích p²/2pq/q² và đường parabol. Tab Phiêu bạt: so sánh N = 20, 200 và 2000 qua 20 thế hệ.',
+    b21: 'Tab Chọn lọc bướm: kéo thanh Độ ô nhiễm (rừng sạch ↔ công nghiệp) và bấm ▶ +1 / ⏩ +5 thế hệ xem đàn bướm & tần số allele. Tab 5 Nhân tố: so sánh đường p(A) và dị hợp Aa.',
+    b22: 'Tab Cladogram: chọn từng cặp loài để soi nút tổ tiên chung (MRCA) và bấm 🔄 Xoay nhánh kiểm chứng. Tab Hình thành loài: bước qua B1–B4 ở cả Khác khu địa lí & Đa bội hoá.',
+    b24: 'Tab J vs S: kéo thanh r và K xem điểm uốn K/2. Tab Tháp tuổi: so sánh 3 kiểu tháp (Trẻ / Ổn định / Già). Tab Bắt–Đánh dấu: bấm 🎣 Bắt mẫu để kiểm chứng sai số ước tính N̂.',
+    b26: 'Tab Thỏ – Cáo: kéo thanh Sinh sản thỏ & Cáo săn mồi để thấy sóng lệch pha Lotka–Volterra. Tab Quan hệ +/−/0: chọn từng quan hệ để xem kí hiệu lợi/hại và ví dụ SGK.',
+    b29: 'Tab Tháp năng lượng: kéo thanh Hiệu suất H (5–20%) và đổi E₁ để tính năng lượng còn lại ở bậc 4. Tab Lưới & DDT: bật/tắt 🧪 Nhiễm độc DDT để thấy khuếch đại sinh học.',
+    b31: 'Tab Carbon: bật/tắt 🏭 Đốt nhiên liệu hoá thạch để thấy CO₂ tăng vọt & axit hoá đại dương. Tab Nitơ: bật/tắt ⚗️ Bón thừa phân đạm để thấy phú dưỡng hoá.',
+    b34: 'Kéo 3 thanh % NL sạch, Trồng rừng và Tiêu dùng xanh 3R — hoặc bấm nhanh Hiện trạng / Net Zero 2050 — để kéo dấu chân sinh thái về ngưỡng ≤ 1,0 Trái Đất.'
   };
 
   const SIM_TAKEAWAYS = {
@@ -189,6 +301,41 @@ window.APP_POCKET_BOOK = (function () {
       '<strong>Cân bằng H–W:</strong> p² AA + 2pq Aa + q² aa = 1; dị hợp 2pq đạt cực đại 50% khi p = q = 0,5.',
       '<strong>Tự thụ phấn:</strong> Tần số allele giữ nguyên, tỉ lệ dị hợp Aa giảm một nửa sau mỗi thế hệ.',
       '<strong>Phiêu bạt di truyền:</strong> Quần thể nhỏ (N = 20) dao động mạnh nhất, dễ mất hoặc cố định allele.'
+    ],
+    b21: [
+      '<strong>Đơn vị tiến hoá:</strong> Quần thể (có vốn gene biến đổi tần số allele qua các thế hệ).',
+      '<strong>Chỉ CLTN có hướng:</strong> Tác động trực tiếp lên kiểu hình, gián tiếp đổi tần số allele.',
+      '<strong>GP không ngẫu nhiên:</strong> Không đổi p, q — chỉ giảm dị hợp Aa và tăng đồng hợp AA, aa.'
+    ],
+    b22: [
+      '<strong>Đọc Cladogram đúng:</strong> Xét vị trí nút tổ tiên chung (MRCA) gần ngọn nhất, KHÔNG đọc khoảng cách ngang.',
+      '<strong>Khác khu địa lí:</strong> Phổ biến nhất ở động vật; rào cản ngăn dòng gene để tích luỹ khác biệt.',
+      '<strong>Đa bội hoá:</strong> Hình thành loài nhanh nhất ở thực vật (ví dụ lúa mì lục bội 6n).'
+    ],
+    b24: [
+      '<strong>Tăng trưởng chữ S:</strong> Bị giới hạn bởi sức chứa K; tốc độ tăng nhanh nhất tại N = K/2.',
+      '<strong>Tháp tuổi:</strong> Đáy rộng = đang phát triển; đáy đều = ổn định; đáy hẹp = suy thoái.',
+      '<strong>Lincoln–Petersen:</strong> N̂ = (M × n) / m (lưu ý dấu không làm thay đổi tỉ lệ sống sót).'
+    ],
+    b26: [
+      '<strong>Lotka–Volterra:</strong> Đỉnh vật ăn thịt (Cáo) luôn chậm pha sau đỉnh con mồi (Thỏ).',
+      '<strong>Nhóm hỗ trợ:</strong> Cộng sinh (+/+ bắt buộc), Hợp tác (+/+ tự do), Hội sinh (+/0).',
+      '<strong>Ổ sinh thái:</strong> Ít trùng lặp ⇒ giảm cạnh tranh khác loài, tăng bền vững quần xã.'
+    ],
+    b29: [
+      '<strong>Quy tắc 10%:</strong> Mỗi bậc mất ~90% năng lượng qua nhiệt hô hấp, chỉ ~10% sang bậc kế tiếp.',
+      '<strong>Tháp năng lượng:</strong> LUÔN chuẩn (đáy rộng, đỉnh nhọn) trong mọi hệ sinh thái.',
+      '<strong>Tích tụ sinh học:</strong> Chất độc bền (DDT, Hg) tăng mạnh nồng độ ở bậc dinh dưỡng cao.'
+    ],
+    b31: [
+      '<strong>Carbon:</strong> Quang hợp lấy CO₂; đốt nhiên liệu hoá thạch phá vỡ cân bằng gây nóng lên toàn cầu.',
+      '<strong>Nitơ:</strong> Cây dùng NH₄⁺ & NO₃⁻ nhờ cố định đạm; phản nitrat trả N₂ về khí quyển.',
+      '<strong>Phú dưỡng hoá:</strong> Bón thừa phân đạm/lân làm tảo nở hoa, cạn kiệt O₂ trong nước.'
+    ],
+    b34: [
+      '<strong>3 trụ cột:</strong> Kinh tế – Xã hội – Môi trường phải phát triển hài hoà.',
+      '<strong>Ngưỡng 1,0 Trái Đất:</strong> Dấu chân sinh thái ≤ sức chịu tải sinh học mới bền vững.',
+      '<strong>Net Zero 2050:</strong> Việt Nam cam kết chuyển dịch sang điện sạch, giữ rừng & kinh tế tuần hoàn.'
     ]
   };
 
@@ -217,6 +364,7 @@ window.APP_POCKET_BOOK = (function () {
   }
 
   let returnCtx = null;
+  let chapterReturnCtx = null;
   let pagesCache = null;
   let overlayEl = null;
   let touchStartX = null;
@@ -323,7 +471,11 @@ window.APP_POCKET_BOOK = (function () {
       if (!qz) return;
       const bNum = Number(lid.replace(/\D+/g, '')) || 1;
       (qz.mcq || []).forEach((it, idx) => mcqs.push({ ...it, src: `Bài ${bNum}`, key: `rev-${lid}-m-${idx}` }));
-      if (qz.tf) tfs.push({ ...qz.tf, src: `Bài ${bNum}`, keyPrefix: `rev-${lid}-tf` });
+      if (qz.tf) {
+        (Array.isArray(qz.tf) ? qz.tf : [qz.tf]).forEach((tfObj, tfi) => {
+          tfs.push({ ...tfObj, src: `Bài ${bNum}`, keyPrefix: `rev-${lid}-tf${tfi ? '-' + tfi : ''}` });
+        });
+      }
       (qz.short || []).forEach((it, idx) => shorts.push({ ...it, src: `Bài ${bNum}`, key: `rev-${lid}-s-${idx}` }));
       (qz.essay || []).forEach((it, idx) => essays.push({ ...it, src: `Bài ${bNum}`, key: `rev-${lid}-e-${idx}` }));
     });
@@ -418,7 +570,7 @@ window.APP_POCKET_BOOK = (function () {
   function buildPages() {
     if (pagesCache) return pagesCache;
     const { CHAPTERS, LESSONS_LIST, GLOSSARY_TERMS } = TOC();
-    const { DEEP } = P4();
+    const DEEP = { ...(P4().DEEP || {}), ...(P5().DEEP || {}), ...(P6().DEEP || {}) };
     const pages = [];
 
     // 2 trang đầu: Bìa trong & Hướng dẫn đọc
@@ -507,6 +659,73 @@ window.APP_POCKET_BOOK = (function () {
           pages.push({ ...base, id: 'b18-p1', label: `Bài 18: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'sec3', 'dyk']) });
           pages.push({ ...base, id: 'b18-p2', label: `Bài 18 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
           pages.push({ ...base, id: 'b18-p3', label: `Bài 18 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b19' && deep) {
+          // Bài 19 (Bằng chứng tiến hoá) → 3 trang cân đối
+          pages.push({ ...base, id: 'b19-p1', label: `Bài 19: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b19-p2', label: `Bài 19 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'svg', 'table']) });
+          pages.push({ ...base, id: 'b19-p3', label: `Bài 19 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b20' && deep) {
+          // Bài 20 (Darwin) → 3 trang cân đối
+          pages.push({ ...base, id: 'b20-p1', label: `Bài 20: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b20-p2', label: `Bài 20 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'svg', 'table']) });
+          pages.push({ ...base, id: 'b20-p3', label: `Bài 20 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b21' && deep) {
+          // Bài 21 (Thuyết tiến hoá tổng hợp) → 4 trang cân đối + Mô phỏng CLTN & 5 nhân tố
+          pages.push({ ...base, id: 'b21-p1', label: `Bài 21: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b21-p2', label: `Bài 21 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'sec3', 'core']) });
+          pages.push({ ...base, id: 'b21-p3', label: `Bài 21 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b21-p4', label: `Bài 21 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b22' && deep) {
+          // Bài 22 (Tiến hoá lớn & Cladogram) → 3 trang cân đối + Mô phỏng Cladogram & Hình thành loài
+          pages.push({ ...base, id: 'b22-p1', label: `Bài 22: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'sec2', 'dyk']) });
+          pages.push({ ...base, id: 'b22-p2', label: `Bài 22 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b22-p3', label: `Bài 22 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b23' && deep) {
+          // Bài 23 (Môi trường & nhân tố sinh thái) → 3 trang cân đối + SVG Giới hạn sinh thái
+          pages.push({ ...base, id: 'b23-p1', label: `Bài 23: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b23-p2', label: `Bài 23 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'svg', 'table']) });
+          pages.push({ ...base, id: 'b23-p3', label: `Bài 23 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b24' && deep) {
+          // Bài 24 (Sinh thái học quần thể) → 4 trang cân đối + Mô phỏng 3 tab J/S, Tháp tuổi, Bắt–Đánh dấu
+          pages.push({ ...base, id: 'b24-p1', label: `Bài 24: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b24-p2', label: `Bài 24 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'sec3', 'core']) });
+          pages.push({ ...base, id: 'b24-p3', label: `Bài 24 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b24-p4', label: `Bài 24 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b26' && deep) {
+          pages.push({ ...base, id: 'b26-p1', label: `Bài 26: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b26-p2', label: `Bài 26 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'sec3', 'core']) });
+          pages.push({ ...base, id: 'b26-p3', label: `Bài 26 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b26-p4', label: `Bài 26 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b28' && deep) {
+          pages.push({ ...base, id: 'b28-p1', label: `Bài 28: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b28-p2', label: `Bài 28 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'svg', 'table']) });
+          pages.push({ ...base, id: 'b28-p3', label: `Bài 28 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b29' && deep) {
+          pages.push({ ...base, id: 'b29-p1', label: `Bài 29: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b29-p2', label: `Bài 29 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'sec3', 'core']) });
+          pages.push({ ...base, id: 'b29-p3', label: `Bài 29 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b29-p4', label: `Bài 29 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b30' && deep) {
+          pages.push({ ...base, id: 'b30-p1', label: `Bài 30: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b30-p2', label: `Bài 30 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'svg', 'table']) });
+          pages.push({ ...base, id: 'b30-p3', label: `Bài 30 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b31' && deep) {
+          pages.push({ ...base, id: 'b31-p1', label: `Bài 31: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b31-p2', label: `Bài 31 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'sec3', 'core']) });
+          pages.push({ ...base, id: 'b31-p3', label: `Bài 31 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b31-p4', label: `Bài 31 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b33' && deep) {
+          pages.push({ ...base, id: 'b33-p1', label: `Bài 33: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b33-p2', label: `Bài 33 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'svg', 'table']) });
+          pages.push({ ...base, id: 'b33-p3', label: `Bài 33 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec3', 'formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b34' && deep) {
+          pages.push({ ...base, id: 'b34-p1', label: `Bài 34: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'intro', 'sec1', 'dyk']) });
+          pages.push({ ...base, id: 'b34-p2', label: `Bài 34 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['sec2', 'sec3', 'svg', 'core']) });
+          pages.push({ ...base, id: 'b34-p3', label: `Bài 34 • Mô phỏng`, kind: 'sim', simExtras: ['prompt', 'takeaways', 'table'] });
+          pages.push({ ...base, id: 'b34-p4', label: `Bài 34 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['formula', 'example', 'life', 'checks', 'practice']) });
+        } else if (meta.id === 'b35' && deep) {
+          pages.push({ ...base, id: 'b35-p1', label: `Bài 35: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'sec1', 'sec2', 'dyk']) });
+          pages.push({ ...base, id: 'b35-p2', label: `Bài 35 (tiếp theo)`, kind: 'cont', blocks: safeBlocks(base, ['table', 'formula', 'example', 'life', 'checks', 'practice']) });
         } else if (deep && meta.isLab) {
           // Bài thực hành (b06, b14, b17) → 2 trang cân đối ~640–680px/trang
           pages.push({ ...base, id: `${meta.id}-p1`, label: `Bài ${meta.num}: ${meta.title}`, kind: 'hero', blocks: safeBlocks(base, ['yccd', 'sec1', 'sec2', 'dyk']) });
@@ -531,6 +750,14 @@ window.APP_POCKET_BOOK = (function () {
         buildChapterReviewPages(ch, ['b15', 'b16'], 'inheritance', { mcqPer: 6, tfPer: 2, shPer: 4, esPer: 4 }).forEach(rp => pages.push(rp));
       } else if (ch.id === 'ch4') {
         buildChapterReviewPages(ch, ['b18'], 'population', { mcqPer: 5, tfPer: 2, shPer: 4, esPer: 4 }).forEach(rp => pages.push(rp));
+      } else if (ch.id === 'ch5') {
+        buildChapterReviewPages(ch, ['b19', 'b20', 'b21', 'b22'], 'evolution', { mcqPer: 6, tfPer: 2, shPer: 5, esPer: 5 }).forEach(rp => pages.push(rp));
+      } else if (ch.id === 'ch6') {
+        buildChapterReviewPages(ch, ['b23', 'b24', 'b25'], 'ecology', { mcqPer: 5, tfPer: 3, shPer: 6, esPer: 6 }).forEach(rp => pages.push(rp));
+      } else if (ch.id === 'ch7') {
+        buildChapterReviewPages(ch, ['b26', 'b27', 'b28', 'b29', 'b30', 'b31', 'b32'], 'ecology', { mcqPer: 6, tfPer: 3, shPer: 5, esPer: 5 }).forEach(rp => pages.push(rp));
+      } else if (ch.id === 'ch8') {
+        buildChapterReviewPages(ch, ['b33', 'b34', 'b35'], 'ecology', { mcqPer: 5, tfPer: 3, shPer: 4, esPer: 4 }).forEach(rp => pages.push(rp));
       }
     });
 
@@ -671,6 +898,12 @@ window.APP_POCKET_BOOK = (function () {
     if (body) body.scrollTop = 0;
   }
 
+  function isSpreadInGroup(spreadIdx, groupKey) {
+    if (!groupKey) return false;
+    const [lp, rp] = getSpreadPages(spreadIdx);
+    return Boolean((lp && lp.groupKey === groupKey) || (rp && rp.groupKey === groupKey));
+  }
+
   function jumpToGroup(groupKey) {
     const st = getGroupStats(groupKey);
     const spIdx = st.startIdx >= 0 ? Math.floor(st.startIdx / 2) : 0;
@@ -699,7 +932,9 @@ window.APP_POCKET_BOOK = (function () {
       ? 'Sách đúc túi Sinh (10-11-12)'
       : state.view === 'toc'
         ? 'Sinh học 12 (KNTT)'
-        : (lp && rp && lp.groupKey !== rp.groupKey ? `${lp.label}  |  ${rp.label}` : (lp ? lp.label : 'Sinh học 12'));
+        : (lp && rp && lp.label !== rp.label && lp.groupKey === rp.groupKey && String(lp.groupKey).startsWith('rev-')
+          ? `${lp.label} | ${String(rp.label).replace(/^.*•\s*/, '')}`
+          : (lp && rp && lp.groupKey !== rp.groupKey ? `${lp.label}  |  ${rp.label}` : (lp ? lp.label : 'Sinh học 12')));
 
     return `
       <header class="pb-topbar">
@@ -981,7 +1216,7 @@ window.APP_POCKET_BOOK = (function () {
         const hasRev = getGroupStats(revKey).count > 0;
         parts.push(`
           <div class="pb-page-actions">
-            ${hasRev ? `<button type="button" class="small-btn" data-pb-jump-group="${revKey}">📝 Ôn tập ${esc(pg.chObj.code)}</button>` : `<button type="button" class="small-btn" id="pb-btn-to-toc">📑 Về mục lục</button>`}
+            ${hasRev ? `<button type="button" class="small-btn" data-pb-open-ch-rev="${revKey}" data-pb-from-lesson="${meta.num}">📝 Ôn tập ${esc(pg.chObj.code)}</button>` : `<button type="button" class="small-btn" id="pb-btn-to-toc">📑 Về mục lục</button>`}
             <button type="button" class="pb-practice-btn" data-pb-practice-topic="${esc(meta.topicId)}" data-lesson-id="${esc(meta.id)}" data-lesson-num="${meta.num}">🎯 Luyện tập Bài ${meta.num}</button>
           </div>
         `);
@@ -1262,7 +1497,7 @@ window.APP_POCKET_BOOK = (function () {
       <div class="pb-page pb-page-${side}">
         <div class="pb-page-meta"><span>${pg.isFirst ? 'Một số thuật ngữ • SGK tr. 194' : 'Thuật ngữ (tiếp)'}</span><span>Trang ${pageNum}</span></div>
         ${pg.isFirst ? '<h2 class="pb-page-title">Bảng giải thích thuật ngữ</h2>' : ''}
-        ${(pg.items || []).map(g => `<div class="pb-sec-block"><h4>${esc(g.term)}</h4><p>${esc(g.def)}</p></div>`).join('')}
+        ${(pg.items || []).map(g => `<div class="pb-sec-block pb-glossary-item"><h4>${esc(g.term)}</h4><p>${esc(g.def)}</p></div>`).join('')}
         <div class="pb-page-foot">— ${pageNum} —</div>
       </div>
     `;
@@ -1376,9 +1611,19 @@ window.APP_POCKET_BOOK = (function () {
     const sims = SIMS();
     if (sims) sims.stopAll();
     const el = ensureOverlay();
+    if (state.view === 'reader' && chapterReturnCtx && !isSpreadInGroup(state.spreadIdx, chapterReturnCtx.revKey)) {
+      chapterReturnCtx = null;
+    }
+    const chRetHtml = (state.view === 'reader' && chapterReturnCtx && isSpreadInGroup(state.spreadIdx, chapterReturnCtx.revKey))
+      ? `<div id="pb-ch-return-bar" class="pb-return-bar pb-ch-return-bar" role="status">
+           <span id="pb-ch-return-go">↩️ Quay lại Bài ${chapterReturnCtx.lessonNum} (tr. ${chapterReturnCtx.pageNum})</span>
+           <button type="button" class="pb-return-bar-x" id="pb-ch-return-close" title="Ẩn nút quay lại">✕</button>
+         </div>`
+      : '';
     const bodyHtml = state.view === 'shelf' ? renderShelfView() : state.view === 'toc' ? renderTocView() : renderReaderView();
     el.innerHTML = `
       ${renderTopbar()}
+      ${chRetHtml}
       <div class="pb-body">${bodyHtml}</div>
       ${renderFooter()}
       ${renderDrawer()}
@@ -1400,7 +1645,7 @@ window.APP_POCKET_BOOK = (function () {
   function bindEvents(el) {
     const q = (s) => el.querySelector(s);
     if (q('#pb-btn-close')) q('#pb-btn-close').onclick = close;
-    if (q('#pb-btn-shelf')) q('#pb-btn-shelf').onclick = () => { state.view = 'shelf'; state.drawerOpen = false; render(); };
+    if (q('#pb-btn-shelf')) q('#pb-btn-shelf').onclick = () => { chapterReturnCtx = null; state.view = 'shelf'; state.drawerOpen = false; render(); };
     if (q('#pb-btn-drawer')) q('#pb-btn-drawer').onclick = () => { state.drawerOpen = !state.drawerOpen; render(); };
     if (q('#pb-drawer-close')) q('#pb-drawer-close').onclick = () => { state.drawerOpen = false; render(); };
     if (q('#pb-drawer-backdrop')) q('#pb-drawer-backdrop').onclick = (e) => { if (e.target.id === 'pb-drawer-backdrop') { state.drawerOpen = false; render(); } };
@@ -1437,7 +1682,35 @@ window.APP_POCKET_BOOK = (function () {
     if (q('#pb-edge-prev')) q('#pb-edge-prev').onclick = () => goSpread(state.spreadIdx - 1);
     if (q('#pb-edge-next')) q('#pb-edge-next').onclick = () => goSpread(state.spreadIdx + 1);
     if (q('#pb-page-slider')) q('#pb-page-slider').oninput = (e) => { state.spreadIdx = Number(e.target.value) || 0; state.flipDir = null; render(); };
-    el.querySelectorAll('#pb-btn-to-toc').forEach(b => { b.onclick = () => { state.view = 'toc'; render(); }; });
+    el.querySelectorAll('#pb-btn-to-toc').forEach(b => { b.onclick = () => { chapterReturnCtx = null; state.view = 'toc'; render(); }; });
+    el.querySelectorAll('[data-pb-open-ch-rev]').forEach(btn => {
+      btn.onclick = () => {
+        const revKey = btn.dataset.pbOpenChRev;
+        const fromNum = Number(btn.dataset.pbFromLesson) || 0;
+        const pages = buildPages();
+        const [lp, rp] = getSpreadPages(state.spreadIdx);
+        const pageNum = (rp && rp.lessonNum === fromNum)
+          ? Math.min(pages.length, state.spreadIdx * 2 + 2)
+          : Math.min(pages.length, state.spreadIdx * 2 + 1);
+        chapterReturnCtx = { revKey, spreadIdx: state.spreadIdx, lessonNum: fromNum, pageNum };
+        jumpToGroup(revKey);
+      };
+    });
+    if (q('#pb-ch-return-go')) {
+      q('#pb-ch-return-go').onclick = () => {
+        if (!chapterReturnCtx) return;
+        const backIdx = chapterReturnCtx.spreadIdx;
+        chapterReturnCtx = null;
+        goSpread(backIdx, true);
+      };
+    }
+    if (q('#pb-ch-return-close')) {
+      q('#pb-ch-return-close').onclick = (e) => {
+        e.stopPropagation();
+        chapterReturnCtx = null;
+        render();
+      };
+    }
 
     el.querySelectorAll('[data-pb-practice-topic]').forEach(btn => {
       btn.onclick = (e) => {
@@ -1539,7 +1812,7 @@ window.APP_POCKET_BOOK = (function () {
     el.querySelectorAll('[data-pb-svg-zoom]').forEach(btn => {
       btn.onclick = () => {
         const lid = btn.dataset.pbSvgZoom;
-        const deep = P4().DEEP[lid];
+        const deep = P4().DEEP[lid] || P5().DEEP[lid] || P6().DEEP[lid];
         const zm = q('#pb-zoom-modal');
         const zb = q('#pb-zoom-body');
         if (zm && zb && deep && typeof deep.svgFn === 'function') {
@@ -1571,12 +1844,17 @@ window.APP_POCKET_BOOK = (function () {
     if (!returnCtx) return;
     const bar = document.createElement('div');
     bar.id = 'pb-return-bar';
-    bar.className = 'pb-return-bar';
+    bar.className = 'pb-return-bar pb-page-return-bar';
     bar.innerHTML = `
       <span id="pb-return-go">↩️ Quay lại Sách (tr. ${returnCtx.pageBtn || returnCtx.pageLeft})</span>
       <button type="button" class="pb-return-bar-x" id="pb-return-close" title="Ẩn nút quay lại">✕</button>
     `;
-    document.body.appendChild(bar);
+    const mainEl = document.querySelector('.container') || document.querySelector('main') || document.body;
+    if (mainEl && mainEl !== document.body && mainEl.parentNode) {
+      mainEl.parentNode.insertBefore(bar, mainEl);
+    } else {
+      document.body.prepend(bar);
+    }
     bar.querySelector('#pb-return-go').onclick = () => {
       const ctx = returnCtx;
       document.body.classList.remove('focus-practice-mode');

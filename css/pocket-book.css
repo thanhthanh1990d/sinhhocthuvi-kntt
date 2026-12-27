@@ -1513,6 +1513,8 @@ body[data-app-theme="nebula"] .pb-shelf-kicker { color: var(--text); }
 .pb-sim-head-actions .pb-seg-btn, .pb-nowrap-btn { white-space: nowrap; flex-shrink: 0; padding: 2px 7px; font-size: 0.71rem; }
 
 .pb-sim-subrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.pb-inline-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; color: #0f172a; white-space: nowrap; }
+.pb-inline-lbl input[type="range"] { accent-color: #0f766e; cursor: pointer; }
 .pb-org-btn {
   padding: 2px 8px;
   border-radius: 999px;
@@ -1884,6 +1886,55 @@ body[data-app-theme="nebula"] .pb-shelf-kicker { color: var(--text); }
   cursor: pointer;
 }
 .pb-return-bar:hover { transform: translateY(-2px); }
+.pb-page-return-bar {
+  position: sticky;
+  top: 0;
+  left: auto;
+  bottom: auto;
+  z-index: 950;
+  width: 100%;
+  justify-content: center;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1.5px solid #fcd34d;
+  padding: 7px 14px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+}
+.pb-page-return-bar:hover { transform: none; background: linear-gradient(135deg, #115e59, #0f766e); }
+.pb-ch-return-bar {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  z-index: 12;
+  flex-shrink: 0;
+  width: 100%;
+  justify-content: center;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1.5px solid #fcd34d;
+  padding: 6px 14px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+.pb-ch-return-bar:hover { transform: none; background: linear-gradient(135deg, #115e59, #0f766e); }
+.pb-glossary-item {
+  padding: 5px 10px !important;
+  margin-bottom: 5px !important;
+}
+.pb-glossary-item h4 {
+  font-size: 0.8rem !important;
+  margin: 0 0 1px !important;
+}
+.pb-glossary-item p {
+  font-size: 0.75rem !important;
+  line-height: 1.32 !important;
+  margin: 0 !important;
+}
+@media (max-width: 640px) {
+  .pb-ch-return-bar {
+    font-size: 0.78rem;
+    padding: 6px 10px;
+  }
+}
 .pb-return-bar-x {
   background: rgba(255, 255, 255, 0.18);
   color: #fff;

@@ -301,11 +301,11 @@ window.APP_POCKET_BOOK_P4 = (function () {
       sec3: { h: 'III. Thành tựu GMO & An toàn sinh học', bullets: [
         'Y học: sản xuất insulin người (Humulin 1982), hormone sinh trưởng, vaccine tái tổ hợp (viêm gan B, HPV), xét nghiệm chẩn đoán PCR/điện di và liệu pháp gene.',
         'Nông nghiệp: gạo vàng (tổng hợp β-carotene tiền vitamin A), ngô/bông kháng sâu Bt, giống cây chịu hạn – chịu mặn giúp tăng năng suất và giảm thuốc bảo vệ thực vật.',
-        'An toàn & đạo đức sinh học: mọi sản phẩm GMO và kỹ thuật chỉnh sửa gene người phải được kiểm định nghiêm ngặt về nguy cơ dị ứng, biến đổi đa dạng sinh học và ranh giới đạo đức.'
+        'An toàn & đạo đức sinh học: mọi sản phẩm GMO và kĩ thuật chỉnh sửa gene người phải được kiểm định nghiêm ngặt về nguy cơ dị ứng, biến đổi đa dạng sinh học và ranh giới đạo đức.'
       ]},
       core: 'Công nghệ di truyền kết hợp 3 trụ cột hiện đại: (1) DNA tái tổ hợp để chuyển gene giữa các loài; (2) PCR & điện di để nhân bản – phát hiện DNA; (3) CRISPR–Cas9 để chỉnh sửa chính xác vị trí đích trên hệ gene.',
       svgFn: SVGS.recombinant,
-      table: { head: ['Công cụ / Kỹ thuật', 'Đặc điểm chính', 'Ứng dụng tiêu biểu'], rows: [
+      table: { head: ['Công cụ / Kĩ thuật', 'Đặc điểm chính', 'Ứng dụng tiêu biểu'], rows: [
         ['Restrictase (EcoRI)', 'Cắt đặc hiệu 5′-GAATTC-3′ tạo đầu dính', 'Cắt plasmid & gene đích khớp nhau'],
         ['DNA ligase', 'Nối khe hở liên kết phosphodiester', 'Gắn gene cần chuyển vào vector'],
         ['PCR (Taq pol)', '3 bước 94°C – 55°C – 72°C; N = N₀·2ⁿ', 'Khuếch đại mẫu DNA vi lượng'],
