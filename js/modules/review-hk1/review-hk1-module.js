@@ -5821,7 +5821,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     box.querySelectorAll('[data-curated-prac]').forEach(btn => {
       btn.onclick = () => {
         if (!CURATED) return;
-        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedPrac);
         if (!paper || !paper.questions.length) return;
         const transientSet = {
           id: paper.meta.id,
@@ -5898,7 +5898,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     box.querySelectorAll('[data-curated-export]').forEach(btn => {
       btn.onclick = () => {
         if (!CURATED || !window.APP_EXPORT || !window.APP_TEACHER_BANK) return;
-        const paper = CURATED.buildExamPaper(btn.dataset.curatedExam);
+        const paper = CURATED.buildExamPaper(btn.dataset.curatedExport);
         if (!paper || !paper.questions.length) return;
         window.APP_EXPORT.openDirectSheet({
           title: paper.meta.title.toUpperCase(),

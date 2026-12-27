@@ -67,12 +67,10 @@ window.HK1_CURATED_EXAMS = (function () {
   function getGradePool(grade) {
     const g = Number(grade) || 12;
     const base = g === 10 ? window.HK1_BANK_10 : (g === 11 ? window.HK1_BANK_11 : window.HK1_BANK);
-    const extraAll = window.HK1_EXTRA || {};
-    const ex = g === 10 ? extraAll.grade10 : (g === 11 ? extraAll.grade11 : extraAll.grade12);
-    // Gắn chuẩn type: 'mcq' | 'tf' | 'short' cho mọi câu hỏi để render đúng 3 phần chuẩn Bộ GD&ĐT
-    const mcq = [...((base && base.mcq) || []), ...((ex && ex.mcq) || [])].map(q => ({ ...q, type: 'mcq' }));
-    const tf = [...((base && base.tf) || []), ...((ex && ex.tf) || [])].map(q => ({ ...q, type: 'tf' }));
-    const short = [...((base && base.short) || []), ...((ex && ex.short) || [])].map(q => ({ ...q, type: 'short' }));
+    // hk1-extra.js đã gộp trực tiếp câu hỏi mở rộng vào HK1_BANK / HK1_BANK_10 / HK1_BANK_11
+    const mcq = [...((base && base.mcq) || [])].map(q => ({ ...q, type: 'mcq' }));
+    const tf = [...((base && base.tf) || [])].map(q => ({ ...q, type: 'tf' }));
+    const short = [...((base && base.short) || [])].map(q => ({ ...q, type: 'short' }));
     return { mcq, tf, short };
   }
 
