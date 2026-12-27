@@ -1952,5 +1952,14 @@ window.APP_POCKET_BOOK = (function () {
     return { total: results.length, fails: results.filter(r => r.status === 'FAIL'), results };
   }
 
-  return { renderHubBannerHtml, open, close, auditLayout, getVisibilityMode, canAccess, enforceAccess };
+  function openLesson(lessonId, mode = 'read') {
+    if (!canAccess()) return false;
+    const allPages = buildPages();
+    let targetIdx = allPages.findIndex(p => p && p.groupKey === lessonId && (mode === 'sim' ? p.kind === 'sim' : p.kind !== 'sim'));
+    if (targetIdx < 0) targetIdx = allPages.findIndex(p => p && p.groupKey === lessonId);
+    if (targetIdx < 0) return open({ view: 'toc' });
+    return open({ view: 'reader', spreadIdx: Math.floor(targetIdx / 2) });
+  }
+
+  return { renderHubBannerHtml, open, openLesson, close, auditLayout, getVisibilityMode, canAccess, enforceAccess };
 })();

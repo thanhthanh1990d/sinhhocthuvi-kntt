@@ -402,110 +402,70 @@ window.MOLECULAR_DATA = (function () {
     {
       id: 'mol_q1', type: 'mcq', scope: 'replication',
       question: 'Trong quá trình tái bản DNA ở vi khuẩn E. coli, nguyên tắc bán bảo toàn có ý nghĩa là:',
-      options: [
-        'Mỗi phân tử DNA con gồm một mạch mới hoàn toàn và một mạch cũ từ DNA mẹ',
-        'Một phân tử DNA con giữ cả hai mạch cũ, phân tử kia gồm cả hai mạch mới',
-        'Hai mạch của DNA con được ghép ngẫu nhiên từ các đoạn cũ và mới xen kẽ',
-        'Chỉ một mạch của DNA mẹ được dùng làm khuôn tổng hợp'
-      ],
-      answer: 0,
+      options: ['Hai mạch của DNA con được ghép ngẫu nhiên từ các đoạn cũ và mới xen kẽ', 'Một phân tử DNA con giữ cả hai mạch cũ, phân tử kia gồm cả hai mạch mới', 'Mỗi phân tử DNA con gồm một mạch mới hoàn toàn và một mạch cũ từ DNA mẹ', 'Chỉ một mạch của DNA mẹ được dùng làm khuôn tổng hợp'],
+      answer: 2,
       explain: 'Bán bảo toàn (giữ lại một nửa): trong mỗi phân tử DNA con có 1 mạch gốc của mẹ và 1 mạch polynucleotide mới tổng hợp.'
     },
     {
       id: 'mol_q2', type: 'mcq', scope: 'replication',
       question: 'Trên một chạc chữ Y tái bản DNA, mạch khuôn có chiều 5\' → 3\' (tính theo chiều tháo xoắn) sẽ tổng hợp mạch mới như thế nào?',
-      options: [
-        'Liên tục theo chiều 5\' → 3\'',
-        'Gián đoạn thành từng đoạn Okazaki theo chiều 5\' → 3\', sau đó nối lại nhờ enzyme Ligase',
-        'Liên tục theo chiều 3\' → 5\' nhờ DNA polymerase III',
-        'Không cần đoạn mồi RNA'
-      ],
-      answer: 1,
+      options: ['Chỉ bắt đầu sau khi cả phân tử DNA đã tách hoàn toàn', 'Tổng hợp liên tục theo chiều 5′ → 3′ nhờ DNA pol III', 'Tổng hợp liên tục theo chiều 3′ → 5′ không cần mồi', 'Gián đoạn từng đoạn Okazaki 5′ → 3′, nối nhờ Ligase'],
+      answer: 3,
       explain: 'Vì DNA polymerase chỉ tổng hợp mạch mới theo chiều 5\' → 3\', nên trên mạch khuôn 5\' → 3\' (theo hướng tháo xoắn), mạch mới phải tổng hợp ngược lại gián đoạn từng đoạn Okazaki rồi được Ligase nối liền.'
     },
     {
       id: 'mol_q3', type: 'mcq', scope: 'transcription',
       question: 'Cho đoạn mạch khuôn của gene có trình tự 3\'–TAC ACG GGA–5\'. Trình tự phân tử mRNA được phiên mã từ đoạn gene này là:',
-      options: [
-        '5\'–AUG UGC CCU–3\'',
-        '3\'–AUG UGC CCU–5\'',
-        '5\'–ATG TGC CCT–3\'',
-        '5\'–UAC ACG GGA–3\''
-      ],
+      options: ['5\'–AUG UGC CCU–3\'', '5\'–ATG TGC CCT–3\'', '3\'–AUG UGC CCU–5\'', '5\'–UAC ACG GGA–3\''],
       answer: 0,
       explain: 'mRNA tổng hợp theo chiều 5\' → 3\' bổ sung với mạch khuôn 3\' → 5\' (T→A, A→U, C→G, G→C): 5\'–AUG UGC CCU–3\'.'
     },
     {
       id: 'mol_q4', type: 'mcq', scope: 'translation',
       question: 'Đặc điểm nào của mã di truyền cho phép nhiều bộ ba khác nhau (ví dụ UUU và UUC) cùng mã hóa cho một loại amino acid (Phenylalanine)?',
-      options: ['Tính phổ biến', 'Tính đặc hiệu', 'Tính thoái hóa', 'Tính liên tục'],
-      answer: 2,
+      options: ['Tính phổ biến', 'Tính thoái hóa', 'Tính liên tục', 'Tính đặc hiệu'],
+      answer: 1,
       explain: 'Tính thoái hóa (trừ AUG và UGG, nhiều codon khác nhau có thể cùng mã hóa một amino acid) giúp giảm tác hại của nhiều đột biến thay thế cặp nucleotide.'
     },
     {
       id: 'mol_q5', type: 'mcq', scope: 'translation',
       question: 'Trong quá trình dịch mã ở sinh vật nhân thực, bộ ba đối mã (anticodon) trên tRNA vận chuyển amino acid mở đầu Methionine khớp bổ sung với codon AUG là:',
-      options: ['3\'–UAC–5\'', '5\'–UAC–3\'', '3\'–ATG–5\'', '5\'–AUG–3\''],
+      options: ['3\'–UAC–5\'', '5\'–UAC–3\'', '5\'–AUG–3\'', '3\'–ATG–5\''],
       answer: 0,
       explain: 'Codon mở đầu trên mRNA là 5\'–AUG–3\', khớp đối song và bổ sung với anticodon 3\'–UAC–5\' trên tRNA mở đầu.'
     },
     {
       id: 'mol_q6', type: 'mcq', scope: 'mutation',
       question: 'Bệnh thiếu máu hồng cầu hình liềm (HbS) ở người phát sinh do một đột biến điểm ở gene mã hóa chuỗi β-globin làm codon GAG (mã hóa Glu) đổi thành GUG (mã hóa Val). Đây là dạng đột biến nào?',
-      options: [
-        'Đột biến đồng nghĩa',
-        'Đột biến sai nghĩa (Missense)',
-        'Đột biến vô nghĩa (Nonsense)',
-        'Đột biến dịch khung do mất 1 cặp nu'
-      ],
+      options: ['Đột biến dịch khung do mất 1 cặp nu', 'Đột biến sai nghĩa (Missense)', 'Đột biến đồng nghĩa', 'Đột biến vô nghĩa (Nonsense)'],
       answer: 1,
       explain: 'Thay 1 cặp A–T thành T–A làm đổi 1 amino acid Glu thành Val tại vị trí thứ 6 chuỗi β-globin → Đột biến sai nghĩa.'
     },
     {
       id: 'mol_q7', type: 'mcq', scope: 'mutation',
       question: 'Tác nhân hóa học 5-bromouracil (5-BU) thường gây ra dạng đột biến điểm đặc trưng nào sau 3 lần nhân đôi DNA?',
-      options: [
-        'Thay thế 1 cặp A–T bằng cặp G–C',
-        'Mất 1 cặp nucleotide G–C',
-        'Thêm 1 cặp nucleotide ở đầu gene',
-        'Đảo đoạn nhiễm sắc thể'
-      ],
-      answer: 0,
+      options: ['Đảo đoạn nhiễm sắc thể', 'Thêm 1 cặp nucleotide ở đầu gene', 'Mất 1 cặp nucleotide G–C', 'Thay thế 1 cặp A–T bằng cặp G–C'],
+      answer: 3,
       explain: '5-BU là chất đồng đẳng của T (bắt cặp nhầm với G ở trạng thái hiếm), gây đột biến thay thế cặp A–T thành G–C (hoặc ngược lại).'
     },
     {
       id: 'mol_q8', type: 'mcq', scope: 'operon',
       question: 'Trong mô hình Operon lac ở E. coli, khi tế bào xảy ra đột biến làm hỏng vùng vận hành (O) khiến protein ức chế không bám được vào O thì điều gì xảy ra?',
-      options: [
-        'Operon lac bị tắt hoàn toàn cả khi có hay không có lactose',
-        'Các gene cấu trúc lacZ, lacY, lacA phiên mã liên tục ngay cả khi môi trường không có lactose',
-        'Gene điều hòa lacI không còn khả năng phiên mã nữa',
-        'RNA polymerase không thể nhận biết vùng khởi động P'
-      ],
-      answer: 1,
+      options: ['RNA polymerase không thể nhận diện vùng khởi động P', 'Gene điều hòa lacI bị mất chức năng phiên mã vĩnh viễn', 'Cụm lacZ, lacY, lacA phiên mã ngay cả khi thiếu lactose', 'Operon lac tắt hẳn cả khi môi trường có lactose'],
+      answer: 2,
       explain: 'Khi O hỏng không gắn được protein ức chế, RNA polymerase luôn trượt qua để phiên mã lacZ, lacY, lacA kể cả khi không có lactose.'
     },
     {
       id: 'mol_q9', type: 'mcq', scope: 'operon',
       question: 'Trong cấu trúc Operon lac ở vi khuẩn E. coli, thành phần nào sau đây KHÔNG nằm trong Operon lac?',
-      options: [
-        'Vùng khởi động (P)',
-        'Vùng vận hành (O)',
-        'Các gene cấu trúc lacZ, lacY, lacA',
-        'Gene điều hòa lacI'
-      ],
+      options: ['Các gene cấu trúc lacZ, lacY, lacA', 'Vùng vận hành (O)', 'Vùng khởi động (P)', 'Gene điều hòa lacI'],
       answer: 3,
       explain: 'Gene điều hòa lacI nằm ở phía trước (có promoter riêng) và không thuộc cụm Operon lac (chỉ gồm P, O và lacZ, lacY, lacA).'
     },
     {
       id: 'mol_q10', type: 'mcq', scope: 'mutation',
       question: 'Một đột biến thay thế 1 cặp nucleotide ở vị trí thứ 3 của codon 5\'–GGU–3\' thành 5\'–GGC–3\' đều mã hóa Glycine. Đột biến này thuộc loại nào?',
-      options: [
-        'Đột biến vô nghĩa',
-        'Đột biến đồng nghĩa (trung tính)',
-        'Đột biến dịch khung',
-        'Đột biến sai nghĩa nghiêm trọng'
-      ],
+      options: ['Đột biến dịch khung', 'Đột biến đồng nghĩa (trung tính)', 'Đột biến sai nghĩa nghiêm trọng', 'Đột biến vô nghĩa'],
       answer: 1,
       explain: 'GGU và GGC đều mã hóa Glycine nên chuỗi polypeptide giữ nguyên trình tự amino acid → Đột biến đồng nghĩa.'
     },

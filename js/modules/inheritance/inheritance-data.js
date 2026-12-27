@@ -372,75 +372,70 @@ window.INHERITANCE_DATA = (function () {
     {
       id: 'inh_q1', type: 'mcq', scope: 'mendel',
       question: 'Theo quy luật phân li độc lập của Mendel, khi cho cơ thể dị hợp 2 cặp gene (AaBb) tự thụ phấn, tỉ lệ kiểu hình ở đời con F₁ (trội hoàn toàn) là:',
-      options: ['3 : 1', '9 : 3 : 3 : 1', '1 : 2 : 1', '9 : 7'],
-      answer: 1,
+      options: ['3 : 1', '9 : 7', '1 : 2 : 1', '9 : 3 : 3 : 1'],
+      answer: 3,
       explain: 'AaBb × AaBb = (3A– : 1aa)(3B– : 1bb) = 9 A–B– : 3 A–bb : 3 aaB– : 1 aabb.'
     },
     {
       id: 'inh_q2', type: 'mcq', scope: 'mendel',
       question: 'Phép lai nào sau đây cho đời con có tối đa 8 loại kiểu gene và 4 loại kiểu hình (các gene phân li độc lập, trội hoàn toàn)?',
-      options: ['AaBb × AaBb', 'AaBb × Aabb', 'AABb × aaBb', 'AaBB × aaBB'],
-      answer: 1,
+      options: ['AABb × aaBb', 'AaBB × aaBB', 'AaBb × Aabb', 'AaBb × AaBb'],
+      answer: 2,
       explain: 'Aa × Aa cho 3 KG, 2 KH; Bb × bb cho 2 KG, 2 KH. Vậy AaBb × Aabb cho 3×2 = 6 KG... Khoan: AaBb × Aabb cho 6 KG; phép lai cho 8 KG là không phải! Hãy kiểm tra lại: để có 8 KG? 3×2=6, 2×2=4, 3×3=9! Sửa câu hỏi sang 6 loại KG và 4 loại KH!'
     },
     {
       id: 'inh_q3', type: 'mcq', scope: 'linkage',
       question: 'Một cơ thể có kiểu gene AB/ab xảy ra hoán vị gene với tần số f = 20%. Tỉ lệ mỗi loại giao tử hoán vị (Ab và aB) được tạo ra là:',
-      options: ['40%', '20%', '10%', '5%'],
-      answer: 2,
+      options: ['5%', '10%', '40%', '20%'],
+      answer: 1,
       explain: 'Giao tử hoán vị Ab = aB = f / 2 = 20% / 2 = 10% (còn giao tử liên kết AB = ab = (1 − f)/2 = 40%).'
     },
     {
       id: 'inh_q4', type: 'mcq', scope: 'linkage',
       question: 'Ở một loài thực vật, xét phép lai P: AB/ab × AB/ab (hoán vị gene xảy ra ở cả 2 giới với tần số f = 40%). Tỉ lệ kiểu hình đồng hợp lặn (ab/ab) ở F₁ là:',
-      options: ['16%', '9%', '4%', '25%'],
-      answer: 1,
+      options: ['9%', '16%', '25%', '4%'],
+      answer: 0,
       explain: 'Mỗi bên tạo giao tử ab = (1 − 0,4)/2 = 0,3 (30%). Do đó ab/ab = 0,3 × 0,3 = 0,09 = 9%.'
     },
     {
       id: 'inh_q5', type: 'mcq', scope: 'linkage',
       question: 'Khi lai hai dòng đậu thơm thuần chủng hoa trắng với nhau thu được F₁ toàn hoa đỏ. Cho F₁ tự thụ phấn thu được F₂ có tỉ lệ 9 hoa đỏ : 7 hoa trắng. Tính trạng màu hoa di truyền theo quy luật:',
-      options: ['Trội không hoàn toàn', 'Hoán vị gene', 'Tương tác bổ sung của 2 gene không allele', 'Tác động cộng gộp'],
-      answer: 2,
+      options: ['Trội không hoàn toàn của 1 cặp gene', 'Tương tác bổ sung của 2 gene không allele', 'Hoán vị gene giữa 2 gene liên kết', 'Tác động cộng gộp nhiều cặp gene'],
+      answer: 1,
       explain: 'Tỉ lệ 9:7 (= 9 + 7 = 16 tổ hợp) đặc trưng cho tương tác bổ sung giữa 2 cặp gene AaBb × AaBb, trong đó chỉ A–B– cho hoa đỏ.'
     },
     {
       id: 'inh_q6', type: 'mcq', scope: 'linkage',
       question: 'Ở ruồi giấm (XX cái, XY đực), cho ruồi cái mắt trắng (XʷXʷ) lai với ruồi đực mắt đỏ (XᵂY). Ở đời con F₁ thu được tỉ lệ kiểu hình:',
-      options: [
-        '100% ruồi mắt đỏ',
-        '100% ruồi cái mắt đỏ : 100% ruồi đực mắt trắng (tỉ lệ 1 : 1)',
-        '3 mắt đỏ : 1 mắt trắng',
-        '100% ruồi đực mắt đỏ : 100% ruồi cái mắt trắng'
-      ],
-      answer: 1,
+      options: ['100% đực mắt đỏ : 100% cái mắt trắng', '3 ruồi mắt đỏ : 1 ruồi mắt trắng', '100% ruồi mắt đỏ ở cả hai giới', '100% cái mắt đỏ : 100% đực mắt trắng'],
+      answer: 3,
       explain: 'XʷXʷ × XᵂY → 1 XᵂXʷ (cái mắt đỏ) : 1 XʷY (đực mắt trắng) — hiện tượng di truyền chéo đặc trưng cho gene trên vùng không tương đồng của X.'
     },
     {
       id: 'inh_q7', type: 'mcq', scope: 'chrom',
       question: 'Dạng đột biến cấu trúc NST nào sau đây KHÔNG làm thay đổi số lượng gene trên NST đó và thường làm giảm khả năng sinh sản ở thể dị hợp?',
-      options: ['Mất đoạn NST', 'Lặp đoạn NST', 'Đảo đoạn NST', 'Thể một nhiễm (2n − 1)'],
+      options: ['Lặp đoạn NST', 'Mất đoạn NST', 'Đảo đoạn NST', 'Thể một nhiễm (2n − 1)'],
       answer: 2,
       explain: 'Đảo đoạn NST chỉ đổi chiều sắp xếp trình tự các gene (quay 180°) mà không làm mất hay thêm vật chất di truyền.'
     },
     {
       id: 'inh_q8', type: 'mcq', scope: 'chrom',
       question: 'Hội chứng Down ở người có 3 NST số 21 trong tế bào sinh dưỡng. Đây là dạng đột biến số lượng NST nào?',
-      options: ['Thể ba (2n + 1)', 'Thể một (2n − 1)', 'Thể tam bội (3n)', 'Thể tứ bội (4n)'],
+      options: ['Thể ba (2n + 1)', 'Thể một (2n − 1)', 'Thể tứ bội (4n)', 'Thể tam bội (3n)'],
       answer: 0,
       explain: 'Người bình thường 2n = 46; người mắc hội chứng Down có 2n + 1 = 47 NST (thừa 1 NST số 21) → thể ba.'
     },
     {
       id: 'inh_q9', type: 'mcq', scope: 'chrom',
       question: 'Cơ thể tứ bội có kiểu gene AAaa khi giảm phân bình thường tạo giao tử lưỡng bội (2n) với tỉ lệ các loại giao tử là:',
-      options: ['1 AA : 2 Aa : 1 aa', '1 AA : 4 Aa : 1 aa', '3 AA : 1 aa', '1 AA : 1 aa'],
-      answer: 1,
+      options: ['1 AA : 4 Aa : 1 aa', '1 AA : 2 Aa : 1 aa', '1 AA : 1 aa', '3 AA : 1 aa'],
+      answer: 0,
       explain: 'Theo quy tắc tứ giác đều của cơ thể AAaa (2 A, 2 a): tạo 1/6 AA : 4/6 Aa : 1/6 aa.'
     },
     {
       id: 'inh_q10', type: 'mcq', scope: 'mendel',
       question: 'Khi lai hai cơ thể dị hợp 3 cặp gene phân li độc lập (AaBbDd × AaBbDd), số loại kiểu gene tối đa xuất hiện ở đời con là:',
-      options: ['8', '16', '27', '64'],
+      options: ['16', '8', '27', '64'],
       answer: 2,
       explain: 'Mỗi cặp dị hợp Aa × Aa cho 3 loại kiểu gene (AA, Aa, aa). Với 3 cặp phân li độc lập: 3 × 3 × 3 = 27 loại kiểu gene.'
     },

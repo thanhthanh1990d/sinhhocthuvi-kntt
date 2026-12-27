@@ -2000,3 +2000,37 @@ body[data-app-theme="nebula"] .pb-shelf-kicker { color: var(--text); }
   .pb-sim-btn { padding: 2px 6px; font-size: 0.64rem; }
   .pb-sim-ov { top: 4px; gap: 3px; }
 }
+
+/* Cầu nối 2 chiều từ KNOWLEDGE_CARDS (CĐ 1–6) sang Sách đúc túi */
+.pb-bridge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.08), rgba(2, 132, 199, 0.06));
+  border: 1px solid rgba(15, 118, 110, 0.22);
+}
+.pb-bridge-lbl {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f766e;
+  margin-right: 2px;
+}
+.pb-bridge-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 118, 110, 0.35);
+  background: #ffffff;
+  color: #0f766e;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.pb-bridge-chip:hover { background: #0f766e; color: #ffffff; transform: translateY(-1px); }
+.pb-bridge-chip.is-sim { border-color: rgba(234, 88, 12, 0.42); color: #c2410c; }
+.pb-bridge-chip.is-sim:hover { background: #ea580c; color: #ffffff; }

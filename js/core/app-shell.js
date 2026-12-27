@@ -27,6 +27,8 @@ window.APP_SHELL = (function () {
     projectorMode: false,
     fullscreenActive: false,
     soundEnabled: true,
+    sidebarCollapsed: false,
+    sidebarManualCollapsed: false,
     pendingDuel: null,
     pendingTopicId: '',
     pendingSetId: '',
@@ -394,7 +396,14 @@ window.APP_SHELL = (function () {
     state.activeTopicId = 'home';
     $('hub-dashboard').classList.remove('hidden');
     $('topic-mount').classList.add('hidden');
+    if (window.innerWidth > 860 && !state.sidebarManualCollapsed) {
+      setSidebarCollapsed(false, false);
+    }
+    closeMobileSidebar();
+    syncGlobalGradeSwitchUI();
     renderTopicBar();
+    renderSidebar();
+    renderMobileBottomNav();
     renderTeacherRefBanner();
     renderHubDashboard();
   }
@@ -463,8 +472,537 @@ window.APP_SHELL = (function () {
         mod.onShellStateChange(createTopicContext());
       }
     }
+    if (window.innerWidth > 860) {
+      setSidebarCollapsed(true, false);
+    }
+    closeMobileSidebar();
     renderTopicBar();
+    renderSidebar();
+    renderMobileBottomNav();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ================= APP SHELL v2: GRADE, SIDEBAR, BOTTOM NAV, SEARCH ================= */
+  function getActiveGrade() {
+    if (STUDENT && typeof STUDENT.getGrade === 'function') {
+      const g = Number(STUDENT.getGrade());
+      if (g === 10 || g === 11 || g === 12) return g;
+    }
+    return 12;
+  }
+
+  function syncGlobalGradeSwitchUI() {
+    const g = getActiveGrade();
+    document.querySelectorAll('#global-grade-switch [data-global-grade]').forEach(btn => {
+      const isAct = Number(btn.dataset.globalGrade) === g;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+  }
+
+  function setActiveGrade(grade, opts = {}) {
+    const g = (Number(grade) === 10 || Number(grade) === 11) ? Number(grade) : 12;
+    if (STUDENT && typeof STUDENT.setGrade === 'function') {
+      STUDENT.setGrade(g);
+    }
+    syncGlobalGradeSwitchUI();
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('grade', String(g));
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+    if (!opts.skipRender) {
+      renderSidebar();
+      renderMobileBottomNav();
+      if (state.activeTopicId === 'home') {
+        renderHubDashboard();
+      } else if (state.activeTopicId === 'review-hk1' && mountedTopicId === 'review-hk1') {
+        const mod = TOPICS && TOPICS.get('review-hk1');
+        if (mod && typeof mod.mount === 'function') {
+          const mountEl = $('topic-mount');
+          if (mountEl) mod.mount(mountEl, createTopicContext());
+        }
+      }
+    }
+  }
+
+  function setSidebarCollapsed(collapsed, manual = false) {
+    state.sidebarCollapsed = Boolean(collapsed);
+    if (manual) state.sidebarManualCollapsed = Boolean(collapsed);
+    document.body.classList.toggle('sidebar-collapsed', state.sidebarCollapsed);
+    const btn = $('btn-sidebar-toggle');
+    if (btn && window.innerWidth > 860) {
+      btn.setAttribute('aria-expanded', state.sidebarCollapsed ? 'false' : 'true');
+    }
+  }
+
+  function closeMobileSidebar() {
+    const sb = $('app-sidebar');
+    const bd = $('sidebar-backdrop');
+    if (sb) sb.classList.remove('mobile-open');
+    if (bd) bd.classList.add('hidden');
+  }
+
+  function toggleSidebar() {
+    if (window.innerWidth <= 860) {
+      const sb = $('app-sidebar');
+      const bd = $('sidebar-backdrop');
+      if (!sb) return;
+      const open = sb.classList.toggle('mobile-open');
+      if (bd) bd.classList.toggle('hidden', !open);
+      return;
+    }
+    setSidebarCollapsed(!state.sidebarCollapsed, true);
+  }
+
+  function openPocketBookHelper() {
+    if (window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.open) {
+      window.APP_POCKET_BOOK.open({ onOpenTopic: (tid) => openTopic(tid) });
+    }
+  }
+
+  function openHk1ForActiveGrade() {
+    const g = getActiveGrade();
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tpc', 'review-hk1');
+      url.searchParams.set('grade', String(g));
+      url.searchParams.delete('set');
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+    openTopic('review-hk1');
+  }
+
+  function renderSidebar() {
+    const sb = $('app-sidebar');
+    if (!sb || !TOPICS) return;
+    const isTeacher = state.userRole === 'teacher';
+    const isAdmin = isTeacher && Boolean(CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin());
+    const grade = getActiveGrade();
+    const canPb = Boolean(window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.canAccess && window.APP_POCKET_BOOK.canAccess());
+    const pbVis = canPb && window.APP_POCKET_BOOK.getVisibilityMode ? window.APP_POCKET_BOOK.getVisibilityMode() : 'all';
+    const pbBadge = pbVis === 'admin'
+      ? '<span class="sb-badge is-admin">Admin</span>'
+      : (pbVis === 'teachers' ? '<span class="sb-badge">GV</span>' : '');
+    const coreTopics = TOPICS.listRoadmap().filter(t => t.id !== 'review-hk1');
+
+    if (isTeacher) {
+      sb.innerHTML = `
+        <button type="button" class="sb-item ${state.activeTopicId === 'home' ? 'active' : ''}" data-sb-act="home" title="Bàn làm việc Giáo viên">
+          <span class="sb-ico">🏠</span><span class="sb-lbl">Bàn làm việc GV</span>
+        </button>
+        <div class="sb-group-lbl">Lớp học &amp; Đề thi</div>
+        <button type="button" class="sb-item" data-sb-act="portal-assign" title="Giao bài &amp; Tạo QR cho lớp">
+          <span class="sb-ico">📤</span><span class="sb-lbl">Giao bài &amp; Tiến độ</span>
+        </button>
+        <button type="button" class="sb-item ${state.activeTopicId === 'review-hk1' ? 'active' : ''}" data-sb-act="open-hk1" title="Xưởng Đề AI &amp; Ma trận CV 7991">
+          <span class="sb-ico">📝</span><span class="sb-lbl">Xưởng Đề AI (${grade})</span>
+        </button>
+        <button type="button" class="sb-item" data-sb-act="export" title="Xuất Word .docx / PDF chuẩn Bộ GD&amp;ĐT">
+          <span class="sb-ico">🖨️</span><span class="sb-lbl">Xuất Word / PDF</span>
+        </button>
+        <div class="sb-group-lbl">Đứng lớp &amp; Soạn giảng</div>
+        <button type="button" class="sb-item" data-sb-act="classroom" title="8 tab Công cụ đứng lớp &amp; Trình chiếu Slide">
+          <span class="sb-ico">🧰</span><span class="sb-lbl">Công cụ đứng lớp</span>
+        </button>
+        <button type="button" class="sb-item" data-sb-act="khbd" title="Xưởng Soạn KHBD 2026 (CV 5512 + TT 02/2025)">
+          <span class="sb-ico">📘</span><span class="sb-lbl">Soạn KHBD 2026</span>
+        </button>
+        <div class="sb-group-lbl">Học liệu &amp; Ngân hàng</div>
+        ${canPb ? `
+          <button type="button" class="sb-item" data-sb-act="pocket-book" title="Sách đúc túi Sinh (10-11-12)">
+            <span class="sb-ico">📚</span><span class="sb-lbl">Sách đúc túi</span>${pbBadge}
+          </button>
+        ` : ''}
+        ${coreTopics.map(t => `
+          <button type="button" class="sb-item ${state.activeTopicId === t.id ? 'active' : ''}" data-sb-topic="${escapeHtml(t.id)}" title="${escapeHtml(t.title)}">
+            <span class="sb-ico">${t.icon}</span><span class="sb-lbl">${escapeHtml(t.shortTitle || t.title)}</span>
+          </button>
+        `).join('')}
+        ${isAdmin ? `
+          <div class="sb-divider"></div>
+          <div class="sb-group-lbl">Quản trị hệ thống</div>
+          <button type="button" class="sb-item is-admin" data-sb-act="admin" title="Bảng điều khiển Quản trị Admin">
+            <span class="sb-ico">🔐</span><span class="sb-lbl">Quản trị Admin</span>
+          </button>
+          <button type="button" class="sb-item is-admin" data-sb-act="edit-labels" title="Chạm trực tiếp để đổi tên tính năng">
+            <span class="sb-ico">✏️</span><span class="sb-lbl">Sửa tên trực tiếp</span>
+          </button>
+        ` : ''}
+        <div class="sb-foot">
+          <button type="button" class="sb-collapse-btn" data-sb-act="toggle-collapse" title="Thu gọn / Mở rộng thanh bên">
+            <span>${state.sidebarCollapsed ? '»' : '«'}</span>
+            <span class="sb-collapse-txt">Thu gọn</span>
+          </button>
+        </div>
+      `;
+    } else {
+      sb.innerHTML = `
+        <button type="button" class="sb-item ${state.activeTopicId === 'home' && state.appMode === 'practice' ? 'active' : ''}" data-sb-act="home" title="Trang Tổng quan">
+          <span class="sb-ico">🏠</span><span class="sb-lbl">Tổng quan</span>
+        </button>
+        ${canPb ? `
+          <button type="button" class="sb-item" data-sb-act="pocket-book" title="Sách đúc túi Sinh (10-11-12)">
+            <span class="sb-ico">📚</span><span class="sb-lbl">Sách đúc túi</span>${pbBadge}
+          </button>
+        ` : ''}
+        <div class="sb-group-lbl">Sinh học ${grade} (KNTT)</div>
+        ${grade === 12 ? coreTopics.map(t => `
+          <button type="button" class="sb-item ${state.activeTopicId === t.id && state.appMode === 'practice' ? 'active' : ''}" data-sb-topic="${escapeHtml(t.id)}" title="Chuyên đề ${t.order}: ${escapeHtml(t.title)}">
+            <span class="sb-ico">${t.icon}</span><span class="sb-lbl">${escapeHtml(t.shortTitle || t.title)}</span>
+          </button>
+        `).join('') : `
+          <button type="button" class="sb-item ${state.activeTopicId === 'review-hk1' && state.appMode === 'practice' ? 'active' : ''}" data-sb-act="open-hk1" title="Ôn tập cuối kỳ I Khối ${grade}">
+            <span class="sb-ico">📝</span><span class="sb-lbl">Ôn tập HK I (Lớp ${grade})</span>
+          </button>
+          <div class="sb-note">Các chuyên đề &amp; Sách đúc túi <strong>Sinh học ${grade}</strong> đang được biên soạn theo từng chương SGK KNTT.</div>
+        `}
+        <div class="sb-group-lbl">Ôn thi &amp; Đấu trường</div>
+        ${grade === 12 ? `
+          <button type="button" class="sb-item ${state.activeTopicId === 'review-hk1' && state.appMode === 'practice' ? 'active' : ''}" data-sb-act="open-hk1" title="Ôn tập cuối kỳ I (Khối 10–12)">
+            <span class="sb-ico">📝</span><span class="sb-lbl">Ôn tập HK I</span>
+          </button>
+        ` : ''}
+        <button type="button" class="sb-item ${state.appMode === 'challenge' ? 'active' : ''}" data-sb-act="challenge" title="Thử thách tính giờ">
+          <span class="sb-ico">⏱️</span><span class="sb-lbl">Thử thách</span>
+        </button>
+        <button type="button" class="sb-item" data-sb-act="arena" title="Đấu trường Sinh học Online">
+          <span class="sb-ico">⚔️</span><span class="sb-lbl">Đấu Online</span>
+        </button>
+        <button type="button" class="sb-item" data-sb-act="top10" title="Bảng xếp hạng Top 10">
+          <span class="sb-ico">🏆</span><span class="sb-lbl">Top 10</span>
+        </button>
+        <div class="sb-foot">
+          <button type="button" class="sb-collapse-btn" data-sb-act="toggle-collapse" title="Thu gọn / Mở rộng thanh bên">
+            <span>${state.sidebarCollapsed ? '»' : '«'}</span>
+            <span class="sb-collapse-txt">Thu gọn</span>
+          </button>
+        </div>
+      `;
+    }
+
+    sb.querySelectorAll('[data-sb-topic]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        closeMobileSidebar();
+        openTopic(btn.dataset.sbTopic);
+      });
+    });
+    sb.querySelectorAll('[data-sb-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.sbAct;
+        if (act === 'toggle-collapse') { toggleSidebar(); return; }
+        closeMobileSidebar();
+        if (act === 'home') openHomeDashboard();
+        else if (act === 'pocket-book') openPocketBookHelper();
+        else if (act === 'open-hk1') openHk1ForActiveGrade();
+        else if (act === 'challenge') {
+          tryEnterFullscreen();
+          state.challenge.topicId = 'all';
+          state.challenge.scopeId = 'all';
+          state.challenge.phase = 'setup';
+          setAppMode('challenge');
+        } else if (act === 'arena') {
+          if (window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
+        } else if (act === 'top10') openLeaderboardModal();
+        else if (act === 'portal-assign') ensureTeacherGate(() => openTeacherPortalModal('assign'));
+        else if (act === 'export') { if ($('btn-export')) $('btn-export').click(); }
+        else if (act === 'classroom') { if ($('btn-classroom-tools')) $('btn-classroom-tools').click(); }
+        else if (act === 'khbd') { if ($('btn-lesson-planner')) $('btn-lesson-planner').click(); }
+        else if (act === 'admin') { if ($('btn-admin')) $('btn-admin').click(); }
+        else if (act === 'edit-labels') { if ($('btn-admin-edit-labels')) $('btn-admin-edit-labels').click(); }
+      });
+    });
+  }
+
+  function renderMobileBottomNav() {
+    const nav = $('mobile-bottom-nav');
+    if (!nav) return;
+    const isTeacher = state.userRole === 'teacher';
+    const grade = getActiveGrade();
+    if (isTeacher) {
+      nav.innerHTML = `
+        <button type="button" class="mbn-item ${state.activeTopicId === 'home' ? 'active' : ''}" data-mbn="home"><span class="mbn-ico">🏠</span><span>Tổng quan</span></button>
+        <button type="button" class="mbn-item" data-mbn="portal-assign"><span class="mbn-ico">📤</span><span>Lớp học</span></button>
+        <button type="button" class="mbn-item ${state.activeTopicId === 'review-hk1' ? 'active' : ''}" data-mbn="open-hk1"><span class="mbn-ico">📝</span><span>Xưởng đề</span></button>
+        <button type="button" class="mbn-item" data-mbn="classroom"><span class="mbn-ico">🧰</span><span>Đứng lớp</span></button>
+      `;
+    } else {
+      nav.innerHTML = `
+        <button type="button" class="mbn-item ${state.activeTopicId === 'home' && state.appMode === 'practice' ? 'active' : ''}" data-mbn="home"><span class="mbn-ico">🏠</span><span>Tổng quan</span></button>
+        <button type="button" class="mbn-item ${state.activeTopicId !== 'home' && state.activeTopicId !== 'review-hk1' && state.appMode === 'practice' ? 'active' : ''}" data-mbn="topics"><span class="mbn-ico">🧭</span><span>Chuyên đề</span></button>
+        <button type="button" class="mbn-item ${state.activeTopicId === 'review-hk1' && state.appMode === 'practice' ? 'active' : ''}" data-mbn="open-hk1"><span class="mbn-ico">📝</span><span>Ôn thi ${grade}</span></button>
+        <button type="button" class="mbn-item ${state.appMode === 'challenge' ? 'active' : ''}" data-mbn="arena"><span class="mbn-ico">⚔️</span><span>Đấu trường</span></button>
+      `;
+    }
+    nav.querySelectorAll('[data-mbn]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.mbn;
+        closeMobileSidebar();
+        if (act === 'home') openHomeDashboard();
+        else if (act === 'topics') toggleSidebar();
+        else if (act === 'open-hk1') openHk1ForActiveGrade();
+        else if (act === 'arena') {
+          if (window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
+        } else if (act === 'portal-assign') ensureTeacherGate(() => openTeacherPortalModal('assign'));
+        else if (act === 'classroom') { if ($('btn-classroom-tools')) $('btn-classroom-tools').click(); }
+      });
+    });
+  }
+
+  function initQuickSearch() {
+    const input = $('shell-quick-search');
+    const box = $('shell-search-results');
+    if (!input || !box) return;
+
+    const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+    const renderResults = qRaw => {
+      const q = norm(qRaw).trim();
+      if (!q) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const topicHits = (TOPICS ? TOPICS.listRoadmap() : []).filter(t =>
+        norm(`${t.title} ${t.shortTitle} ${t.sgkUnit} ${t.summary}`).includes(q)
+      ).slice(0, 5);
+
+      const pbAccessible = Boolean(window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.canAccess && window.APP_POCKET_BOOK.canAccess());
+      const pbLessons = (pbAccessible && window.APP_POCKET_BOOK_TOC && Array.isArray(window.APP_POCKET_BOOK_TOC.LESSONS_LIST))
+        ? window.APP_POCKET_BOOK_TOC.LESSONS_LIST.filter(l => norm(`bai ${l.num} ${l.title} ${l.id}`).includes(q)).slice(0, 6)
+        : [];
+
+      const actionHits = [
+        { key: 'arena', icon: '⚔️', title: 'Đấu trường Sinh học Online', meta: 'Thách đấu bạn bè trực tiếp' },
+        { key: 'challenge', icon: '⏱️', title: 'Thử thách tính giờ', meta: 'Luyện phản xạ theo chủ đề' },
+        { key: 'top10', icon: '🏆', title: 'Bảng xếp hạng Top 10', meta: 'Xem điểm hôm nay & tổng XP' },
+        ...(state.userRole === 'teacher' ? [
+          { key: 'portal-assign', icon: '📤', title: 'Giao bài & Tiến độ lớp', meta: 'Tạo link/QR đợt giao mới' },
+          { key: 'classroom', icon: '🧰', title: 'Công cụ đứng lớp (8 tab)', meta: 'Gọi tên, sơ đồ ghế, slide, game' },
+          { key: 'khbd', icon: '📘', title: 'Soạn KHBD 2026', meta: 'Chuẩn CV 5512 & TT 02/2025' }
+        ] : [])
+      ].filter(a => norm(`${a.title} ${a.meta}`).includes(q)).slice(0, 3);
+
+      if (!topicHits.length && !pbLessons.length && !actionHits.length) {
+        box.innerHTML = `<div class="v2-search-empty">Không tìm thấy kết quả cho "<strong>${escapeHtml(qRaw)}</strong>".</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      box.innerHTML = `
+        ${topicHits.length ? `<div class="v2-search-group-lbl">Chuyên đề &amp; Ôn thi</div>` + topicHits.map(t => `
+          <button type="button" class="v2-search-item" data-qs-topic="${escapeHtml(t.id)}">
+            <span>${t.icon}</span>
+            <span><strong>${escapeHtml(t.title)}</strong><span class="v2-search-item-meta">${escapeHtml(t.sgkUnit || '')}</span></span>
+          </button>
+        `).join('') : ''}
+        ${pbLessons.length ? `<div class="v2-search-group-lbl">Sách đúc túi Sinh 12</div>` + pbLessons.map(l => `
+          <button type="button" class="v2-search-item" data-qs-pb="${escapeHtml(l.id)}">
+            <span>📖</span>
+            <span><strong>Bài ${escapeHtml(l.num || '')}: ${escapeHtml(l.title)}</strong><span class="v2-search-item-meta">Mở đọc trực tiếp trong Sách đúc túi</span></span>
+          </button>
+        `).join('') : ''}
+        ${actionHits.length ? `<div class="v2-search-group-lbl">Tính năng nhanh</div>` + actionHits.map(a => `
+          <button type="button" class="v2-search-item" data-qs-act="${escapeHtml(a.key)}">
+            <span>${a.icon}</span>
+            <span><strong>${escapeHtml(a.title)}</strong><span class="v2-search-item-meta">${escapeHtml(a.meta)}</span></span>
+          </button>
+        `).join('') : ''}
+      `;
+      box.classList.remove('hidden');
+
+      box.querySelectorAll('[data-qs-topic]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          box.classList.add('hidden');
+          input.value = '';
+          openTopic(btn.dataset.qsTopic);
+        });
+      });
+      box.querySelectorAll('[data-qs-pb]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          box.classList.add('hidden');
+          input.value = '';
+          if (window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.openLesson) {
+            window.APP_POCKET_BOOK.openLesson(btn.dataset.qsPb, 'read');
+          } else {
+            openPocketBookHelper();
+          }
+        });
+      });
+      box.querySelectorAll('[data-qs-act]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.qsAct;
+          box.classList.add('hidden');
+          input.value = '';
+          if (act === 'arena' && window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
+          else if (act === 'challenge') { state.challenge.topicId = 'all'; state.challenge.scopeId = 'all'; state.challenge.phase = 'setup'; setAppMode('challenge'); }
+          else if (act === 'top10') openLeaderboardModal();
+          else if (act === 'portal-assign') ensureTeacherGate(() => openTeacherPortalModal('assign'));
+          else if (act === 'classroom' && $('btn-classroom-tools')) $('btn-classroom-tools').click();
+          else if (act === 'khbd' && $('btn-lesson-planner')) $('btn-lesson-planner').click();
+        });
+      });
+    };
+
+    input.addEventListener('input', () => renderResults(input.value));
+    input.addEventListener('focus', () => { if (input.value.trim()) renderResults(input.value); });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { box.classList.add('hidden'); input.blur(); }
+      else if (e.key === 'Enter') {
+        const first = box.querySelector('.v2-search-item');
+        if (first) { e.preventDefault(); first.click(); }
+      }
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.v2-search-wrap')) box.classList.add('hidden');
+    });
+  }
+
+  function renderTeacherCockpit(wrap, tState) {
+    const isAdmin = Boolean(CLOUD && CLOUD.isSuperAdmin && CLOUD.isSuperAdmin());
+    const grade = getActiveGrade();
+    const canPb = Boolean(window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.canAccess && window.APP_POCKET_BOOK.canAccess());
+    const pbVis = canPb && window.APP_POCKET_BOOK.getVisibilityMode ? window.APP_POCKET_BOOK.getVisibilityMode() : 'all';
+    const statusBadge = isAdmin
+      ? '👑 Admin: lythanhthanh1990d@gmail.com'
+      : escapeHtml((tState && tState.statusLabel) || '👩‍🏫 Đang ở chế độ Giáo viên');
+
+    wrap.innerHTML = `
+      ${tState && tState.showRenewalWarning && !tState.isAdmin ? `
+        <div class="feedback-box error" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div>
+            <strong>⏳ Nhắc gia hạn tài khoản Giáo viên:</strong> Tài khoản (mã <code>${escapeHtml(tState.teacherCode)}</code>) chỉ còn <strong>${tState.daysRemaining} ngày</strong> sử dụng!
+          </div>
+          <button type="button" id="btn-hub-req-renew" class="small-btn primary-outline">📩 Xin gia hạn ngay</button>
+        </div>
+      ` : ''}
+      <section class="v2-tc-header">
+        <div>
+          <div class="v2-hero-kicker">${statusBadge}</div>
+          <h2>Bàn làm việc Giáo viên — Sinh học ${grade}</h2>
+          <p>Truy cập nhanh 4 nhóm công cụ giảng dạy, biên soạn đề chuẩn Bộ GD&amp;ĐT và theo dõi tiến độ lớp học.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="v2-btn-cta is-primary" id="tc-quick-assign">📤 Giao bài mới</button>
+          <button type="button" class="v2-btn-cta" style="background:rgba(255,255,255,0.18);color:#fff" id="tc-quick-preview">👁️ Xem như HS</button>
+        </div>
+      </section>
+
+      ${isAdmin ? `
+        <div class="v2-tc-admin-bar">
+          <strong>🔐 Khu vực Quản trị Hệ thống (Super Admin)</strong>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button type="button" class="small-btn primary-outline" id="tc-open-admin">🔐 Mở bảng Quản trị</button>
+            <button type="button" class="small-btn" id="tc-edit-labels">✏️ Sửa tên trực tiếp</button>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="v2-tc-grid">
+        <article class="v2-tc-card">
+          <div class="v2-tc-card-head">
+            <div class="v2-tc-ico">📤</div>
+            <div>
+              <h3>1. Giao bài &amp; Tiến độ lớp học</h3>
+              <p>Tạo đợt giao link/QR chuẩn ISO, theo dõi điểm thi thử, số câu đã làm &amp; nhận xét tự động từng học sinh.</p>
+            </div>
+          </div>
+          <div class="v2-tc-actions">
+            <button type="button" class="ctrl-btn export-primary" id="tc-act-assign" style="min-height:34px;padding:4px 12px;font-size:0.82rem">📤 Giao bài cho lớp</button>
+            <button type="button" class="small-btn" id="tc-act-class">📊 Tiến độ lớp</button>
+            <button type="button" class="small-btn" id="tc-act-qstats">📈 Thống kê câu</button>
+          </div>
+        </article>
+
+        <article class="v2-tc-card">
+          <div class="v2-tc-card-head">
+            <div class="v2-tc-ico">📝</div>
+            <div>
+              <h3>2. Xưởng Đề AI &amp; Xuất Word/PDF</h3>
+              <p>Soạn đề theo ma trận CV 7991, tách đề Word/PDF bằng AI, quản lý kho câu hỏi riêng và xuất 1–4 mã đề.</p>
+            </div>
+          </div>
+          <div class="v2-tc-actions">
+            <button type="button" class="ctrl-btn export-primary" id="tc-act-hk1" style="min-height:34px;padding:4px 12px;font-size:0.82rem">📝 Mở Xưởng Đề (Lớp ${grade})</button>
+            <button type="button" class="small-btn" id="tc-act-export">🖨️ Xuất Word/PDF</button>
+          </div>
+        </article>
+
+        <article class="v2-tc-card">
+          <div class="v2-tc-card-head">
+            <div class="v2-tc-ico">🧰</div>
+            <div>
+              <h3>3. Công cụ đứng lớp &amp; KHBD 2026</h3>
+              <p>Danh sách lớp, Sơ đồ chỗ ngồi, Gọi tên (Vòng quay/Đua vịt/Bóng bay), Mini-game, Slide nền ADN &amp; KHBD CV 5512/STEM.</p>
+            </div>
+          </div>
+          <div class="v2-tc-actions">
+            <button type="button" class="ctrl-btn export-primary" id="tc-act-classroom" style="min-height:34px;padding:4px 12px;font-size:0.82rem">🧰 Công cụ lớp (8 tab)</button>
+            <button type="button" class="small-btn" id="tc-act-khbd">📘 Soạn KHBD 2026</button>
+          </div>
+        </article>
+
+        <article class="v2-tc-card">
+          <div class="v2-tc-card-head">
+            <div class="v2-tc-ico">📚</div>
+            <div>
+              <h3>4. Sách đúc túi &amp; Ngân hàng câu hỏi</h3>
+              <p>Mở bộ Sách đúc túi 3D (35 bài, 18 mô phỏng), 6 chuyên đề Lớp 12 hoặc tài khoản &amp; đổi câu 1:1.</p>
+            </div>
+          </div>
+          <div class="v2-tc-actions">
+            ${canPb ? `<button type="button" class="ctrl-btn export-primary" id="tc-act-pb" style="min-height:34px;padding:4px 12px;font-size:0.82rem">📚 Mở Sách đúc túi${pbVis === 'admin' ? ' 🔒' : ''}</button>` : ''}
+            <button type="button" class="small-btn" id="tc-act-account">👤 Tài khoản &amp; Đổi câu</button>
+            <button type="button" class="small-btn" id="tc-act-projector">📽️ Trình chiếu</button>
+          </div>
+        </article>
+      </div>
+
+      <section class="v2-panel">
+        <div class="v2-panel-head" style="margin-bottom:8px">
+          <div>
+            <h3>📚 Truy cập nhanh 6 Chuyên đề Sinh học 12 (chuẩn KNTT)</h3>
+            <p>Mở trực tiếp để giảng dạy, trình chiếu mô phỏng hoặc trích xuất phiếu luyện tập theo bài.</p>
+          </div>
+        </div>
+        <div class="v2-topic-grid-3x2">
+          ${TOPICS.listRoadmap().filter(t => t.id !== 'review-hk1').map(t => `
+            <article class="v2-topic-card" data-hub-open="${escapeHtml(t.id)}">
+              <div class="v2-topic-card-top">
+                <div class="v2-topic-ico-box">${t.icon}</div>
+                <span class="v2-topic-meta-chip">${escapeHtml(t.metaBadge || '')}</span>
+              </div>
+              <div class="v2-topic-unit">${escapeHtml(t.sgkUnit || '')}</div>
+              <h4>Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+    `;
+
+    if ($('btn-hub-req-renew') && CLOUD) {
+      $('btn-hub-req-renew').onclick = async () => {
+        const res = await CLOUD.requestTeacherRenewal('Yêu cầu gia hạn từ Bàn làm việc GV');
+        if (res.ok) { $('btn-hub-req-renew').textContent = '✅ Đã gửi yêu cầu'; $('btn-hub-req-renew').disabled = true; }
+      };
+    }
+    if ($('tc-quick-assign')) $('tc-quick-assign').onclick = () => ensureTeacherGate(() => openTeacherPortalModal('assign'));
+    if ($('tc-quick-preview')) $('tc-quick-preview').onclick = () => { if ($('btn-switch-role')) $('btn-switch-role').click(); };
+    if ($('tc-open-admin')) $('tc-open-admin').onclick = () => { if ($('btn-admin')) $('btn-admin').click(); };
+    if ($('tc-edit-labels')) $('tc-edit-labels').onclick = () => { if ($('btn-admin-edit-labels')) $('btn-admin-edit-labels').click(); };
+    if ($('tc-act-assign')) $('tc-act-assign').onclick = () => ensureTeacherGate(() => openTeacherPortalModal('assign'));
+    if ($('tc-act-class')) $('tc-act-class').onclick = () => ensureTeacherGate(() => openTeacherPortalModal('class'));
+    if ($('tc-act-qstats')) $('tc-act-qstats').onclick = () => ensureTeacherGate(() => openTeacherPortalModal('qstats'));
+    if ($('tc-act-hk1')) $('tc-act-hk1').onclick = () => openHk1ForActiveGrade();
+    if ($('tc-act-export')) $('tc-act-export').onclick = () => { if ($('btn-export')) $('btn-export').click(); };
+    if ($('tc-act-classroom')) $('tc-act-classroom').onclick = () => { if ($('btn-classroom-tools')) $('btn-classroom-tools').click(); };
+    if ($('tc-act-khbd')) $('tc-act-khbd').onclick = () => { if ($('btn-lesson-planner')) $('btn-lesson-planner').click(); };
+    if ($('tc-act-pb')) $('tc-act-pb').onclick = openPocketBookHelper;
+    if ($('tc-act-account')) $('tc-act-account').onclick = () => { if ($('btn-teacher-account')) $('btn-teacher-account').click(); };
+    if ($('tc-act-projector')) $('tc-act-projector').onclick = () => { if ($('btn-projector')) $('btn-projector').click(); };
+    wrap.querySelectorAll('[data-hub-open]').forEach(el => {
+      el.onclick = () => openTopic(el.dataset.hubOpen);
+    });
   }
 
   function renderHubDashboard() {
@@ -472,126 +1010,155 @@ window.APP_SHELL = (function () {
     if (!wrap || !TOPICS) return;
     const stu = STUDENT ? STUDENT.getActiveProfile() : null;
     const rank = stu ? stu.rank : { level: 1, icon: '🌱', title: 'Tập sự Sinh học', progressPct: 0, xpToNext: 40 };
-    const roadmap = TOPICS.listRoadmap();
-    const readyTopics = TOPICS.getReadyTopics();
-
+    const grade = getActiveGrade();
+    const coreTopics = TOPICS.listRoadmap().filter(t => t.id !== 'review-hk1');
     const tState = (state.userRole === 'teacher' && CLOUD && CLOUD.getCachedTeacherState)
       ? CLOUD.getCachedTeacherState()
       : null;
 
+    if (state.userRole === 'teacher') {
+      renderTeacherCockpit(wrap, tState);
+      return;
+    }
+
+    const canPb = Boolean(window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.canAccess && window.APP_POCKET_BOOK.canAccess());
+    const pbVis = canPb && window.APP_POCKET_BOOK.getVisibilityMode ? window.APP_POCKET_BOOK.getVisibilityMode() : 'all';
+    const gradeChapters = grade === 12 ? [] : (TOPICS.getGradeChapters ? TOPICS.getGradeChapters(grade) : []);
+    const primaryContinueTopic = grade === 12 ? 'molecular' : 'review-hk1';
+    const primaryContinueLabel = grade === 12 ? '▶ Vào học Sinh 12' : `▶ Ôn HK I Lớp ${grade}`;
+
     wrap.innerHTML = `
-      ${tState && tState.showRenewalWarning && !tState.isAdmin ? `
-        <div class="feedback-box error" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <div>
-            <strong>⏳ Nhắc gia hạn tài khoản Giáo viên:</strong> Tài khoản (mã <code>${escapeHtml(tState.teacherCode)}</code>) chỉ còn <strong>${tState.daysRemaining} ngày</strong> sử dụng!
-            <div style="font-size:0.82rem;margin-top:2px">Liên hệ Admin: <strong>${escapeHtml((CLOUD.getCachedPlatformSettings().renewalContact) || (ANALYTICS.getAdminConfig().renewalContact) || 'lythanhthanh1990d@gmail.com')}</strong></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" id="btn-hub-req-renew" class="small-btn primary-outline">📩 Xin gia hạn ngay</button>
-            <button type="button" id="btn-hub-open-portal" class="small-btn">📊 Lớp & Link GV</button>
-          </div>
+      <section class="v2-hero-bar">
+        <div class="v2-hero-left">
+          <div class="v2-hero-kicker" data-ui-label-key="hub_hero_badge">📚 Sinh học ${grade} • Kết nối tri thức với cuộc sống</div>
+          <h2 data-ui-label-key="hub_hero_greeting">${escapeHtml(formatHeroGreeting(getUiLabel('hub_hero_greeting'), stu))}</h2>
+          <p data-ui-label-key="hub_hero_desc">${escapeHtml(getUiLabel('hub_hero_desc'))}</p>
         </div>
-      ` : ''}
-      <section class="hub-hero-card">
-        <div class="hub-hero-main">
-          <div class="hub-hero-badge" data-ui-label-key="hub_hero_badge">${escapeHtml(getUiLabel('hub_hero_badge'))}</div>
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-            <h2 data-ui-label-key="hub_hero_greeting">${escapeHtml(formatHeroGreeting(getUiLabel('hub_hero_greeting'), stu))}</h2>
-            <button type="button" id="btn-hub-desc-toggle" class="mobile-desc-toggle" aria-expanded="false">ℹ️ Mô tả</button>
-          </div>
-          <p id="hub-hero-desc" class="mobile-collapsible-desc" data-ui-label-key="hub_hero_desc">${escapeHtml(getUiLabel('hub_hero_desc'))}</p>
-          <div class="hub-hero-actions">
-            <button type="button" id="btn-hub-quick-pedigree" class="ctrl-btn export-primary" data-ui-label-key="hub_btn_pedigree">${escapeHtml(getUiLabel('hub_btn_pedigree'))}</button>
-            <button type="button" id="btn-hub-quick-hk1" class="ctrl-btn" style="background:linear-gradient(135deg,#16a34a,#0d9488)" data-ui-label-key="hub_btn_hk1">${escapeHtml(getUiLabel('hub_btn_hk1'))}</button>
-            <button type="button" id="btn-hub-quick-challenge" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)" data-ui-label-key="hub_btn_challenge">${escapeHtml(getUiLabel('hub_btn_challenge'))}</button>
-            <button type="button" id="btn-hub-quick-arena" class="ctrl-btn" style="background:linear-gradient(135deg,#7c3aed,#ec4899)" title="Mở Sảnh Đấu trường Sinh học Online — Thách đấu bạn bè trực tiếp">⚔️ Đấu Online</button>
-            <button type="button" id="btn-hub-quick-top10" class="ctrl-btn" style="background:rgba(255,255,255,0.18)" data-ui-label-key="hub_btn_top10">${escapeHtml(getUiLabel('hub_btn_top10'))}</button>
-          </div>
-        </div>
-        <div class="hub-hero-stats">
-          <div class="hub-stat-head">
-            <span class="hub-stat-avatar">${rank.icon}</span>
-            <div>
-              <div style="font-weight:800;font-size:1rem">Lv.${rank.level} • ${escapeHtml(rank.title)}</div>
-              <div style="font-size:0.8rem;color:#bae6fd">${stu ? `${stu.xp} XP tổng • Hôm nay: +${stu.dailyXp || 0} XP` : '0 XP'}</div>
+        <div class="v2-hero-right">
+          <div class="v2-xp-mini">
+            <div class="v2-xp-mini-top">
+              <span>${rank.icon} Lv.${rank.level} • ${escapeHtml(rank.title)}</span>
+              <span>${stu ? stu.xp : 0} XP</span>
+            </div>
+            <div class="xp-bar-track" style="margin:0"><div class="xp-bar-fill" style="width:${rank.progressPct}%"></div></div>
+            <div class="v2-xp-mini-sub">
+              <span>${rank.next ? `Còn ${rank.xpToNext} XP lên Lv.${rank.next.level}` : 'Đỉnh Lv.12!'}</span>
+              <span>Chuỗi: ${stu ? (stu.streak || 0) : 0} 🔥</span>
             </div>
           </div>
-          <div class="xp-bar-track" style="margin:10px 0 6px"><div class="xp-bar-fill" style="width:${rank.progressPct}%"></div></div>
-          <div style="font-size:0.78rem;color:#e0f2fe;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <span>${rank.next ? `Còn ${rank.xpToNext} XP lên Lv.${rank.next.level}` : 'Đã đạt đỉnh Lv.12!'}</span>
-            <span>Chuỗi đúng: ${stu ? (stu.streak || 0) : 0} 🔥</span>
+          <div class="v2-hero-ctas">
+            <button type="button" id="btn-hub-quick-continue" class="v2-btn-cta is-primary">${primaryContinueLabel}</button>
+            <button type="button" id="btn-hub-quick-arena" class="v2-btn-cta is-arena" title="Mở Sảnh Đấu trường Sinh học Online">⚔️ Đấu Online</button>
           </div>
         </div>
       </section>
 
-      ${window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.renderHubBannerHtml ? window.APP_POCKET_BOOK.renderHubBannerHtml() : ''}
-
-      <section class="hub-section" id="hub-teacher-feed-section" style="margin-top:14px">
-        <div class="section-title-row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap">
-          <div>
-            <h3 style="margin:0;font-size:1.08rem" data-ui-label-key="hub_feed_title">${escapeHtml(getUiLabel('hub_feed_title', '📌 Đề thi thử & Luyện tập từ Giáo viên'))}</h3>
-            <p class="helper-text" style="margin:2px 0 0;font-size:0.82rem" data-ui-label-key="hub_feed_desc">${escapeHtml(getUiLabel('hub_feed_desc', 'Chọn đúng khối lớp để làm đề thầy/cô giao. Đề của lớp mình luôn hiển thị trên cùng.'))}</p>
-          </div>
-          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-            ${[10, 11, 12].map(g => {
-              const curG = STUDENT && STUDENT.getGrade ? STUDENT.getGrade() : 12;
-              return `<button type="button" class="small-btn ${curG === g ? 'primary-outline' : ''}" data-feed-grade="${g}" style="min-height:30px;padding:2px 10px;font-weight:${curG === g ? '800' : '600'}">Khối ${g}</button>`;
-            }).join('')}
+      <div class="v2-tier2-grid">
+        <section class="v2-panel" id="hub-teacher-feed-section">
+          <div class="v2-panel-head">
+            <div>
+              <h3 data-ui-label-key="hub_feed_title">${escapeHtml(getUiLabel('hub_feed_title', '📌 Đề thi thử & Luyện tập từ Giáo viên'))}</h3>
+              <p data-ui-label-key="hub_feed_desc">Hiển thị đề Khối ${grade} — đề lớp mình luôn ưu tiên trên cùng.</p>
+            </div>
             <button type="button" id="btn-hub-feed-refresh" class="small-btn" style="min-height:30px;padding:2px 8px" title="Tải lại danh sách đề">🔄</button>
           </div>
-        </div>
-        <div id="hub-teacher-feed-body">
-          <p class="helper-text" style="margin:0">⏳ Đang tải đề thi thử &amp; luyện tập mới nhất...</p>
-        </div>
-      </section>
-
-      <section class="hub-section">
-        <div class="section-title-row" style="margin-bottom:12px">
-          <div>
-            <h3 style="margin:0;font-size:1.15rem" data-ui-label-key="hub_roadmap_title">${escapeHtml(getUiLabel('hub_roadmap_title'))}</h3>
-            <p class="helper-text" style="margin:2px 0 0" data-ui-label-key="hub_roadmap_sub">${escapeHtml(getUiLabel('hub_roadmap_sub').replace(/\{ready\}/g, String(readyTopics.length)).replace(/\{total\}/g, String(roadmap.length)))}</p>
+          <div id="hub-teacher-feed-body">
+            <p class="helper-text" style="margin:0">⏳ Đang tải đề thi thử &amp; luyện tập mới nhất...</p>
           </div>
-          ${state.userRole === 'teacher' ? ((CLOUD && CLOUD.isSuperAdmin()) ? '<span class="badge purple">👑 Admin: lythanhthanh1990d@gmail.com</span>' : `<span class="badge ${(tState && tState.badgeColor) || 'green'}">${escapeHtml((tState && tState.statusLabel) || '👩‍🏫 Đang ở chế độ Giáo viên')}</span>`) : ''}
-        </div>
+        </section>
 
-        <div class="hub-topic-grid">
-          ${roadmap.map(t => {
-            const ready = TOPICS.isReady(t.id);
-            const progInfo = ready && typeof t.getProgressSummary === 'function'
-              ? t.getProgressSummary(STUDENT)
-              : null;
-            return `
-              <article class="hub-topic-card ${ready ? 'is-ready' : 'is-soon'}">
-                <div class="hub-topic-top">
-                  <div class="hub-topic-icon">${t.icon}</div>
-                  <span class="badge ${ready ? 'green' : 'amber'}">${ready ? '🟢 Sẵn sàng' : '🚧 Sắp ra mắt'}</span>
+        <div class="v2-side-stack">
+          ${canPb ? `
+            <article id="pb-hub-banner" class="v2-feature-card is-pb" role="button" tabindex="0" aria-label="Mở Sách đúc túi Sinh (10-11-12)">
+              <div>
+                <div class="v2-feature-top" style="margin-bottom:4px">
+                  <h4>📚 Sách đúc túi Sinh (10–11–12)</h4>
+                  ${pbVis === 'admin' ? '<span class="v2-feature-pill">🔒 Chỉ Admin</span>' : (pbVis === 'teachers' ? '<span class="v2-feature-pill">GV &amp; Admin</span>' : '<span class="v2-feature-pill">35 bài • 18 mô phỏng</span>')}
                 </div>
-                <div class="hub-topic-unit" data-ui-label-key="topic_${escapeHtml(t.id)}_unit">${escapeHtml(getUiLabel(`topic_${t.id}_unit`, t.sgkUnit || ''))}</div>
-                <h4 class="hub-topic-title" data-ui-label-key="topic_${escapeHtml(t.id)}_title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
-                <p class="hub-topic-desc" data-ui-label-key="topic_${escapeHtml(t.id)}_summary">${escapeHtml(getUiLabel(`topic_${t.id}_summary`, t.summary || ''))}</p>
-                ${progInfo ? `
-                  <div class="hub-topic-progress">
-                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px">
-                      <span data-ui-label-key="topic_${escapeHtml(t.id)}_prog">${escapeHtml(getUiLabel(`topic_${t.id}_prog`, progInfo.label))}</span>
-                      <strong>${progInfo.done}/${progInfo.total}</strong>
-                    </div>
-                    <div class="bar-track"><div class="bar-fill" style="width:${progInfo.pct}%"></div></div>
-                  </div>
-                ` : `
-                  <div class="hub-topic-tags">
-                    ${(t.plannedFeatures || []).slice(0, 2).map(f => `<span class="pill">${escapeHtml(f)}</span>`).join('')}
-                  </div>
-                `}
-                <div class="hub-topic-foot">
-                  <button type="button" class="${ready ? 'ctrl-btn export-primary' : 'small-btn'}" data-hub-open="${escapeHtml(t.id)}" style="width:100%;justify-content:center" data-ui-label-key="${ready ? 'hub_topic_open_btn' : 'hub_topic_soon_btn'}">
-                    ${escapeHtml(getUiLabel(ready ? 'hub_topic_open_btn' : 'hub_topic_soon_btn'))}
-                  </button>
-                </div>
-              </article>
-            `;
-          }).join('')}
+                <p>Lật trang 3D, đúng 3 Phần – 8 Chương – 35 Bài SGK Sinh 12 KNTT kèm Ôn tập chương riêng.</p>
+              </div>
+              <div class="v2-feature-foot">
+                <span class="v2-feature-pill">Đồng bộ ngân hàng</span>
+                <span class="v2-feature-go" id="btn-pb-hub-open">Mở kệ sách →</span>
+              </div>
+            </article>
+          ` : ''}
+          <article id="btn-hub-quick-hk1" class="v2-feature-card is-hk1" role="button" tabindex="0">
+            <div>
+              <div class="v2-feature-top" style="margin-bottom:4px">
+                <h4>📝 Ôn tập &amp; Thi thử Cuối kỳ I (Lớp ${grade})</h4>
+                <span class="v2-feature-pill">100+ câu</span>
+              </div>
+              <p>Đề thi thử tính giờ, luyện theo 4 dạng thức THPT 2025 &amp; kho đề sưu tầm trường Chuyên / Sở GD&amp;ĐT.</p>
+            </div>
+            <div class="v2-feature-foot">
+              <span class="v2-feature-pill">Khối 10 • 11 • 12</span>
+              <span class="v2-feature-go">Vào ôn ngay →</span>
+            </div>
+          </article>
         </div>
-      </section>
+      </div>
+
+      ${grade === 12 ? `
+        <section>
+          <div class="v2-section-head">
+            <div>
+              <h3 data-ui-label-key="hub_roadmap_title">${escapeHtml(getUiLabel('hub_roadmap_title'))}</h3>
+              <p data-ui-label-key="hub_roadmap_sub">${escapeHtml(getUiLabel('hub_roadmap_sub').replace(/\{ready\}/g, String(coreTopics.length)).replace(/\{total\}/g, String(coreTopics.length)))}</p>
+            </div>
+            <button type="button" id="btn-hub-quick-challenge" class="small-btn primary-outline" style="min-height:32px;padding:3px 12px;font-weight:700">⏱️ Thử thách tổng hợp</button>
+          </div>
+          <div class="v2-topic-grid-3x2">
+            ${coreTopics.map(t => {
+              const ready = TOPICS.isReady(t.id);
+              const progInfo = ready && typeof t.getProgressSummary === 'function' ? t.getProgressSummary(STUDENT) : null;
+              return `
+                <article class="v2-topic-card" data-hub-open="${escapeHtml(t.id)}" role="button" tabindex="0">
+                  <div class="v2-topic-card-top">
+                    <div class="v2-topic-ico-box">${t.icon}</div>
+                    <span class="v2-topic-meta-chip">${escapeHtml(t.metaBadge || (progInfo ? `${progInfo.total} câu` : ''))}</span>
+                  </div>
+                  <div class="v2-topic-unit" data-ui-label-key="topic_${escapeHtml(t.id)}_unit">${escapeHtml(getUiLabel(`topic_${t.id}_unit`, t.sgkUnit || ''))}</div>
+                  <h4 data-ui-label-key="topic_${escapeHtml(t.id)}_title">Chuyên đề ${t.order}: ${escapeHtml(t.title)}</h4>
+                  <p data-ui-label-key="topic_${escapeHtml(t.id)}_summary">${escapeHtml(getUiLabel(`topic_${t.id}_summary`, t.summary || ''))}</p>
+                  ${progInfo ? `
+                    <div class="v2-topic-prog">
+                      <div class="v2-topic-prog-row">
+                        <span data-ui-label-key="topic_${escapeHtml(t.id)}_prog">${escapeHtml(getUiLabel(`topic_${t.id}_prog`, progInfo.label))}</span>
+                        <strong>${progInfo.done}/${progInfo.total}</strong>
+                      </div>
+                      <div class="bar-track"><div class="bar-fill" style="width:${progInfo.pct}%"></div></div>
+                    </div>
+                  ` : ''}
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      ` : `
+        <section>
+          <div class="v2-section-head">
+            <div>
+              <h3>🗺️ Khung Chương SGK Sinh học ${grade} (KNTT)</h3>
+              <p>Hiện đã mở đầy đủ <strong>Ôn tập HK I &amp; Đề thầy/cô giao</strong> ở trên; các chuyên đề &amp; Sách đúc túi từng chương sẽ cập nhật lần lượt.</p>
+            </div>
+            <button type="button" id="btn-hub-quick-challenge" class="small-btn primary-outline" style="min-height:32px;padding:3px 12px;font-weight:700">⏱️ Thử thách Lớp ${grade}</button>
+          </div>
+          <div class="v2-topic-grid-3x2">
+            ${gradeChapters.map(ch => `
+              <article class="v2-soon-card">
+                <div class="v2-soon-card-top">
+                  <div class="v2-topic-ico-box">${ch.icon}</div>
+                  <span class="v2-soon-badge">Đang biên soạn</span>
+                </div>
+                <div class="v2-topic-unit">${escapeHtml(ch.unit)} • ${escapeHtml(ch.lessons)}</div>
+                <h4>${escapeHtml(ch.title)}</h4>
+                <p>${escapeHtml(ch.desc)}</p>
+              </article>
+            `).join('')}
+          </div>
+        </section>
+      `}
     `;
 
     if ($('btn-hub-req-renew') && CLOUD) {
@@ -713,18 +1280,23 @@ window.APP_SHELL = (function () {
       $('btn-hub-feed-refresh').onclick = () => loadAndRenderHubTeacherFeed();
     }
     loadAndRenderHubTeacherFeed();
-    $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
-    if ($('btn-hub-quick-hk1')) $('btn-hub-quick-hk1').onclick = () => openTopic('review-hk1');
+    if ($('btn-hub-quick-continue')) {
+      $('btn-hub-quick-continue').onclick = () => {
+        if (primaryContinueTopic === 'review-hk1') openHk1ForActiveGrade();
+        else openTopic(primaryContinueTopic);
+      };
+    }
+    if ($('btn-hub-quick-pedigree')) $('btn-hub-quick-pedigree').onclick = () => openTopic('pedigree');
+    if ($('btn-hub-quick-hk1')) {
+      $('btn-hub-quick-hk1').onclick = openHk1ForActiveGrade;
+      $('btn-hub-quick-hk1').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHk1ForActiveGrade(); } };
+    }
     if ($('btn-hub-quick-arena')) {
       $('btn-hub-quick-arena').onclick = () => {
         if (window.APP_DUEL_ARENA && window.APP_DUEL_ARENA.open) window.APP_DUEL_ARENA.open();
       };
     }
-    const openPocketBookFn = () => {
-      if (window.APP_POCKET_BOOK && window.APP_POCKET_BOOK.open) {
-        window.APP_POCKET_BOOK.open({ onOpenTopic: (tid) => openTopic(tid) });
-      }
-    };
+    const openPocketBookFn = openPocketBookHelper;
     if ($('pb-hub-banner')) {
       $('pb-hub-banner').onclick = (e) => {
         if (e.target && e.target.id === 'btn-pb-hub-open') return;
@@ -738,20 +1310,30 @@ window.APP_SHELL = (function () {
       };
     }
     if ($('btn-pb-hub-open')) $('btn-pb-hub-open').onclick = openPocketBookFn;
-    $('btn-hub-quick-challenge').onclick = () => {
-      tryEnterFullscreen();
-      state.challenge.topicId = 'all';
-      state.challenge.scopeId = 'all';
-      state.challenge.phase = 'setup';
-      setAppMode('challenge');
-    };
-    $('btn-hub-quick-top10').onclick = openLeaderboardModal;
+    if ($('btn-hub-quick-challenge')) {
+      $('btn-hub-quick-challenge').onclick = () => {
+        tryEnterFullscreen();
+        state.challenge.topicId = 'all';
+        state.challenge.scopeId = 'all';
+        state.challenge.phase = 'setup';
+        setAppMode('challenge');
+      };
+    }
+    if ($('btn-hub-quick-top10')) $('btn-hub-quick-top10').onclick = openLeaderboardModal;
 
     wrap.querySelectorAll('[data-hub-open]').forEach(btn => {
       btn.onclick = () => {
         const tid = btn.dataset.hubOpen;
         if (TOPICS.isReady(tid)) openTopic(tid);
         else openUpcomingTopicModal(tid);
+      };
+      btn.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const tid = btn.dataset.hubOpen;
+          if (TOPICS.isReady(tid)) openTopic(tid);
+          else openUpcomingTopicModal(tid);
+        }
       };
     });
   }
@@ -769,7 +1351,7 @@ window.APP_SHELL = (function () {
 
     const lbl = $('role-switch-label');
     const icon = $('role-switch-icon');
-    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Xem đề' : 'Về giao diện GV';
+    if (lbl) lbl.textContent = state.userRole === 'teacher' ? 'Xem như HS' : 'Về giao diện GV';
     if (icon) icon.textContent = state.userRole === 'teacher' ? '👁️' : '↩️';
 
     if (state.userRole === 'student') {
@@ -794,6 +1376,8 @@ window.APP_SHELL = (function () {
       }
     }
     if (state.activeTopicId === 'home') renderHubDashboard();
+    renderSidebar();
+    renderMobileBottomNav();
     renderTeacherRefBanner();
   }
 
@@ -818,6 +1402,7 @@ window.APP_SHELL = (function () {
     if (state.appMode === 'challenge') {
       if (hubEl) hubEl.classList.add('hidden');
       if (mountEl) mountEl.classList.add('hidden');
+      if (window.innerWidth > 860) setSidebarCollapsed(true, false);
       if (mountedTopicId && TOPICS) {
         const mod = TOPICS.get(mountedTopicId);
         if (mod && typeof mod.onEnterChallenge === 'function') mod.onEnterChallenge();
@@ -833,6 +1418,8 @@ window.APP_SHELL = (function () {
         if (mountEl) mountEl.classList.remove('hidden');
       }
     }
+    renderSidebar();
+    renderMobileBottomNav();
 
     document.querySelectorAll('[data-appmode]').forEach(btn => {
       const isAct = btn.dataset.appmode === state.appMode;
@@ -4635,17 +5222,41 @@ window.APP_SHELL = (function () {
       });
     }
 
+    if ($('btn-sidebar-toggle')) {
+      $('btn-sidebar-toggle').addEventListener('click', toggleSidebar);
+    }
+    if ($('sidebar-backdrop')) {
+      $('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+    }
+    document.querySelectorAll('#global-grade-switch [data-global-grade]').forEach(btn => {
+      btn.addEventListener('click', () => setActiveGrade(btn.dataset.globalGrade));
+    });
+    initQuickSearch();
+
     if ($('btn-nav-toggle') && $('topbar-menu')) {
-      $('btn-nav-toggle').addEventListener('click', () => {
+      $('btn-nav-toggle').addEventListener('click', e => {
+        e.stopPropagation();
         const menu = $('topbar-menu');
         const isOpen = menu.classList.toggle('open');
         $('btn-nav-toggle').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       });
       $('topbar-menu').querySelectorAll('button').forEach(btn => {
+        if (btn.id === 'btn-admin-more') return;
         btn.addEventListener('click', () => {
           $('topbar-menu').classList.remove('open');
           $('btn-nav-toggle').setAttribute('aria-expanded', 'false');
         });
+      });
+      document.addEventListener('click', e => {
+        if (!e.target.closest('.v2-util-wrap') && !e.target.closest('.theme-picker-popover')) {
+          $('topbar-menu').classList.remove('open');
+          $('btn-nav-toggle').setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    if ($('btn-sound-toggle-menu')) {
+      $('btn-sound-toggle-menu').addEventListener('click', () => {
+        if ($('btn-sound-toggle')) $('btn-sound-toggle').click();
       });
     }
 
@@ -4957,6 +5568,10 @@ window.APP_SHELL = (function () {
       const sp = new URLSearchParams(window.location.search);
       state.pendingSetId = sp.get('set') || '';
       state.pendingTopicId = sp.get('tpc') || (state.pendingSetId ? 'review-hk1' : '');
+      const urlG = Number(sp.get('grade'));
+      if (urlG === 10 || urlG === 11 || urlG === 12) {
+        if (STUDENT && STUDENT.setGrade) STUDENT.setGrade(urlG);
+      }
     } catch (e) {}
     if (ANALYTICS) ANALYTICS.initSession();
     renderTeacherRefBanner();
@@ -4966,6 +5581,7 @@ window.APP_SHELL = (function () {
     applyPlatformLabels();
     if (EXPORT) EXPORT.bindEvents(() => ({ activeTopicId: state.activeTopicId }));
     setUserRole('student');
+    syncGlobalGradeSwitchUI();
     openHomeDashboard();
     updateSoundUI();
     renderStudentPill();
@@ -4990,7 +5606,7 @@ window.APP_SHELL = (function () {
     hub_btn_challenge: '⏱️ Thử thách',
     hub_btn_top10: '🏆 Top 10',
     hub_roadmap_title: '🗺️ Lộ trình 6 Chuyên đề Sinh học 12 (KNTT)',
-    hub_roadmap_sub: 'Hiện đã mở khóa {ready}/{total} chuyên đề tương tác hoàn chỉnh. Các chuyên đề tiếp theo đang được cập nhật lần lượt.',
+    hub_roadmap_sub: 'Bám sát cấu trúc SGK Kết nối tri thức • Đồng bộ câu hỏi 2 chiều với Sách đúc túi.',
     hub_feed_title: '📌 Đề thi thử & Luyện tập từ Giáo viên',
     hub_feed_desc: 'Chọn đúng khối lớp để làm đề thầy/cô giao. Đề của lớp mình luôn hiển thị trên cùng.',
     hub_topic_open_btn: '🚀 Mở chuyên đề ngay',

@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261227-3e1db026` *(built `2026-12-27`, đã push `origin/main` — **35/35 bài Sinh 12 KNTT**, **`188 trang`**, **`18 mô phỏng`**, **`24 thuật ngữ`**, CĐ 1 **`115 câu`**, **`audit_pocket_book_quizzes.py`: `PASS`**)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261227-2e529065` *(ĐÃ PUSH `origin/main` — hoàn tất **App Shell v2 đa khối 10–11–12** + **Đợt 1 Bridge & CĐ 1–2 PASS**; khóa tạm `'admin'` cho Sách đúc túi)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -37,8 +37,8 @@
 ### B. 7 Chuyên Đề (`js/modules/`)
 | Chuyên đề | Tệp Logic | Tệp Dữ liệu gốc + Mở rộng (100 câu) |
 | :--- | :--- | :--- |
-| **1. Di truyền phân tử** | `molecular/molecular-module.js` | `molecular-data.js` + `molecular-extra.js` (115 câu, có 15 câu `biotech` Bài 5) |
-| **2. NST & Quy luật DT** | `inheritance/inheritance-module.js` | `inheritance-data.js` + `inheritance-extra.js` (100 câu) |
+| **1. Di truyền phân tử** | `molecular/molecular-module.js` | `molecular-data.js` + `molecular-extra.js` (**190 câu** sau Bridge, `audit_topic_banks: PASS`) |
+| **2. NST & Quy luật DT** | `inheritance/inheritance-module.js` | `inheritance-data.js` + `inheritance-extra.js` (**181 câu** sau Bridge, `audit_topic_banks: PASS`) |
 | **3. DT học Quần thể** | `population/population-module.js` | `population-data.js` + `population-extra.js` (100 câu) |
 | **4. Phả hệ & DT Người** | `pedigree/pedigree-module.js` | `pedigrees.js` + `genetics.js` + `variants.js` + `pedigree-extra.js` (292 câu chuẩn) |
 | **5. Tiến hóa** | `evolution/evolution-module.js` | `evolution-data.js` + `evolution-extra.js` (100 câu) |
@@ -220,9 +220,17 @@
 
 ---
 
-## 6. Ghi Nhớ Trạng Thái Đóng Phiên (27/12/2026 — Máy chủ cục bộ đang mở `localhost:8828`)
-- **Bản mới nhất đã đóng gói:** **`20261227-3e1db026`** (`3854.3 KB` HTML, `975.1 KB` ZIP / `75 files`, **`188 trang`**, đã push `origin/main`, vẫn giữ khóa tạm `'admin'` qua `hub_settings/platform.pocketBookVisibility`).
-- **Đã hoàn tất & QA PASS đợt chuẩn hoá chất lượng chuyên môn `20261227-b269490d` → `20261227-3e1db026` (`0` Console errors, PC `1280×800` & Mobile `390×844`, `audit_pocket_book_quizzes.py: STATUS PASS`):**
+## 6. Ghi Nhớ Trạng Thái Đóng Phiên (27/12/2026 — Đã tắt máy chủ cục bộ `localhost:8828`)
+- **Bản mới nhất đã đóng gói & xuất bản GitHub Pages:** **`20261227-2e529065`** (`3929.7 KB` HTML, `991.2 KB` ZIP / `77 files`, đã `git push origin main`, vẫn giữ khóa tạm `'admin'` qua `hub_settings/platform.pocketBookVisibility`).
+- **Đã hoàn tất & QA PASS đợt tái cấu trúc `App Shell v2` (`20261227-2e529065`, `0` Console errors, PC `1280×800` & Mobile `390×844`):**
+  - **Top Bar mảnh `56 px` duy nhất** (`index.html`, `css/app-shell-v2.css`): Logo + **Bộ chọn Khối toàn cục `Lớp 10 | 11 | 12`** + ô **Tìm nhanh** (`#shell-quick-search`: chuyên đề, 35 bài Sách đúc túi, tính năng nhanh) + icon **`🔊`** gọn `36×36 px` + Hồ sơ/XP + **`👁️ Xem như HS`** + menu **`⚙️` Tiện ích `260 px`** (gỡ rule ẩn cũ trong `themes.css:265`).
+  - **Sidebar trái thu gọn (`236 px ⇄ 64 px`) & Bottom Tab Bar 4 nút Mobile:** tự thu gọn thành cột icon mảnh `64 px` khi vào chuyên đề/thử thách trên Desktop; trên Mobile `390×844` Header gọn **1 hàng xanh `52 px`**, menu `⚙️` rộng `260 px` đủ chữ, Bottom Tab Bar tách riêng theo vai trò HS/GV.
+  - **Trang chủ Học sinh 3 tầng & Chuẩn hoá Chương I–VIII KNTT** (`topic-registry.js`, `app-shell.js`): Khối 12 hiển thị lưới **`3×2` cân đối 6 Chuyên đề** (sửa đánh số *CĐ 4: Ch. II Bài 13–15*, *CĐ 5: Ch. V*, *CĐ 6: Ch. VI–VIII*, bỏ badge `Sẵn sàng` lặp); Khối 10/11 ưu tiên **Ôn HK I & Đề thầy/cô giao** + khung Chương SGK KNTT gắn nhãn *Đang biên soạn*.
+  - **Bàn làm việc Giáo viên (`Teacher Cockpit`):** tách hẳn khỏi trang XP học sinh thành **4 thẻ công cụ sạch sẽ** + thanh **Quản trị Hệ thống** cho Super Admin.
+- **Đã hoàn tất & QA PASS `Đợt 1` đồng bộ ngân hàng câu hỏi (`js/core/pocket-book-bridge.js`, `scripts/audit_topic_banks.py`):**
+  - Bridge tự động 2 chiều Sách đúc túi ↔ Chuyên đề (`molecular`: `115→190`, `inheritance`: `100→181`, chip `[📖 Bài X] [🧪 BX]` trong `KNOWLEDGE_CARDS`, ẩn khi `!canAccess()`).
+  - `audit_topic_banks.py --only molecular,inheritance`: **`molecular` (`76 MCQ | 19/19/19/19 | LONG=35.5% | SEV=0 | 53% Đ | PASS`)** • **`inheritance` (`62 MCQ | 15/16/16/15 | LONG=32.3% | SEV=0 | 52% Đ | PASS`)**.
+- **Lưu trữ kết quả đợt Sách đúc túi (`dc21c26` / `20261227-3e1db026`):**
   - **MCQ (`211` câu):** viết lại toàn bộ **`70` câu** lệch độ dài/nhiễu yếu (+ chuẩn hoá `b15#6`), xáo trộn phím cân bằng từng chương → **`A = 53 (25.1%) • B = 54 (25.6%) • C = 51 (24.2%) • D = 53 (25.1%)`**; tỉ lệ đáp án đúng dài nhất giảm `50.7%` → **`24.6%`**; lệch nặng giảm `69` → **`0 (0.0%)`**.
   - **Đúng / Sai (`32` câu, `128` ý):** đảo 13 mệnh đề + bổ sung câu Đ/S thứ 2 cho **`b18` (Ch IV)** (nâng cấp `buildChapterReviewPages` hỗ trợ `Array.isArray(qz.tf)`) → **`Đ = 64 (50.0%) / S = 64 (50.0%)`** (`1Đ–3S: 3`, `2Đ–2S: 26`, `3Đ–1S: 3`).
   - **Trả lời ngắn (`72` câu):** thay thế toàn bộ **`21` câu** lộ đáp án/phi Sinh học/đếm cơ học (`b01..b35`) bằng bài toán tính toán & vận dụng THPT 2025 (**`0`** spoiler, **`0`** meta, **`0`** dup, **`0`** `"kỹ thuật"`).
@@ -231,8 +239,8 @@
   - Chuyển **`#pb-ch-return-bar`** thành dải ngang mảnh ngay dưới topbar (`position: relative; flex-shrink: 0`) — **0 che khuất** câu hỏi/đáp án ở mọi độ rộng.
   - Sửa **`b24` (`Tháp tuổi`)** tự xuống dòng `cfg.trend` trong hộp `PHÂN TÍCH`, **`b26` (`Thỏ – Cáo`)** bỏ emoji `🐇` & hạ cặp sprite thỏ–cáo tách thoáng khỏi `"Tự cân bằng"`, **`b29` / `b31`** đổi nút bật/tắt sang **`BẬT` / `TẮT`** rõ nghĩa, **`b34`** đổi `🌍` trục Y sang **`TĐ`**, và sửa 4 chỗ chính tả `"kỹ thuật"` → **`"kĩ thuật"`**.
   - **Mục 7:** xóa hẳn tệp thừa **`js/core/pocket-book-data.js`** (`0` tham chiếu), bổ sung **15 câu `scope: 'biotech'`** (`10 MCQ • 2 TLN • 3 Đ/S`) vào `molecular-extra.js` (nâng CĐ 1 lên **`115 câu`**), đăng kí tùy chọn **`Công nghệ di truyền (Bài 5)`** trong `molecular-module.js` và map **`b05: 'biotech'`** trong `pocket-book.js`; giữ nguyên `b06, b14, b17` chỉ dùng `Tự kiểm tra` trong bài.
-- **Tệp mới cục bộ chưa commit:** `js/core/pocket-book-data-p5.js`, `js/core/pocket-book-data-p6.js`, `js/core/pocket-book-sprites.js` (23 painter Canvas 2D + SVG 3D-shaded 100% offline, tích hợp cho `b21, b22, b23, b24, b26, b28, b29, b30, b31, b34`).
-- **Máy chủ cục bộ:** Đang mở tại `http://localhost:8828/`.
+- **Tệp dữ liệu Sách đúc túi đã push:** `js/core/pocket-book-data-p5.js`, `js/core/pocket-book-data-p6.js`, `js/core/pocket-book-sprites.js` (23 painter Canvas 2D + SVG 3D-shaded 100% offline).
+- **Máy chủ cục bộ:** **Đã tắt** khi đóng phiên (`localhost:8828`).
   - **Chương I (`Bài 1–6` + `Ôn tập Chương I`):** `3, 5, 3, 3, 4, 2` trang + `17 trang` ôn tập (`50 MCQ • 5 Đ/S • 20 TLN • 20 TL`) • 5 mô phỏng Canvas 2D (`b01..b05`).
   - **Chương II (`Bài 7–14` + `Ôn tập Chương II`):** `3, 4, 2, 2, 4, 3, 4, 2` trang + `14 trang` ôn tập chia đều (`42 MCQ • 7 Đ/S • 14 TLN • 14 TL`) • 4 mô phỏng Canvas 2D chuẩn SciSim (`b07` kéo dãn liên tục, `b08` Vườn đậu + Punnett hạt đậu thật, `b11` Giảm phân 4 chromatid khảm 2 màu + `f`, `b13` Phả hệ 3 thế hệ) + vẽ lại `SVGS.chrom` (Bài 12) + ẩn badge `.pb-q-lv`.
   - **Chương III (`Bài 15–17` + `Ôn tập Chương III`):** `3, 2, 2` trang + `5 trang` ôn tập (`12 MCQ • 2 Đ/S • 4 TLN • 4 TL`) • mô phỏng **`b15`** (*Hoa phấn Correns + Phả hệ mtDNA*), gỡ sơ đồ nhầm `SVGS.hardy` ở `b17`.
@@ -242,6 +250,6 @@
   - **Chương VII (`Bài 26–32` + `Ôn tập Chương VII`, `pocket-book-data-p6.js`):** `4, 2, 3, 4, 3, 4, 2` trang + `12 trang` ôn tập chia đều (`32 MCQ • 6 Đ/S • 10 TLN • 10 TL`, ẩn `.pb-q-lv`) • 2 SVG mới (`SVGS.ecosystem` hệ sinh thái, `SVGS.succession` diễn thế nguyên sinh) + 3 mô phỏng Canvas 2D (`b26` **Lotka–Volterra Thỏ–Cáo** + **7 quan hệ `+/−/0`**; `b29` **Tháp năng lượng 10%** + **Lưới thức ăn & khuếch đại DDT**; `b31` **Chu trình Carbon & Nitơ** kèm công tắc đốt hoá thạch / bón thừa đạm). Đã sửa `b24` `Tháp tuổi` chia nửa chuẩn đực/cái (`22% | 22%`).
   - **Chương VIII (`Bài 33–35` + `Ôn tập Chương VIII`, `pocket-book-data-p6.js`):** `3, 4, 2` trang + `6 trang` ôn tập chia đều (`15 MCQ • 3 Đ/S • 4 TLN • 4 TL`, ẩn `.pb-q-lv`) • 2 SVG mới (`SVGS.conservation` In-situ vs Ex-situ, `SVGS.sustainable` 3 trụ cột SDGs — đã căn thoáng nhãn) + mô phỏng Canvas 2D **`b34`** (*Dấu chân sinh thái & Kịch bản 2025–2050*: kéo % NL sạch, Rừng, 3R; nút `Hiện trạng` / `Net Zero 2050`). Đã sửa vị trí nhãn đỏ **`b31` Carbon** & mở rộng **`GLOSSARY_TERMS`** lên **`24 thuật ngữ`** chia đều `12 / 12` (`tr. 188–189`).
 - **Việc tiếp theo ở phiên mới:**
-  1. User rà soát bản **`20261227-3e1db026`** trên `http://localhost:8828/` (và tự kiểm tra dropdown `#adm-pocket-book-box` trong **Quản trị Admin → Điều khiển**).
-  2. Khi user duyệt: **`git add -A`, `git commit` & `git push origin main`** bản `20261227-3e1db026` lên GitHub Pages *(vẫn khóa tạm `'admin'` cho đến khi đổi `hub_settings/platform.pocketBookVisibility`)*.
-  3. Mở rộng thêm 2 cuốn **Sinh học 10 & Sinh học 11** trên kệ sách — áp dụng đầy đủ **mục `5.1–5.5`** và chạy `scripts/audit_pocket_book_quizzes.py` trước khi xuất bản.
+  1. **Đợt 2 đồng bộ ngân hàng câu hỏi (`population` + `pedigree`):** kiểm tra format factory `pedigree-extra.js` (cập nhật regex `scripts/audit_topic_banks.py`), sửa `"kỹ thuật"` → `"kĩ thuật"`, viết lại MCQ lệch độ dài, cân bằng A/B/C/D & Đ/S (`1Đ-3S`), kiểm định **`PASS`** & build.
+  2. **Đợt 3 (`evolution` + `ecology`):** chuẩn hoá toàn bộ câu lệch độ dài (`39 + 45` MCQ), cân bằng Đ/S & A/B/C/D → chạy `audit_topic_banks.py` **`PASS`** trọn bộ 6 chuyên đề.
+  3. **Mở rộng 2 cuốn Sinh học 10 & Sinh học 11** (cả Sách đúc túi lẫn chuyên đề trên App Shell v2) — áp dụng đầy đủ **mục `5.1–5.5`**.

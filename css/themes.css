@@ -260,13 +260,6 @@ body {
   border-color: var(--primary) !important;
 }
 
-/* Ẩn nút hamburger ☰ thừa trên desktop */
-@media (min-width: 769px) {
-  #btn-nav-toggle.nav-menu-toggle {
-    display: none !important;
-  }
-}
-
 /* Tương phản chuẩn cho header sáng ở theme Bình minh */
 body[data-app-theme="dawn"] .topbar h1,
 body[data-app-theme="dawn"] .topbar #brand-title-text,

@@ -467,10 +467,11 @@
     if (!Array.isArray(cards) || !cards.length) return '';
     return `
       <div class="section-box" style="margin-top:12px">
-        <div class="section-title-row" style="margin-bottom:10px">
+        <div class="section-title-row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
           <h3 style="margin:0">${escapeHtml(heading)}</h3>
           <span class="badge blue">${cards.length} chủ điểm trọng tâm</span>
         </div>
+        ${window.APP_PB_BRIDGE && window.APP_PB_BRIDGE.renderLinksHtml ? window.APP_PB_BRIDGE.renderLinksHtml(heading) : ''}
         <div class="info-grid">
           ${cards.map(card => `
             <div class="section-box" style="margin:0;background:#f8fafc">

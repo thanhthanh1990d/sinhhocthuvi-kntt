@@ -11,7 +11,7 @@
   <meta property="og:description" content="Bấm vào liên kết để mở đúng bộ câu hỏi tương tác hoặc vào ngay kèo thách đấu cùng mã đề để so điểm và thời gian!" />
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261227-3e1db026";
+      window.__APP_BUILD_VERSION__ = "20261227-2e529065";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -64,8 +64,9 @@
   <link rel="stylesheet" href="css/classroom-tools.css?v=92e3b14ab1" />
   <link rel="stylesheet" href="css/lesson-planner.css?v=6f19934c78" />
   <link rel="stylesheet" href="css/duel-arena.css?v=881724f6bd" />
-  <link rel="stylesheet" href="css/themes.css?v=99b15af8cc" />
-  <link rel="stylesheet" href="css/pocket-book.css?v=70b86cef22" />
+  <link rel="stylesheet" href="css/themes.css?v=901d57fb7a" />
+  <link rel="stylesheet" href="css/pocket-book.css?v=f12983da94" />
+  <link rel="stylesheet" href="css/app-shell-v2.css?v=1f5c34dcb6" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -75,150 +76,188 @@
   <link rel="stylesheet" href="css/modules/review-hk1.css?v=babb3982ec" />
 </head>
 <body class="role-student">
-  <header class="topbar">
-    <div class="topbar-brand" id="brand-home-trigger" role="button" tabindex="0" title="Về Trang Tổng quan Sinhhocthuvi-KNTT">
-      <div class="brand-icon" aria-hidden="true">🧬</div>
-      <div>
-        <h1><span id="brand-title-text" data-ui-label-key="brand_title">Sinhhocthuvi-KNTT</span> <span id="app-version-pill" class="app-version-pill" role="button" tabindex="0" title="Kiểm tra phiên bản mới nhất">v...</span></h1>
-        <p class="brand-subtitle" id="brand-subtitle-text" data-ui-label-key="brand_subtitle">Sinh học 12 • Kết nối tri thức với cuộc sống • Nền tảng tương tác đa chuyên đề</p>
+  <header class="topbar v2-topbar">
+    <div class="v2-topbar-left">
+      <button id="btn-sidebar-toggle" class="v2-icon-btn" type="button" aria-label="Thu gọn hoặc mở thanh điều hướng" aria-expanded="true" title="Thu gọn / Mở menu điều hướng">☰</button>
+      <div class="topbar-brand" id="brand-home-trigger" role="button" tabindex="0" title="Về Trang Tổng quan Sinhhocthuvi-KNTT">
+        <div class="brand-icon" aria-hidden="true">🧬</div>
+        <div class="brand-text-wrap">
+          <h1><span id="brand-title-text" data-ui-label-key="brand_title">Sinhhocthuvi-KNTT</span> <span id="app-version-pill" class="app-version-pill" role="button" tabindex="0" title="Kiểm tra phiên bản mới nhất">v...</span></h1>
+          <p class="brand-subtitle" id="brand-subtitle-text" data-ui-label-key="brand_subtitle">Sinh học 10–11–12 • Kết nối tri thức với cuộc sống</p>
+        </div>
+      </div>
+
+      <div id="global-grade-switch" class="v2-grade-switch" role="group" aria-label="Chọn khối lớp Sinh học">
+        <button type="button" class="v2-grade-btn" data-global-grade="10"><span class="v2-grade-word">Lớp </span>10</button>
+        <button type="button" class="v2-grade-btn" data-global-grade="11"><span class="v2-grade-word">Lớp </span>11</button>
+        <button type="button" class="v2-grade-btn active" data-global-grade="12"><span class="v2-grade-word">Lớp </span>12</button>
+      </div>
+
+      <div class="v2-search-wrap">
+        <span class="v2-search-icon" aria-hidden="true">🔍</span>
+        <input id="shell-quick-search" class="v2-search-input" type="search" placeholder="Tìm bài học, chuyên đề, mã đề…" autocomplete="off" aria-label="Tìm nhanh bài học, chuyên đề hoặc đề" />
+        <div id="shell-search-results" class="v2-search-results hidden" role="listbox"></div>
       </div>
     </div>
 
-    <button id="btn-nav-toggle" class="ctrl-btn nav-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-menu" title="Mở bảng công cụ">☰</button>
+    <div class="v2-topbar-right">
+      <button id="btn-sound-toggle" class="ctrl-btn" type="button" title="Bật/tắt âm thanh hiệu ứng Đúng/Sai" aria-label="Bật/tắt âm thanh">
+        <span id="sound-icon" class="btn-icon">🔊</span>
+      </button>
 
-    <div class="topbar-controls">
       <button id="btn-student-profile" class="ctrl-btn student-pill-btn" type="button" title="Lưu Nickname, xem điểm XP và thăng cấp 12 Danh hiệu">
         <span id="stu-pill-icon" class="btn-icon">🌱</span>
         <span id="stu-pill-text">Đặt Nickname • Lv.1 (0 XP)</span>
       </button>
 
-      <div id="student-mode-switch" class="mode-switch-group student-only" role="group" aria-label="Chọn chế độ học tập">
-        <button type="button" class="mode-switch-btn active" data-appmode="practice" data-ui-label-key="mode_practice"><span class="btn-icon">📘</span> <span class="ui-lbl">Luyện tập</span></button>
-        <button type="button" class="mode-switch-btn" data-appmode="challenge" data-ui-label-key="mode_challenge"><span class="btn-icon">⏱️</span> <span class="ui-lbl">Thử thách</span></button>
-      </div>
+      <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển giữa giao diện Giáo viên và Xem đề như Học sinh">
+        <span id="role-switch-icon" class="btn-icon">👁️</span>
+        <span id="role-switch-label">Xem như HS</span>
+      </button>
 
-      <div id="topbar-menu" class="topbar-utility-row">
-        <button id="btn-sound-toggle" class="ctrl-btn" type="button" data-ui-label-key="ctrl_sound" title="Bật/tắt âm thanh hiệu ứng Đúng/Sai">
-          <span id="sound-icon" class="btn-icon">🔊</span>
-          <span class="ui-lbl">Âm thanh</span>
-        </button>
-        <button id="btn-theme-picker" class="ctrl-btn" type="button" title="Đổi 6 giao diện nền dịu mắt (Ngọc lục bảo, Đêm sao, Tinh vân, Bình minh, Bàn gỗ, Sáng tối giản)">
-          <span class="btn-icon">🎨</span>
-          <span class="ui-lbl">Giao diện</span>
-        </button>
+      <div class="v2-util-wrap">
+        <button id="btn-nav-toggle" class="v2-icon-btn nav-menu-toggle" type="button" aria-expanded="false" aria-controls="topbar-menu" title="Tiện ích, giao diện & cài đặt">⚙️</button>
 
-        <button id="btn-fullscreen" class="ctrl-btn" type="button" data-ui-label-key="ctrl_fullscreen" title="Chiếu toàn màn hình (Fullscreen)">
-          <span class="btn-icon">⛶</span>
-          <span class="ui-lbl">Toàn màn hình</span>
-        </button>
-        <button id="btn-projector" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_projector" title="Tăng cỡ chữ và tương phản để trình chiếu trên lớp">
-          <span class="btn-icon">📽️</span>
-          <span class="ui-lbl">Trình chiếu</span>
-        </button>
-        <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật/tắt chế độ hiện đáp án, gợi ý và giải thích từng bước khi giảng dạy">
-          <span class="btn-icon">👁️</span>
-          <span class="ui-lbl">Hiện/Ẩn đáp án</span>
-        </button>
-        <button id="btn-export" class="ctrl-btn" type="button" data-ui-label-key="ctrl_export" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
-          <span class="btn-icon">🖨️</span>
-          <span class="ui-lbl">Xuất Word/PDF</span>
-        </button>
-        <button id="btn-teacher-local-pin" class="ctrl-btn teacher-only non-admin-only" type="button" title="Đặt mã PIN riêng cho máy này để khóa nút Chế độ Giáo viên khi chiếu trên lớp">
-          <span class="btn-icon">🔑</span>
-          <span>PIN lớp học</span>
-        </button>
-        <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_portal" title="Chia sẻ link lớp học (?gv=...), mã QR và xem thống kê học sinh của riêng thầy/cô">
-          <span class="btn-icon">📤</span>
-          <span class="ui-lbl">Chia sẻ</span>
-        </button>
-        <button id="btn-classroom-tools" class="ctrl-btn teacher-only" type="button" title="Công cụ đứng lớp: Danh sách lớp, Gọi tên, Đồng hồ, Chia nhóm, Ghi điểm tổ (Ctrl+K)">
-          <span class="btn-icon">🧰</span>
-          <span class="ui-lbl">Công cụ lớp</span>
-        </button>
-        <button id="btn-lesson-planner" class="ctrl-btn teacher-only" type="button" title="Xưởng Soạn Kế hoạch bài dạy (KHBD) chuẩn 2026 — CV 5512 + TT 02/2025">
-          <span class="btn-icon">📘</span>
-          <span class="ui-lbl">Soạn KHBD</span>
-        </button>
-        <button id="btn-teacher-account" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_account" title="Xem hồ sơ, thời hạn tài khoản, gia hạn, Kho tài nguyên cấp cao và Đổi câu 1:1">
-          <span class="btn-icon">👤</span>
-          <span class="ui-lbl">Thông tin tài khoản</span>
-        </button>
-        <button id="btn-admin" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
-          <span class="btn-icon">🔐</span>
-          <span>Quản trị</span>
-        </button>
-        <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
-          <span class="btn-icon">✏️</span>
-          <span>Sửa tên trực tiếp</span>
-        </button>
-        <div id="admin-more-wrap" class="topbar-more-wrap teacher-only admin-only">
-          <button id="btn-admin-more" class="ctrl-btn" type="button" aria-expanded="false" aria-haspopup="true" title="Công cụ phụ: Hướng dẫn & Quy ước">
-            <span class="btn-icon">⚙️</span>
-            <span>Khác ▾</span>
-          </button>
-          <div id="admin-more-menu" class="topbar-more-menu hidden" role="menu">
-            <button id="btn-admin-more-tour" type="button" class="topbar-more-item" role="menuitem">🧭 Hướng dẫn</button>
-            <button id="btn-admin-more-guide" type="button" class="topbar-more-item" role="menuitem">📖 Quy ước</button>
+        <div id="topbar-menu" class="topbar-utility-row v2-util-popover">
+          <div id="student-mode-switch" class="mode-switch-group student-only" role="group" aria-label="Chọn chế độ học tập" style="display:flex;gap:4px;margin-bottom:4px">
+            <button type="button" class="mode-switch-btn active" data-appmode="practice" data-ui-label-key="mode_practice" style="flex:1;justify-content:center"><span class="btn-icon">📘</span> <span class="ui-lbl">Luyện tập</span></button>
+            <button type="button" class="mode-switch-btn" data-appmode="challenge" data-ui-label-key="mode_challenge" style="flex:1;justify-content:center"><span class="btn-icon">⏱️</span> <span class="ui-lbl">Thử thách</span></button>
           </div>
+          <button id="btn-theme-picker" class="ctrl-btn" type="button" title="Đổi 6 giao diện nền dịu mắt (Ngọc lục bảo, Đêm sao, Tinh vân, Bình minh, Bàn gỗ, Sáng tối giản)">
+            <span class="btn-icon">🎨</span>
+            <span class="ui-lbl">Giao diện (6 nền)</span>
+          </button>
+          <button id="btn-sound-toggle-menu" class="ctrl-btn" type="button" data-ui-label-key="ctrl_sound" title="Bật/tắt âm thanh hiệu ứng">
+            <span class="btn-icon">🔊</span>
+            <span class="ui-lbl">Bật / Tắt âm thanh</span>
+          </button>
+          <button id="btn-fullscreen" class="ctrl-btn" type="button" data-ui-label-key="ctrl_fullscreen" title="Chiếu toàn màn hình (Fullscreen)">
+            <span class="btn-icon">⛶</span>
+            <span class="ui-lbl">Toàn màn hình</span>
+          </button>
+          <button id="btn-export" class="ctrl-btn" type="button" data-ui-label-key="ctrl_export" title="Xuất phiếu bài tập / đề luyện tập (Word .docx, PDF, HTML)">
+            <span class="btn-icon">🖨️</span>
+            <span class="ui-lbl">Xuất Word/PDF</span>
+          </button>
+
+          <div class="v2-util-divider teacher-only"></div>
+          <button id="btn-projector" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_projector" title="Tăng cỡ chữ và tương phản để trình chiếu trên lớp">
+            <span class="btn-icon">📽️</span>
+            <span class="ui-lbl">Trình chiếu</span>
+          </button>
+          <button id="btn-teacher" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_teacher" title="Bật/tắt chế độ hiện đáp án, gợi ý và giải thích từng bước khi giảng dạy">
+            <span class="btn-icon">👁️</span>
+            <span class="ui-lbl">Hiện/Ẩn đáp án</span>
+          </button>
+          <button id="btn-teacher-local-pin" class="ctrl-btn teacher-only non-admin-only" type="button" title="Đặt mã PIN riêng cho máy này để khóa nút Chế độ Giáo viên khi chiếu trên lớp">
+            <span class="btn-icon">🔑</span>
+            <span>PIN lớp học</span>
+          </button>
+          <button id="btn-teacher-portal" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_portal" title="Chia sẻ link lớp học (?gv=...), mã QR và xem thống kê học sinh của riêng thầy/cô">
+            <span class="btn-icon">📤</span>
+            <span class="ui-lbl">Chia sẻ &amp; Lớp học</span>
+          </button>
+          <button id="btn-classroom-tools" class="ctrl-btn teacher-only" type="button" title="Công cụ đứng lớp: Danh sách lớp, Gọi tên, Đồng hồ, Chia nhóm, Ghi điểm tổ (Ctrl+K)">
+            <span class="btn-icon">🧰</span>
+            <span class="ui-lbl">Công cụ lớp</span>
+          </button>
+          <button id="btn-lesson-planner" class="ctrl-btn teacher-only" type="button" title="Xưởng Soạn Kế hoạch bài dạy (KHBD) chuẩn 2026 — CV 5512 + TT 02/2025">
+            <span class="btn-icon">📘</span>
+            <span class="ui-lbl">Soạn KHBD</span>
+          </button>
+          <button id="btn-teacher-account" class="ctrl-btn teacher-only" type="button" data-ui-label-key="ctrl_account" title="Xem hồ sơ, thời hạn tài khoản, gia hạn, Kho tài nguyên cấp cao và Đổi câu 1:1">
+            <span class="btn-icon">👤</span>
+            <span class="ui-lbl">Thông tin tài khoản</span>
+          </button>
+          <button id="btn-admin" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bảng điều khiển Quản trị Admin & Thống kê cốt lõi">
+            <span class="btn-icon">🔐</span>
+            <span>Quản trị</span>
+          </button>
+          <button id="btn-admin-edit-labels" class="ctrl-btn teacher-only admin-only admin-accent" type="button" title="Bật/tắt chế độ chạm trực tiếp vào tên tính năng để đổi tên & đồng bộ cho mọi người dùng">
+            <span class="btn-icon">✏️</span>
+            <span>Sửa tên trực tiếp</span>
+          </button>
+          <div id="admin-more-wrap" class="topbar-more-wrap teacher-only admin-only">
+            <button id="btn-admin-more" class="ctrl-btn" type="button" aria-expanded="false" aria-haspopup="true" title="Công cụ phụ: Hướng dẫn & Quy ước">
+              <span class="btn-icon">⚙️</span>
+              <span>Khác ▾</span>
+            </button>
+            <div id="admin-more-menu" class="topbar-more-menu hidden" role="menu">
+              <button id="btn-admin-more-tour" type="button" class="topbar-more-item" role="menuitem">🧭 Hướng dẫn</button>
+              <button id="btn-admin-more-guide" type="button" class="topbar-more-item" role="menuitem">📖 Quy ước</button>
+            </div>
+          </div>
+
+          <div class="v2-util-divider"></div>
+          <button id="btn-leaderboard" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
+            <span class="btn-icon">🏆</span>
+            <span class="ui-lbl">Top 10</span>
+          </button>
+          <button id="btn-share" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_share" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
+            <span class="btn-icon">📤</span>
+            <span class="ui-lbl">Chia sẻ trang</span>
+          </button>
+          <button id="btn-tour" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
+            <span class="btn-icon">🧭</span>
+            <span class="ui-lbl">Hướng dẫn</span>
+          </button>
+          <button id="btn-guide" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
+            <span class="btn-icon">📖</span>
+            <span class="ui-lbl">Quy ước</span>
+          </button>
+          <div id="mobile-menu-version" class="mobile-menu-version" aria-hidden="true"></div>
         </div>
-        <button id="btn-tour" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_tour" title="Hướng dẫn làm quen cách sử dụng nền tảng từng bước">
-          <span class="btn-icon">🧭</span>
-          <span class="ui-lbl">Hướng dẫn</span>
-        </button>
-        <button id="btn-guide" class="ctrl-btn non-admin-only" type="button" data-ui-label-key="ctrl_guide" title="Xem quy ước ký hiệu & công thức chuẩn">
-          <span class="btn-icon">📖</span>
-          <span class="ui-lbl">Quy ước</span>
-        </button>
-        <button id="btn-leaderboard" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_leaderboard" title="Xem Top 10 Hôm nay & Tổng XP • Thách đấu trực tiếp">
-          <span class="btn-icon">🏆</span>
-          <span class="ui-lbl">Top 10</span>
-        </button>
-        <button id="btn-share" class="ctrl-btn student-only" type="button" data-ui-label-key="ctrl_share" title="Chia sẻ nhanh trang web & mã QR cho bạn bè hoặc lớp học">
-          <span class="btn-icon">📤</span>
-          <span class="ui-lbl">Chia sẻ</span>
-        </button>
-        <button id="btn-switch-role" class="ctrl-btn role-switch-btn" type="button" title="Chuyển giữa giao diện Giáo viên và Xem đề như Học sinh">
-          <span id="role-switch-icon" class="btn-icon">👁️</span>
-          <span id="role-switch-label">Xem đề</span>
-        </button>
-        <div id="mobile-menu-version" class="mobile-menu-version" aria-hidden="true"></div>
       </div>
     </div>
   </header>
 
-  <!-- Quick Topic Switcher Bar -->
-  <nav id="topic-bar" class="topic-bar" aria-label="Điều hướng chuyên đề Sinh học 12">
+  <!-- Thanh chuyên đề cũ ẩn đi (giữ DOM tương thích ngược cho listener/module cũ) -->
+  <nav id="topic-bar" class="topic-bar v2-hidden-strip" aria-hidden="true">
     <button id="btn-topic-toggle" class="topic-menu-toggle" type="button" aria-expanded="false" aria-controls="topic-tabs">
-      <span>Chuyên đề: <strong id="topic-toggle-name">🏠 Tổng quan Sinh học 12</strong></span>
+      <span>Chuyên đề: <strong id="topic-toggle-name">🏠 Tổng quan</strong></span>
       <span class="disease-chevron" aria-hidden="true">▾</span>
     </button>
     <div id="topic-tabs" class="topic-tabs"></div>
   </nav>
 
-  <!-- Auto-Update Notification Banner (shown if a newer version is deployed mid-session) -->
-  <div id="app-update-banner" class="app-update-banner hidden" role="status" aria-live="polite"></div>
+  <!-- Khung làm việc chính: Sidebar trái thu gọn + Vùng nội dung -->
+  <div class="app-shell-body">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Điều hướng nền tảng Sinh học 10–11–12"></aside>
 
-  <!-- Active Teacher Attribution Banner (for Students joining via ?gv=...) -->
-  <div id="teacher-ref-bar" class="teacher-ref-bar hidden"></div>
+    <div class="app-main-col">
+      <!-- Auto-Update Notification Banner (shown if a newer version is deployed mid-session) -->
+      <div id="app-update-banner" class="app-update-banner hidden" role="status" aria-live="polite"></div>
 
-  <!-- Hub Dashboard (Home View) -->
-  <main id="hub-dashboard" class="hub-dashboard"></main>
+      <!-- Active Teacher Attribution Banner (for Students joining via ?gv=...) -->
+      <div id="teacher-ref-bar" class="teacher-ref-bar hidden"></div>
 
-  <!-- Active Topic Workspace Mount -->
-  <section id="topic-mount" class="topic-mount hidden" aria-live="polite"></section>
+      <!-- Hub Dashboard (Home View) -->
+      <main id="hub-dashboard" class="hub-dashboard"></main>
 
-  <!-- Challenge (Timed Test) Workspace -->
-  <section id="challenge-workspace" class="challenge-workspace hidden" aria-label="Chế độ Thử thách tính giờ">
-    <div id="challenge-container" class="challenge-shell"></div>
-  </section>
+      <!-- Active Topic Workspace Mount -->
+      <section id="topic-mount" class="topic-mount hidden" aria-live="polite"></section>
+
+      <!-- Challenge (Timed Test) Workspace -->
+      <section id="challenge-workspace" class="challenge-workspace hidden" aria-label="Chế độ Thử thách tính giờ">
+        <div id="challenge-container" class="challenge-shell"></div>
+      </section>
+
+      <!-- Publisher / Classroom Footer -->
+      <footer id="app-footer" class="app-footer"></footer>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Tab Bar (4 tabs, role-aware) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Điều hướng nhanh trên điện thoại"></nav>
 
   <!-- Entry Welcome / Identity Gate Modal -->
   <div id="entry-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="entry-title">
     <div class="modal-card entry-modal-card">
       <div class="entry-hero">
-        <div class="entry-hero-badge">🧬 Sinhhocthuvi-KNTT • Sinh học 12 Kết nối tri thức</div>
+        <div class="entry-hero-badge">🧬 Sinhhocthuvi-KNTT • Sinh học 10–11–12 Kết nối tri thức</div>
         <h2 id="entry-title">Chào mừng đến với Sinhhocthuvi-KNTT!</h2>
-        <p id="entry-subtitle">Xác nhận tên của bạn để lưu điểm XP, chinh phục 12 danh hiệu và chọn chuyên đề học tập.</p>
+        <p id="entry-subtitle">Xác nhận tên và khối lớp của bạn để lưu điểm XP, chinh phục 12 danh hiệu và vào đúng chương trình học.</p>
       </div>
       <div class="modal-body" id="entry-modal-body"></div>
     </div>
@@ -239,9 +278,6 @@
   <div id="tour-modal" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tour-step-title">
     <div id="tour-card" class="tour-card"></div>
   </div>
-
-  <!-- Publisher / Classroom Footer -->
-  <footer id="app-footer" class="app-footer"></footer>
 
   <!-- Convention / Formula Guide Modal -->
   <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
@@ -844,7 +880,7 @@ service cloud.firestore {
 
   <!-- Core Platform Scripts -->
   <script src="js/core/version-guard.js?v=fe368ccba0"></script>
-  <script src="js/core/topic-registry.js?v=d0744913aa"></script>
+  <script src="js/core/topic-registry.js?v=7fbba98779"></script>
   <script src="js/core/student.js?v=6e662be05e"></script>
   <script src="js/core/qr.js?v=f90066046d"></script>
   <script src="js/core/cloud.js?v=629a68120a"></script>
@@ -852,18 +888,18 @@ service cloud.firestore {
   <script src="js/core/challenge-engine.js?v=76e969a095"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
   <script src="js/core/curated-curator.js?v=3f75f65d28"></script>
-  <script src="js/core/practice-session.js?v=06f1ea88bc"></script>
+  <script src="js/core/practice-session.js?v=3bd6a0a310"></script>
   <script src="js/core/teacher-bank.js?v=ce9b3a6480"></script>
   <script src="js/core/worksheet-export.js?v=f629431e6d"></script>
 
   <!-- Chuyên đề 1: Di truyền phân tử -->
-  <script src="js/modules/molecular/molecular-data.js?v=2018591f06"></script>
-  <script src="js/modules/molecular/molecular-extra.js?v=aba5c310df"></script>
+  <script src="js/modules/molecular/molecular-data.js?v=af59703283"></script>
+  <script src="js/modules/molecular/molecular-extra.js?v=1c2ab87332"></script>
   <script src="js/modules/molecular/molecular-module.js?v=2e814f15f3"></script>
 
   <!-- Chuyên đề 2: NST & Quy luật di truyền -->
-  <script src="js/modules/inheritance/inheritance-data.js?v=6c26fdc89c"></script>
-  <script src="js/modules/inheritance/inheritance-extra.js?v=1a61018938"></script>
+  <script src="js/modules/inheritance/inheritance-data.js?v=3bd0c219dd"></script>
+  <script src="js/modules/inheritance/inheritance-extra.js?v=2410f55cc8"></script>
   <script src="js/modules/inheritance/inheritance-module.js?v=559216f7e8"></script>
 
   <!-- Chuyên đề 3: Di truyền học quần thể -->
@@ -915,7 +951,8 @@ service cloud.firestore {
   <script src="js/core/pocket-book-data-p6.js?v=d39538220c"></script>
   <script src="js/core/pocket-book-sims.js?v=9c1f1e4b76"></script>
   <script src="js/core/pocket-book-quizzes.js?v=6b6424b0dc"></script>
-  <script src="js/core/pocket-book.js?v=637b5f7096"></script>
-  <script src="js/core/app-shell.js?v=6f49d8b0eb"></script>
+  <script src="js/core/pocket-book.js?v=a0b82b1545"></script>
+  <script src="js/core/pocket-book-bridge.js?v=b65ef29bda"></script>
+  <script src="js/core/app-shell.js?v=da583ad8ce"></script>
 </body>
 </html>
