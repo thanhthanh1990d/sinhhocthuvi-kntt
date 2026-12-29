@@ -1,16 +1,16 @@
 {
-  "version": "20261229-f2bb8adc",
-  "hash": "f2bb8adc",
-  "builtAt": "2026-12-29T20:05:50+07:00",
+  "version": "20261229-f334a96b",
+  "hash": "f334a96b",
+  "builtAt": "2026-12-29T20:29:04+07:00",
   "assetCount": 75,
   "assets": {
     "css/core.css": "4ffca6d697",
     "css/classroom-tools.css": "92e3b14ab1",
     "css/lesson-planner.css": "6f19934c78",
-    "css/duel-arena.css": "267dcdffbb",
+    "css/duel-arena.css": "c10bd2de5b",
     "css/themes.css": "901d57fb7a",
     "css/pocket-book.css": "f12983da94",
-    "css/app-shell-v2.css": "39de062472",
+    "css/app-shell-v2.css": "d799dc34e4",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -67,7 +67,7 @@
     "js/core/lesson-planner.js": "f18133bca9",
     "js/core/duel-audio.js": "23e92b6a69",
     "js/core/duel-avatars.js": "c7e5595afb",
-    "js/core/duel-arena.js": "f63005ca51",
+    "js/core/duel-arena.js": "9d31fbf4c0",
     "js/core/theme-manager.js": "e42341d442",
     "js/core/pocket-book-toc.js": "88a8cf0e42",
     "js/core/pocket-book-sprites.js": "c6566629cf",
@@ -78,6 +78,6 @@
     "js/core/pocket-book-quizzes.js": "6b6424b0dc",
     "js/core/pocket-book.js": "a0b82b1545",
     "js/core/pocket-book-bridge.js": "b65ef29bda",
-    "js/core/app-shell.js": "ffc7c366ec"
+    "js/core/app-shell.js": "71586c19a8"
   }
 }

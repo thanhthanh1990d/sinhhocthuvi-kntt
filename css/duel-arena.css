@@ -645,6 +645,87 @@ body.da-open {
 }
 .da-ghost-card > div:first-child { min-width: 0; flex: 1 1 170px; }
 
+/* Arena 4.0: Power-Ups, Waiting Slot 2, Emotes, Bounty */
+.da-powerups-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  align-items: center;
+}
+.da-pw-btn {
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.da-pw-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); border-color: #0f766e; }
+.da-pw-btn.armed { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fde047; color: #fff; animation: daPulse 0.9s infinite alternate; }
+.da-pw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.da-opt-btn.eliminated { opacity: 0.25; text-decoration: line-through; pointer-events: none; }
+
+.da-roster-card.waiting-slot {
+  border: 2px dashed rgba(94, 234, 212, 0.5);
+  background: rgba(15, 23, 42, 0.35);
+  color: #99f6e4;
+  animation: daPulse 1.3s infinite alternate;
+}
+.da-emote-bubble {
+  position: relative;
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-top: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.da-emote-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 10px 0 8px;
+}
+.da-emote-chip {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.da-emote-chip:hover { background: rgba(45, 212, 191, 0.28); border-color: #5eead4; }
+.da-bounty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #dc2626);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  margin-left: 4px;
+}
+.da-bounty-badge.claimed { background: #cbd5e1; color: #475569; }
+@keyframes daPulse {
+  from { opacity: 0.78; transform: scale(0.99); }
+  to { opacity: 1; transform: scale(1.01); }
+}
+
 /* Mobile Responsive */
 .da-title-short { display: none; }
 @media (max-width: 720px) {

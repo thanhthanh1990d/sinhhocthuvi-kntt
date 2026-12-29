@@ -1542,6 +1542,92 @@ body[data-app-theme="nebula"] .v2-panel strong {
 .ch-ghost-fill.me { background: linear-gradient(90deg, #0ea5e9, #0f766e); }
 .ch-ghost-fill.opp { background: linear-gradient(90deg, #f97316, #dc2626); }
 
+/* Arena 4.0: Cinematic VS Intro Overlay, Delta Pill, Power-Ups, XP Breakdown */
+.ch-vs-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 13500;
+  background: radial-gradient(circle at 50% 25%, #312e81 0%, #0f172a 55%, #020617 100%);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+.ch-vs-intro-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 18px;
+  max-width: 640px;
+  width: 100%;
+  margin: 10px 0 18px;
+}
+.ch-vs-intro-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ch-vs-intro-count {
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 0 28px rgba(250, 204, 21, 0.75);
+  margin: 6px 0;
+}
+.ch-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ch-delta-pill.ahead { background: #dcfce7; color: #166534; }
+.ch-delta-pill.behind { background: #fee2e2; color: #991b1b; }
+.ch-delta-pill.even { background: #fef3c7; color: #92400e; }
+.ch-xp-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ch-xp-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fef08a;
+  border: 1px solid rgba(254, 240, 138, 0.35);
+}
+.ch-option-btn.eliminated {
+  opacity: 0.28;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+.ch-auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #7c2d12;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .ch-vs-intro-grid { gap: 8px; }
+  .ch-vs-intro-count { font-size: 3.8rem; }
+  .ch-ghost-row-lbl { flex: 0 0 96px; font-size: 0.74rem; }
+}
+
 @media (max-width: 520px) {
   .v2-topbar .brand-text-wrap {
     display: none !important;

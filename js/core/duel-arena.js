@@ -9,6 +9,9 @@
 (function () {
   const LIMITS_KEY = 'sh12_duel_limits_v1';
   const HISTORY_KEY = 'sh12_duel_history_v1';
+  const BOUNTY_KEY = 'sh12_bounty_claims_v1';
+  const EMOTES = ['🔥 Sẵn sàng!', '⚔️ Đấu nhanh!', '😎 Thử sức nào!', '🤝 Chơi vui!'];
+  const BOUNTY_REWARDS = [25, 15, 10]; // Top 1, 2, 3 (max 1/day/target)
   const SEEN_WIN_KEY = 'sh12_duel_seen_wins_v1';
   const MAX_DUELS_PER_DAY = 5;
   const MAX_SAME_OPPONENT_PER_DAY = 2;
@@ -121,6 +124,38 @@
   function saveLimits(l) { try { localStorage.setItem(LIMITS_KEY, JSON.stringify(l)); } catch (e) {} }
   function getHistory() { try { const a = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function pushHistory(item) { const a = getHistory(); a.unshift(item); try { localStorage.setItem(HISTORY_KEY, JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+  function getBountyStore() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BOUNTY_KEY) || '{}');
+      return raw.date === todayKey() ? raw : { date: todayKey(), claimed: {} };
+    } catch (e) {
+      return { date: todayKey(), claimed: {} };
+    }
+  }
+  function getBountyInfo(targetName, rankIdx) {
+    const idx = Number(rankIdx);
+    const reward = (idx >= 0 && idx < BOUNTY_REWARDS.length) ? BOUNTY_REWARDS[idx] : 0;
+    const key = String(targetName || '').trim().toLowerCase();
+    const store = getBountyStore();
+    const claimed = Boolean(key && store.claimed && store.claimed[key]);
+    return { reward, claimed, available: reward > 0 && !claimed };
+  }
+  function claimBounty(targetName, rankIdx) {
+    const info = getBountyInfo(targetName, rankIdx);
+    if (!info.available) return 0;
+    const key = String(targetName || '').trim().toLowerCase();
+    const store = getBountyStore();
+    store.claimed = store.claimed || {};
+    store.claimed[key] = true;
+    try { localStorage.setItem(BOUNTY_KEY, JSON.stringify(store)); } catch (e) {}
+    return info.reward;
+  }
+  function recordDuelOutcome(won) {
+    const lim = getLimits();
+    lim.winStreak = won ? (Number(lim.winStreak) || 0) + 1 : 0;
+    saveLimits(lim);
+    return lim.winStreak;
+  }
   function getSeenWins() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_WIN_KEY) || '[]')); } catch (e) { return new Set(); } }
   function markWinSeen(id) { const s = getSeenWins(); s.add(id); try { localStorage.setItem(SEEN_WIN_KEY, JSON.stringify([...s].slice(-40))); } catch (e) {} }
 
@@ -571,7 +606,10 @@
       answered: false,
       reviewItems: [],
       moodMe: 'idle',
-      moodOpp: 'idle'
+      moodOpp: 'idle',
+      powerUps: { fifty: true, freeze: true, double: true },
+      doubleArmed: false,
+      eliminatedOpts: []
     };
     showReview = false;
     beginCountdown();
@@ -622,7 +660,10 @@
       answered: false,
       reviewItems: [],
       moodMe: 'idle',
-      moodOpp: 'idle'
+      moodOpp: 'idle',
+      powerUps: { fifty: true, freeze: true, double: true },
+      doubleArmed: false,
+      eliminatedOpts: []
     };
     showReview = false;
     if (!prevUnsub) subscribeRoom(d.duelId);
@@ -752,12 +793,15 @@
       match.streak += 1;
       const speedBonus = Math.round((match.timeLeft / match.timePerQ) * 50);
       const comboBonus = Math.min(5, match.streak) * 10;
-      earned = 100 + speedBonus + comboBonus;
+      const mult = match.doubleArmed ? 2 : 1;
+      earned = (100 + speedBonus + comboBonus) * mult;
+      match.doubleArmed = false;
       if (meP) { meP.correct = (Number(meP.correct) || 0) + 1; meP.score = (Number(meP.score) || 0) + earned; }
       match.moodMe = 'happy';
       audio().sfx('correct', match.streak);
     } else {
       match.streak = 0;
+      match.doubleArmed = false;
       match.moodMe = 'hit';
       audio().sfx(isTimeout ? 'timeout' : 'wrong');
     }
@@ -792,6 +836,8 @@
         match.idx += 1;
         match.answered = false;
         match.lastPicked = null;
+        match.doubleArmed = false;
+        match.eliminatedOpts = [];
         match.moodMe = 'idle';
         match.moodOpp = 'idle';
         startQuestionTimer();
@@ -1024,17 +1070,31 @@
             ${noticeMsg ? `<div style="padding:8px 12px;border-radius:10px;background:rgba(245,158,11,.2);border:1px solid #fde047;margin-bottom:10px;font-weight:700;font-size:.86rem">${esc(noticeMsg)}</div>` : ''}
             <div style="font-size:0.84rem;font-weight:800;color:#99f6e4;margin-bottom:8px">Người chơi trong phòng (${pList.length}/${match.maxPlayers}):</div>
             <div class="da-roster-grid">
-              ${pList.map(p => `
+              ${pList.map(p => {
+                const showEmote = p.emote && (Date.now() - Number(p.emoteAt || 0) < 12000);
+                return `
                 <div class="da-roster-card ready">
                   ${renderAvatar(p.avatar || 'dna', { size: 58, isBot: p.isBot, botDiff: p.botDiff, xp: p.xp, streak: p.streak })}
                   <div style="font-weight:800;font-size:0.88rem">${esc(p.name)}${p.key === match.hostKey ? ' 👑' : ''}</div>
                   <div style="font-size:0.74rem;color:#a7f3d0">${p.isBot ? '🤖 Sẵn sàng' : '✅ Đã sẵn sàng'}</div>
-                </div>`).join('')}
+                  ${showEmote ? `<span class="da-emote-bubble">${esc(p.emote)}</span>` : ''}
+                </div>`;
+              }).join('')}
+              ${pList.length < 2 ? `
+                <div class="da-roster-card waiting-slot">
+                  <div style="font-size:2rem">⏳</div>
+                  <div style="font-weight:800;font-size:0.84rem">Đang chờ đối thủ...</div>
+                  <div style="font-size:0.72rem;color:#cbd5e1">Gửi mã <b>${esc(match.duelId)}</b> hoặc thêm Bot</div>
+                </div>` : ''}
+            </div>
+            <div class="da-emote-bar">
+              ${EMOTES.map(em => `<button type="button" class="da-emote-chip" data-da-emote="${esc(em)}">${esc(em)}</button>`).join('')}
             </div>
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               ${match.isHost ? `
                 <button type="button" class="cls-btn emerald" id="da-host-start" style="font-size:1rem;padding:10px 22px">🚀 Bắt đầu ngay (${pList.length} người)</button>
                 ${pList.length < match.maxPlayers ? `<button type="button" class="cls-btn amber" id="da-add-bot">➕ Thêm Bot (${selectedBot.label})</button>` : ''}
+                <button type="button" class="da-icon-btn active" id="da-broadcast-room">📢 Phát kèo toàn sảnh</button>
               ` : `<div style="font-weight:700;color:#fde047;padding:8px">⏳ Đang chờ chủ phòng bấm Bắt đầu...</div>`}
             </div>
           </div>
@@ -1047,6 +1107,42 @@
       if (stBtn) stBtn.onclick = hostStartRoom;
       const abBtn = overlayEl.querySelector('#da-add-bot');
       if (abBtn) abBtn.onclick = addBotToRoom;
+      const bcBtn = overlayEl.querySelector('#da-broadcast-room');
+      if (bcBtn) {
+        bcBtn.onclick = () => {
+          if (canCloud()) {
+            const bId = `win_${makeSeed()}`;
+            const msg = `⚔️ ${match.me.name} đang mở phòng ${match.duelId} (${match.count} câu • +${match.stakeWin} XP) — vào chiến ngay!`;
+            markWinSeen(bId);
+            db().collection('hub_duels').doc(bId).set({
+              duelId: bId, seed: 'broadcast', count: match.count, kind: 'broadcast',
+              winnerName: match.me.name, message: msg, createdMs: Date.now(), updatedMs: Date.now()
+            }).catch(() => {});
+          }
+          notify('📢 Đã phát kèo tới toàn sảnh Đấu trường!');
+          audio().sfx('join');
+        };
+      }
+      overlayEl.querySelectorAll('[data-da-emote]').forEach(eb => {
+        eb.onclick = () => {
+          const em = eb.dataset.daEmote;
+          if (!match || !match.me) return;
+          const pKey = match.participants[match.me.key] ? match.me.key : (match.hostKey && match.participants[match.hostKey] ? match.hostKey : Object.keys(match.participants)[0]);
+          if (!pKey || !match.participants[pKey]) return;
+          const nowTs = Date.now();
+          match.participants[pKey].emote = em;
+          match.participants[pKey].emoteAt = nowTs;
+          const pCopy = { ...match.participants[pKey] };
+          if (canCloud()) {
+            db().collection('hub_duels').doc(match.duelId).set({
+              participants: { [pKey]: pCopy },
+              updatedMs: nowTs
+            }, { merge: true }).catch(() => {});
+          }
+          audio().sfx('tick');
+          render();
+        };
+      });
       return;
     }
 
@@ -1158,8 +1254,9 @@
             const cleanLbl = stripOptPrefix(rawLbl);
             const isCorr = String(optVal) === String(q.correctValue !== undefined ? q.correctValue : q.answer);
             const isPick = match.answered && String(match.lastPicked) === String(optVal);
-            const cls = match.answered ? (isCorr ? 'correct' : (isPick ? 'wrong' : '')) : '';
-            return `<button type="button" class="da-opt-btn ${cls}" data-da-opt="${i}" ${match.answered ? 'disabled' : ''}><b>${letters[i] || i + 1}.</b> ${esc(cleanLbl)}</button>`;
+            const isElim = !match.answered && Array.isArray(match.eliminatedOpts) && match.eliminatedOpts.includes(i);
+            const cls = match.answered ? (isCorr ? 'correct' : (isPick ? 'wrong' : '')) : (isElim ? 'eliminated' : '');
+            return `<button type="button" class="da-opt-btn ${cls}" data-da-opt="${i}" ${(match.answered || isElim) ? 'disabled' : ''}><b>${letters[i] || i + 1}.</b> ${esc(cleanLbl)}</button>`;
           }).join('')}
         </div>`;
       } else {
@@ -1203,7 +1300,12 @@
           <div class="da-panel">
             ${progressHud}
             <div class="da-q-timer-wrap"><div id="da-q-timer-fill" class="da-q-timer-fill${match.timeLeft <= 5 ? ' danger' : match.timeLeft <= 10 ? ' warn' : ''}" style="width:${pctTime}%"></div></div>
-            ${q.kindLabel ? `<span class="da-pill" style="background:#e0f2fe;color:#0369a1;border:none;margin-bottom:6px">${esc(q.kindLabel)}${q.topicTitle ? ` • ${esc(q.topicTitle)}` : ''}</span>` : ''}
+            ${q.kindLabel ? `<span class="da-pill" style="background:#e0f2fe;color:#0369a1;border:none;margin-bottom:6px">${esc(q.kindLabel)}${(q.topicTitle && !String(q.kindLabel).includes(q.topicTitle)) ? ` • ${esc(q.topicTitle)}` : ''}</span>` : ''}
+            <div class="da-powerups-row">
+              <button type="button" class="da-pw-btn" id="da-pw-fifty" ${(!match.powerUps?.fifty || match.answered || !hasOpts || q.options.length < 4) ? 'disabled' : ''}>✂️ 50/50</button>
+              <button type="button" class="da-pw-btn" id="da-pw-freeze" ${(!match.powerUps?.freeze || match.answered) ? 'disabled' : ''}>🧊 +10s</button>
+              <button type="button" class="da-pw-btn ${match.doubleArmed ? 'armed' : ''}" id="da-pw-double" ${(!match.powerUps?.double || match.answered) ? 'disabled' : ''}>${match.doubleArmed ? '⚡ x2 Đang bật!' : '⚡ x2 điểm'}</button>
+            </div>
             ${visHtml ? `<div class="da-visual-wrap">${visHtml}</div>` : ''}
             <div class="da-prompt">${promptHtml}</div>
             ${inputHtml}
@@ -1211,6 +1313,36 @@
           </div>
         </div>`;
       bindTopbarAudio();
+      const pwF = overlayEl.querySelector('#da-pw-fifty');
+      if (pwF) pwF.onclick = () => {
+        if (!match || !match.powerUps.fifty || match.answered || !hasOpts || q.options.length < 4) return;
+        const wrongs = [];
+        q.options.forEach((opt, i) => {
+          const val = (opt && typeof opt === 'object') ? (opt.value !== undefined ? opt.value : i) : opt;
+          if (String(val) !== String(q.correctValue !== undefined ? q.correctValue : q.answer)) wrongs.push(i);
+        });
+        wrongs.sort(() => Math.random() - 0.5);
+        match.eliminatedOpts = wrongs.slice(0, 2);
+        match.powerUps.fifty = false;
+        audio().sfx('tick');
+        render();
+      };
+      const pwFr = overlayEl.querySelector('#da-pw-freeze');
+      if (pwFr) pwFr.onclick = () => {
+        if (!match || !match.powerUps.freeze || match.answered) return;
+        match.timeLeft = Math.min(match.timePerQ + 10, match.timeLeft + 10);
+        match.powerUps.freeze = false;
+        audio().sfx('join');
+        render();
+      };
+      const pwD = overlayEl.querySelector('#da-pw-double');
+      if (pwD) pwD.onclick = () => {
+        if (!match || !match.powerUps.double || match.answered) return;
+        match.doubleArmed = true;
+        match.powerUps.double = false;
+        audio().sfx('go');
+        render();
+      };
       overlayEl.querySelector('#da-quit').onclick = () => {
         if (confirm('Rút lui khỏi trận đấu và quay về Sảnh?')) leaveOrCloseRoom();
       };
@@ -1345,15 +1477,22 @@
               </div>`).join('') : `<div style="padding:14px;background:#f1f5f9;border-radius:12px;text-align:center;color:#475569;font-size:.85rem">Chưa có bạn nào khác online cùng lúc.<br/><button type="button" class="cls-btn primary" id="da-go-bot" style="margin-top:8px">🤖 Đấu luyện tập với Bot ngay</button></div>`}
             ${offlineTop10.length ? `
               <div class="da-ghost-strip">
-                <div style="font-size:.82rem;font-weight:800;color:#9a3412;margin-bottom:4px">🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost):</div>
+                <div style="font-size:.82rem;font-weight:800;color:#9a3412;margin-bottom:4px">🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost • Săn Bounty!):</div>
                 ${offlineTop10.map((p, idx) => {
                   const hasRec = typeof p.bestChallengeScore === 'number' && p.bestChallengeTotal;
-                  const recTxt = hasRec ? `Kỷ lục ${p.bestChallengeScore}/${p.bestChallengeTotal}${p.bestChallengeSec ? ` • ${p.bestChallengeSec}s` : ''}` : `${p.xp || 0} XP`;
+                  const estPct = Math.min(85, Math.max(67, 60 + Math.floor((resolveTrueLevel(p.xp, p.level)) * 3)));
+                  const recTxt = hasRec
+                    ? `Kỷ lục ${p.bestChallengeScore}/${p.bestChallengeTotal}${p.bestChallengeSec ? ` • ${p.bestChallengeSec}s` : ''}`
+                    : `Mốc mục tiêu ~${estPct}% • ${p.xp || 0} XP`;
+                  const bi = getBountyInfo(p.nickname, idx);
+                  const bHtml = bi.reward > 0
+                    ? (bi.claimed ? `<span class="da-bounty-badge claimed">✅ Đã săn</span>` : `<span class="da-bounty-badge">💰 +${bi.reward} XP</span>`)
+                    : '';
                   return `<div class="da-ghost-card">
                     <div class="da-player-left">
                       ${renderAvatar('dna', { size: 40, xp: p.xp || 0 })}
                       <div style="min-width:0">
-                        <div><b>${esc(p.nickname)}</b> <span style="font-size:.72rem;color:#64748b">• Offline</span></div>
+                        <div><b>#${idx + 1} ${esc(p.nickname)}</b>${bHtml}</div>
                         <div style="font-size:.75rem;color:#475569">Lv.${resolveTrueLevel(p.xp, p.level)} • ${esc(recTxt)}</div>
                       </div>
                     </div>
@@ -1430,10 +1569,11 @@
     });
     overlayEl.querySelectorAll('[data-da-ghost]').forEach(b => {
       b.onclick = () => {
-        const target = offlineTop10[Number(b.dataset.daGhost)];
+        const gIdx = Number(b.dataset.daGhost);
+        const target = offlineTop10[gIdx];
         if (target && window.APP_SHELL && typeof window.APP_SHELL.startTop10Duel === 'function') {
           close();
-          window.APP_SHELL.startTop10Duel(target);
+          window.APP_SHELL.startTop10Duel(target, { rankIdx: gIdx });
         }
       };
     });
@@ -1467,6 +1607,9 @@
     refresh: fetchOnlineAndEvents,
     createRoom: createOnlineRoom,
     joinRoom: joinRoomByCode,
-    pushHistory
+    pushHistory,
+    getBountyInfo,
+    claimBounty,
+    recordDuelOutcome
   };
 })();

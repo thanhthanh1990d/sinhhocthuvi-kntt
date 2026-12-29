@@ -11,7 +11,7 @@
   <meta property="og:description" content="Bấm vào liên kết để mở đúng bộ câu hỏi tương tác hoặc vào ngay kèo thách đấu cùng mã đề để so điểm và thời gian!" />
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261229-f2bb8adc";
+      window.__APP_BUILD_VERSION__ = "20261229-f334a96b";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -5320,6 +5320,87 @@ body.da-open {
 }
 .da-ghost-card > div:first-child { min-width: 0; flex: 1 1 170px; }
 
+/* Arena 4.0: Power-Ups, Waiting Slot 2, Emotes, Bounty */
+.da-powerups-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  align-items: center;
+}
+.da-pw-btn {
+  border: 1.5px solid #cbd5e1;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.da-pw-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); border-color: #0f766e; }
+.da-pw-btn.armed { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fde047; color: #fff; animation: daPulse 0.9s infinite alternate; }
+.da-pw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.da-opt-btn.eliminated { opacity: 0.25; text-decoration: line-through; pointer-events: none; }
+
+.da-roster-card.waiting-slot {
+  border: 2px dashed rgba(94, 234, 212, 0.5);
+  background: rgba(15, 23, 42, 0.35);
+  color: #99f6e4;
+  animation: daPulse 1.3s infinite alternate;
+}
+.da-emote-bubble {
+  position: relative;
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-top: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.da-emote-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 10px 0 8px;
+}
+.da-emote-chip {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.da-emote-chip:hover { background: rgba(45, 212, 191, 0.28); border-color: #5eead4; }
+.da-bounty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #dc2626);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  margin-left: 4px;
+}
+.da-bounty-badge.claimed { background: #cbd5e1; color: #475569; }
+@keyframes daPulse {
+  from { opacity: 0.78; transform: scale(0.99); }
+  to { opacity: 1; transform: scale(1.01); }
+}
+
 /* Mobile Responsive */
 .da-title-short { display: none; }
 @media (max-width: 720px) {
@@ -9435,6 +9516,92 @@ body[data-app-theme="nebula"] .v2-panel strong {
 }
 .ch-ghost-fill.me { background: linear-gradient(90deg, #0ea5e9, #0f766e); }
 .ch-ghost-fill.opp { background: linear-gradient(90deg, #f97316, #dc2626); }
+
+/* Arena 4.0: Cinematic VS Intro Overlay, Delta Pill, Power-Ups, XP Breakdown */
+.ch-vs-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 13500;
+  background: radial-gradient(circle at 50% 25%, #312e81 0%, #0f172a 55%, #020617 100%);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+.ch-vs-intro-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 18px;
+  max-width: 640px;
+  width: 100%;
+  margin: 10px 0 18px;
+}
+.ch-vs-intro-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ch-vs-intro-count {
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 0 28px rgba(250, 204, 21, 0.75);
+  margin: 6px 0;
+}
+.ch-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ch-delta-pill.ahead { background: #dcfce7; color: #166534; }
+.ch-delta-pill.behind { background: #fee2e2; color: #991b1b; }
+.ch-delta-pill.even { background: #fef3c7; color: #92400e; }
+.ch-xp-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ch-xp-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fef08a;
+  border: 1px solid rgba(254, 240, 138, 0.35);
+}
+.ch-option-btn.eliminated {
+  opacity: 0.28;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+.ch-auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #7c2d12;
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .ch-vs-intro-grid { gap: 8px; }
+  .ch-vs-intro-count { font-size: 3.8rem; }
+  .ch-ghost-row-lbl { flex: 0 0 96px; font-size: 0.74rem; }
+}
 
 @media (max-width: 520px) {
   .v2-topbar .brand-text-wrap {
@@ -53931,6 +54098,9 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
 (function () {
   const LIMITS_KEY = 'sh12_duel_limits_v1';
   const HISTORY_KEY = 'sh12_duel_history_v1';
+  const BOUNTY_KEY = 'sh12_bounty_claims_v1';
+  const EMOTES = ['🔥 Sẵn sàng!', '⚔️ Đấu nhanh!', '😎 Thử sức nào!', '🤝 Chơi vui!'];
+  const BOUNTY_REWARDS = [25, 15, 10]; // Top 1, 2, 3 (max 1/day/target)
   const SEEN_WIN_KEY = 'sh12_duel_seen_wins_v1';
   const MAX_DUELS_PER_DAY = 5;
   const MAX_SAME_OPPONENT_PER_DAY = 2;
@@ -54043,6 +54213,38 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
   function saveLimits(l) { try { localStorage.setItem(LIMITS_KEY, JSON.stringify(l)); } catch (e) {} }
   function getHistory() { try { const a = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function pushHistory(item) { const a = getHistory(); a.unshift(item); try { localStorage.setItem(HISTORY_KEY, JSON.stringify(a.slice(0, 30))); } catch (e) {} }
+  function getBountyStore() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BOUNTY_KEY) || '{}');
+      return raw.date === todayKey() ? raw : { date: todayKey(), claimed: {} };
+    } catch (e) {
+      return { date: todayKey(), claimed: {} };
+    }
+  }
+  function getBountyInfo(targetName, rankIdx) {
+    const idx = Number(rankIdx);
+    const reward = (idx >= 0 && idx < BOUNTY_REWARDS.length) ? BOUNTY_REWARDS[idx] : 0;
+    const key = String(targetName || '').trim().toLowerCase();
+    const store = getBountyStore();
+    const claimed = Boolean(key && store.claimed && store.claimed[key]);
+    return { reward, claimed, available: reward > 0 && !claimed };
+  }
+  function claimBounty(targetName, rankIdx) {
+    const info = getBountyInfo(targetName, rankIdx);
+    if (!info.available) return 0;
+    const key = String(targetName || '').trim().toLowerCase();
+    const store = getBountyStore();
+    store.claimed = store.claimed || {};
+    store.claimed[key] = true;
+    try { localStorage.setItem(BOUNTY_KEY, JSON.stringify(store)); } catch (e) {}
+    return info.reward;
+  }
+  function recordDuelOutcome(won) {
+    const lim = getLimits();
+    lim.winStreak = won ? (Number(lim.winStreak) || 0) + 1 : 0;
+    saveLimits(lim);
+    return lim.winStreak;
+  }
   function getSeenWins() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_WIN_KEY) || '[]')); } catch (e) { return new Set(); } }
   function markWinSeen(id) { const s = getSeenWins(); s.add(id); try { localStorage.setItem(SEEN_WIN_KEY, JSON.stringify([...s].slice(-40))); } catch (e) {} }
 
@@ -54493,7 +54695,10 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
       answered: false,
       reviewItems: [],
       moodMe: 'idle',
-      moodOpp: 'idle'
+      moodOpp: 'idle',
+      powerUps: { fifty: true, freeze: true, double: true },
+      doubleArmed: false,
+      eliminatedOpts: []
     };
     showReview = false;
     beginCountdown();
@@ -54544,7 +54749,10 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
       answered: false,
       reviewItems: [],
       moodMe: 'idle',
-      moodOpp: 'idle'
+      moodOpp: 'idle',
+      powerUps: { fifty: true, freeze: true, double: true },
+      doubleArmed: false,
+      eliminatedOpts: []
     };
     showReview = false;
     if (!prevUnsub) subscribeRoom(d.duelId);
@@ -54674,12 +54882,15 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
       match.streak += 1;
       const speedBonus = Math.round((match.timeLeft / match.timePerQ) * 50);
       const comboBonus = Math.min(5, match.streak) * 10;
-      earned = 100 + speedBonus + comboBonus;
+      const mult = match.doubleArmed ? 2 : 1;
+      earned = (100 + speedBonus + comboBonus) * mult;
+      match.doubleArmed = false;
       if (meP) { meP.correct = (Number(meP.correct) || 0) + 1; meP.score = (Number(meP.score) || 0) + earned; }
       match.moodMe = 'happy';
       audio().sfx('correct', match.streak);
     } else {
       match.streak = 0;
+      match.doubleArmed = false;
       match.moodMe = 'hit';
       audio().sfx(isTimeout ? 'timeout' : 'wrong');
     }
@@ -54714,6 +54925,8 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
         match.idx += 1;
         match.answered = false;
         match.lastPicked = null;
+        match.doubleArmed = false;
+        match.eliminatedOpts = [];
         match.moodMe = 'idle';
         match.moodOpp = 'idle';
         startQuestionTimer();
@@ -54946,17 +55159,31 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
             ${noticeMsg ? `<div style="padding:8px 12px;border-radius:10px;background:rgba(245,158,11,.2);border:1px solid #fde047;margin-bottom:10px;font-weight:700;font-size:.86rem">${esc(noticeMsg)}</div>` : ''}
             <div style="font-size:0.84rem;font-weight:800;color:#99f6e4;margin-bottom:8px">Người chơi trong phòng (${pList.length}/${match.maxPlayers}):</div>
             <div class="da-roster-grid">
-              ${pList.map(p => `
+              ${pList.map(p => {
+                const showEmote = p.emote && (Date.now() - Number(p.emoteAt || 0) < 12000);
+                return `
                 <div class="da-roster-card ready">
                   ${renderAvatar(p.avatar || 'dna', { size: 58, isBot: p.isBot, botDiff: p.botDiff, xp: p.xp, streak: p.streak })}
                   <div style="font-weight:800;font-size:0.88rem">${esc(p.name)}${p.key === match.hostKey ? ' 👑' : ''}</div>
                   <div style="font-size:0.74rem;color:#a7f3d0">${p.isBot ? '🤖 Sẵn sàng' : '✅ Đã sẵn sàng'}</div>
-                </div>`).join('')}
+                  ${showEmote ? `<span class="da-emote-bubble">${esc(p.emote)}</span>` : ''}
+                </div>`;
+              }).join('')}
+              ${pList.length < 2 ? `
+                <div class="da-roster-card waiting-slot">
+                  <div style="font-size:2rem">⏳</div>
+                  <div style="font-weight:800;font-size:0.84rem">Đang chờ đối thủ...</div>
+                  <div style="font-size:0.72rem;color:#cbd5e1">Gửi mã <b>${esc(match.duelId)}</b> hoặc thêm Bot</div>
+                </div>` : ''}
+            </div>
+            <div class="da-emote-bar">
+              ${EMOTES.map(em => `<button type="button" class="da-emote-chip" data-da-emote="${esc(em)}">${esc(em)}</button>`).join('')}
             </div>
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               ${match.isHost ? `
                 <button type="button" class="cls-btn emerald" id="da-host-start" style="font-size:1rem;padding:10px 22px">🚀 Bắt đầu ngay (${pList.length} người)</button>
                 ${pList.length < match.maxPlayers ? `<button type="button" class="cls-btn amber" id="da-add-bot">➕ Thêm Bot (${selectedBot.label})</button>` : ''}
+                <button type="button" class="da-icon-btn active" id="da-broadcast-room">📢 Phát kèo toàn sảnh</button>
               ` : `<div style="font-weight:700;color:#fde047;padding:8px">⏳ Đang chờ chủ phòng bấm Bắt đầu...</div>`}
             </div>
           </div>
@@ -54969,6 +55196,42 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
       if (stBtn) stBtn.onclick = hostStartRoom;
       const abBtn = overlayEl.querySelector('#da-add-bot');
       if (abBtn) abBtn.onclick = addBotToRoom;
+      const bcBtn = overlayEl.querySelector('#da-broadcast-room');
+      if (bcBtn) {
+        bcBtn.onclick = () => {
+          if (canCloud()) {
+            const bId = `win_${makeSeed()}`;
+            const msg = `⚔️ ${match.me.name} đang mở phòng ${match.duelId} (${match.count} câu • +${match.stakeWin} XP) — vào chiến ngay!`;
+            markWinSeen(bId);
+            db().collection('hub_duels').doc(bId).set({
+              duelId: bId, seed: 'broadcast', count: match.count, kind: 'broadcast',
+              winnerName: match.me.name, message: msg, createdMs: Date.now(), updatedMs: Date.now()
+            }).catch(() => {});
+          }
+          notify('📢 Đã phát kèo tới toàn sảnh Đấu trường!');
+          audio().sfx('join');
+        };
+      }
+      overlayEl.querySelectorAll('[data-da-emote]').forEach(eb => {
+        eb.onclick = () => {
+          const em = eb.dataset.daEmote;
+          if (!match || !match.me) return;
+          const pKey = match.participants[match.me.key] ? match.me.key : (match.hostKey && match.participants[match.hostKey] ? match.hostKey : Object.keys(match.participants)[0]);
+          if (!pKey || !match.participants[pKey]) return;
+          const nowTs = Date.now();
+          match.participants[pKey].emote = em;
+          match.participants[pKey].emoteAt = nowTs;
+          const pCopy = { ...match.participants[pKey] };
+          if (canCloud()) {
+            db().collection('hub_duels').doc(match.duelId).set({
+              participants: { [pKey]: pCopy },
+              updatedMs: nowTs
+            }, { merge: true }).catch(() => {});
+          }
+          audio().sfx('tick');
+          render();
+        };
+      });
       return;
     }
 
@@ -55080,8 +55343,9 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
             const cleanLbl = stripOptPrefix(rawLbl);
             const isCorr = String(optVal) === String(q.correctValue !== undefined ? q.correctValue : q.answer);
             const isPick = match.answered && String(match.lastPicked) === String(optVal);
-            const cls = match.answered ? (isCorr ? 'correct' : (isPick ? 'wrong' : '')) : '';
-            return `<button type="button" class="da-opt-btn ${cls}" data-da-opt="${i}" ${match.answered ? 'disabled' : ''}><b>${letters[i] || i + 1}.</b> ${esc(cleanLbl)}</button>`;
+            const isElim = !match.answered && Array.isArray(match.eliminatedOpts) && match.eliminatedOpts.includes(i);
+            const cls = match.answered ? (isCorr ? 'correct' : (isPick ? 'wrong' : '')) : (isElim ? 'eliminated' : '');
+            return `<button type="button" class="da-opt-btn ${cls}" data-da-opt="${i}" ${(match.answered || isElim) ? 'disabled' : ''}><b>${letters[i] || i + 1}.</b> ${esc(cleanLbl)}</button>`;
           }).join('')}
         </div>`;
       } else {
@@ -55125,7 +55389,12 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
           <div class="da-panel">
             ${progressHud}
             <div class="da-q-timer-wrap"><div id="da-q-timer-fill" class="da-q-timer-fill${match.timeLeft <= 5 ? ' danger' : match.timeLeft <= 10 ? ' warn' : ''}" style="width:${pctTime}%"></div></div>
-            ${q.kindLabel ? `<span class="da-pill" style="background:#e0f2fe;color:#0369a1;border:none;margin-bottom:6px">${esc(q.kindLabel)}${q.topicTitle ? ` • ${esc(q.topicTitle)}` : ''}</span>` : ''}
+            ${q.kindLabel ? `<span class="da-pill" style="background:#e0f2fe;color:#0369a1;border:none;margin-bottom:6px">${esc(q.kindLabel)}${(q.topicTitle && !String(q.kindLabel).includes(q.topicTitle)) ? ` • ${esc(q.topicTitle)}` : ''}</span>` : ''}
+            <div class="da-powerups-row">
+              <button type="button" class="da-pw-btn" id="da-pw-fifty" ${(!match.powerUps?.fifty || match.answered || !hasOpts || q.options.length < 4) ? 'disabled' : ''}>✂️ 50/50</button>
+              <button type="button" class="da-pw-btn" id="da-pw-freeze" ${(!match.powerUps?.freeze || match.answered) ? 'disabled' : ''}>🧊 +10s</button>
+              <button type="button" class="da-pw-btn ${match.doubleArmed ? 'armed' : ''}" id="da-pw-double" ${(!match.powerUps?.double || match.answered) ? 'disabled' : ''}>${match.doubleArmed ? '⚡ x2 Đang bật!' : '⚡ x2 điểm'}</button>
+            </div>
             ${visHtml ? `<div class="da-visual-wrap">${visHtml}</div>` : ''}
             <div class="da-prompt">${promptHtml}</div>
             ${inputHtml}
@@ -55133,6 +55402,36 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
           </div>
         </div>`;
       bindTopbarAudio();
+      const pwF = overlayEl.querySelector('#da-pw-fifty');
+      if (pwF) pwF.onclick = () => {
+        if (!match || !match.powerUps.fifty || match.answered || !hasOpts || q.options.length < 4) return;
+        const wrongs = [];
+        q.options.forEach((opt, i) => {
+          const val = (opt && typeof opt === 'object') ? (opt.value !== undefined ? opt.value : i) : opt;
+          if (String(val) !== String(q.correctValue !== undefined ? q.correctValue : q.answer)) wrongs.push(i);
+        });
+        wrongs.sort(() => Math.random() - 0.5);
+        match.eliminatedOpts = wrongs.slice(0, 2);
+        match.powerUps.fifty = false;
+        audio().sfx('tick');
+        render();
+      };
+      const pwFr = overlayEl.querySelector('#da-pw-freeze');
+      if (pwFr) pwFr.onclick = () => {
+        if (!match || !match.powerUps.freeze || match.answered) return;
+        match.timeLeft = Math.min(match.timePerQ + 10, match.timeLeft + 10);
+        match.powerUps.freeze = false;
+        audio().sfx('join');
+        render();
+      };
+      const pwD = overlayEl.querySelector('#da-pw-double');
+      if (pwD) pwD.onclick = () => {
+        if (!match || !match.powerUps.double || match.answered) return;
+        match.doubleArmed = true;
+        match.powerUps.double = false;
+        audio().sfx('go');
+        render();
+      };
       overlayEl.querySelector('#da-quit').onclick = () => {
         if (confirm('Rút lui khỏi trận đấu và quay về Sảnh?')) leaveOrCloseRoom();
       };
@@ -55267,15 +55566,22 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
               </div>`).join('') : `<div style="padding:14px;background:#f1f5f9;border-radius:12px;text-align:center;color:#475569;font-size:.85rem">Chưa có bạn nào khác online cùng lúc.<br/><button type="button" class="cls-btn primary" id="da-go-bot" style="margin-top:8px">🤖 Đấu luyện tập với Bot ngay</button></div>`}
             ${offlineTop10.length ? `
               <div class="da-ghost-strip">
-                <div style="font-size:.82rem;font-weight:800;color:#9a3412;margin-bottom:4px">🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost):</div>
+                <div style="font-size:.82rem;font-weight:800;color:#9a3412;margin-bottom:4px">🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost • Săn Bounty!):</div>
                 ${offlineTop10.map((p, idx) => {
                   const hasRec = typeof p.bestChallengeScore === 'number' && p.bestChallengeTotal;
-                  const recTxt = hasRec ? `Kỷ lục ${p.bestChallengeScore}/${p.bestChallengeTotal}${p.bestChallengeSec ? ` • ${p.bestChallengeSec}s` : ''}` : `${p.xp || 0} XP`;
+                  const estPct = Math.min(85, Math.max(67, 60 + Math.floor((resolveTrueLevel(p.xp, p.level)) * 3)));
+                  const recTxt = hasRec
+                    ? `Kỷ lục ${p.bestChallengeScore}/${p.bestChallengeTotal}${p.bestChallengeSec ? ` • ${p.bestChallengeSec}s` : ''}`
+                    : `Mốc mục tiêu ~${estPct}% • ${p.xp || 0} XP`;
+                  const bi = getBountyInfo(p.nickname, idx);
+                  const bHtml = bi.reward > 0
+                    ? (bi.claimed ? `<span class="da-bounty-badge claimed">✅ Đã săn</span>` : `<span class="da-bounty-badge">💰 +${bi.reward} XP</span>`)
+                    : '';
                   return `<div class="da-ghost-card">
                     <div class="da-player-left">
                       ${renderAvatar('dna', { size: 40, xp: p.xp || 0 })}
                       <div style="min-width:0">
-                        <div><b>${esc(p.nickname)}</b> <span style="font-size:.72rem;color:#64748b">• Offline</span></div>
+                        <div><b>#${idx + 1} ${esc(p.nickname)}</b>${bHtml}</div>
                         <div style="font-size:.75rem;color:#475569">Lv.${resolveTrueLevel(p.xp, p.level)} • ${esc(recTxt)}</div>
                       </div>
                     </div>
@@ -55352,10 +55658,11 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
     });
     overlayEl.querySelectorAll('[data-da-ghost]').forEach(b => {
       b.onclick = () => {
-        const target = offlineTop10[Number(b.dataset.daGhost)];
+        const gIdx = Number(b.dataset.daGhost);
+        const target = offlineTop10[gIdx];
         if (target && window.APP_SHELL && typeof window.APP_SHELL.startTop10Duel === 'function') {
           close();
-          window.APP_SHELL.startTop10Duel(target);
+          window.APP_SHELL.startTop10Duel(target, { rankIdx: gIdx });
         }
       };
     });
@@ -55389,7 +55696,10 @@ CHỈ trả về JSON array hợp lệ (không markdown). Mỗi câu có: type, 
     refresh: fetchOnlineAndEvents,
     createRoom: createOnlineRoom,
     joinRoom: joinRoomByCode,
-    pushHistory
+    pushHistory,
+    getBountyInfo,
+    claimBounty,
+    recordDuelOutcome
   };
 })();
 
@@ -70068,6 +70378,10 @@ window.APP_SHELL = (function () {
       clearInterval(state.challenge.timerId);
       state.challenge.timerId = null;
     }
+    if (state.challenge.autoAdvanceTimer) {
+      clearTimeout(state.challenge.autoAdvanceTimer);
+      state.challenge.autoAdvanceTimer = null;
+    }
   }
 
   function setAppMode(mode) {
@@ -70294,10 +70608,11 @@ window.APP_SHELL = (function () {
 
     containerEl.querySelectorAll('[data-duel-idx]').forEach(btn => {
       btn.onclick = () => {
-        const target = items[Number(btn.dataset.duelIdx)];
+        const dIdx = Number(btn.dataset.duelIdx);
+        const target = items[dIdx];
         if (!target) return;
         if (onDuelStarted) onDuelStarted();
-        startTop10Duel(target);
+        startTop10Duel(target, { rankIdx: dIdx });
       };
     });
   }
@@ -70361,23 +70676,112 @@ window.APP_SHELL = (function () {
     }
   }
 
-  function startTop10Duel(target) {
+  function showChallengeVsIntro(duel, onDone) {
+    const old = $('ch-vs-intro-overlay');
+    if (old) old.remove();
+    const stu = STUDENT ? STUDENT.getActiveProfile() : null;
+    const myNick = stu && !stu.isGuest ? stu.displayName : 'Bạn';
+    const myLv = stu && stu.rank ? stu.rank.level : 1;
+    const hasRec = Boolean(duel && typeof duel.creatorScore === 'number' && duel.creatorTotal);
+    const goalTxt = hasRec
+      ? `Mục tiêu: ${duel.creatorScore}/${duel.creatorTotal}${duel.creatorSec ? ` • dưới ${duel.creatorSec}s` : ''}`
+      : `Mục tiêu vượt mốc ~${duel.targetPct || 70}%`;
+    const bountyTxt = (duel && duel.bountyReward > 0 && !duel.bountyClaimed)
+      ? `<span class="da-bounty-badge" style="font-size:0.82rem;padding:4px 10px">💰 Bounty +${duel.bountyReward} XP</span>`
+      : '';
+    const ov = document.createElement('div');
+    ov.id = 'ch-vs-intro-overlay';
+    ov.className = 'ch-vs-intro';
+    ov.innerHTML = `
+      <div style="font-size:0.84rem;font-weight:800;color:#5eead4;letter-spacing:0.06em;text-transform:uppercase">⚔️ THÁCH ĐẤU KỶ LỤC TOP 10</div>
+      <div class="ch-vs-intro-grid">
+        <div class="ch-vs-intro-side">
+          <div style="font-size:2.6rem">🧑‍🎓</div>
+          <strong style="font-size:1.05rem">${escapeHtml(myNick)}</strong>
+          <span class="da-pill emerald">Lv.${myLv}</span>
+        </div>
+        <div style="font-size:2.4rem;font-weight:900;color:#fb923c;text-shadow:0 0 18px rgba(251,146,60,.7)">VS</div>
+        <div class="ch-vs-intro-side">
+          <div style="font-size:2.6rem">👻</div>
+          <strong style="font-size:1.05rem">${escapeHtml(duel.targetName)}</strong>
+          <span class="da-pill amber">Lv.${duel.targetLevel || 1}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:8px">
+        <span class="da-pill" style="background:rgba(255,255,255,.12)">${escapeHtml(goalTxt)}</span>
+        ${bountyTxt}
+      </div>
+      <div id="ch-vs-count" class="ch-vs-intro-count">3</div>
+      <button type="button" id="ch-vs-skip" class="small-btn" style="margin-top:8px;background:rgba(255,255,255,.12);color:#e2e8f0;border-color:rgba(255,255,255,.25)">Bỏ qua ⏭</button>
+    `;
+    document.body.appendChild(ov);
+    const da = window.APP_DUEL_AUDIO;
+    if (da && da.sfx) { try { da.sfx('tick'); } catch (e) {} }
+    let c = 3;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(iv);
+      ov.remove();
+      if (onDone) onDone();
+    };
+    const iv = setInterval(() => {
+      c -= 1;
+      const el = $('ch-vs-count');
+      if (c <= 0) {
+        if (el) el.textContent = 'CHIẾN!';
+        if (da && da.sfx) { try { da.sfx('go'); } catch (e) {} }
+        setTimeout(finish, 360);
+        clearInterval(iv);
+      } else {
+        if (el) el.textContent = String(c);
+        if (da && da.sfx) { try { da.sfx('tick'); } catch (e) {} }
+      }
+    }, 650);
+    const sk = $('ch-vs-skip');
+    if (sk) sk.onclick = finish;
+  }
+
+  function startTop10Duel(target, opts = {}) {
     const ch = state.challenge;
     const activeG = getActiveGrade();
-    const seed = CHALLENGE ? CHALLENGE.makeDuelSeed(activeG) : `SH${activeG}-${Date.now().toString(36)}`;
     const count = ch.count || 6;
+    const rankIdx = typeof opts.rankIdx === 'number' ? opts.rankIdx : -1;
+    const bInfo = (window.APP_DUEL_ARENA && typeof window.APP_DUEL_ARENA.getBountyInfo === 'function' && rankIdx >= 0)
+      ? window.APP_DUEL_ARENA.getBountyInfo(target.nickname, rankIdx)
+      : { reward: 0, claimed: false, available: false };
     const targetPct = target.bestChallengeScore !== null && target.bestChallengeTotal
       ? Math.round((target.bestChallengeScore / target.bestChallengeTotal) * 100)
       : Math.min(85, Math.max(67, 60 + Math.floor((target.level || 1) * 3)));
-    ch.seed = seed;
+    // Anti-repeat: pick candidate seed with fewest overlapping stems vs previous match
+    const prevStems = ch.lastDuelStems instanceof Set ? ch.lastDuelStems : new Set();
+    let bestSeed = CHALLENGE ? CHALLENGE.makeDuelSeed(activeG) : `SH${activeG}-${Date.now().toString(36)}`;
+    if (CHALLENGE && prevStems.size > 0) {
+      let bestOverlap = Infinity;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const candSeed = CHALLENGE.makeDuelSeed(activeG);
+        const candQs = CHALLENGE.generateChallengeSet({ topicId: ch.topicId, scopeId: ch.scopeId, count, seed: candSeed });
+        const overlap = candQs.filter(q => prevStems.has(String(q.qId || q.prompt || '').slice(0, 60))).length;
+        if (overlap < bestOverlap) {
+          bestOverlap = overlap;
+          bestSeed = candSeed;
+          if (overlap === 0) break;
+        }
+      }
+    }
+    ch.seed = bestSeed;
     ch.duel = {
       type: 'top10',
-      duelId: seed,
-      seed,
+      duelId: bestSeed,
+      seed: bestSeed,
       topicId: ch.topicId || 'all',
       count,
       scopeId: ch.scopeId || 'all',
       targetObj: target,
+      rankIdx,
+      bountyReward: bInfo.reward || 0,
+      bountyClaimed: Boolean(bInfo.claimed),
       targetName: target.nickname,
       targetXp: target.xp,
       targetLevel: target.level,
@@ -70389,7 +70793,7 @@ window.APP_SHELL = (function () {
       creatorSec: target.bestChallengeSec
     };
     setAppMode('challenge');
-    startChallengeRun();
+    showChallengeVsIntro(ch.duel, () => startChallengeRun());
   }
 
   function startChallengeRun() {
@@ -70411,9 +70815,50 @@ window.APP_SHELL = (function () {
     ch.results = [];
     ch.phase = 'running';
     ch.startedAt = Date.now();
+    ch.powerUps = { fifty: true, freeze: true, double: true };
+    ch.doubleQIdx = -1;
+    ch.eliminatedMap = {};
+    ch.xpBreakdown = [];
+    if (ch.autoAdvanceTimer) { clearTimeout(ch.autoAdvanceTimer); ch.autoAdvanceTimer = null; }
     startChallengeQuestionTimer();
     renderChallengeView();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateChallengeGhostPaceNow() {
+    const ch = state.challenge;
+    if (!ch || !ch.duel) return;
+    const gFill = $('ch-ghost-opp-fill');
+    const gLbl = $('ch-ghost-opp-lbl');
+    const dPill = $('ch-ghost-delta-pill');
+    const totalQ = Math.max(1, (ch.questions || []).length || 6);
+    const elapsed = Math.max(0, (Date.now() - (ch.startedAt || Date.now())) / 1000);
+    const oppTotal = Math.max(1, Number(ch.duel.creatorTotal) || totalQ);
+    const oppSec = Number(ch.duel.creatorSec) || (oppTotal * 9);
+    const oppAvg = Math.max(2, oppSec / oppTotal);
+    const estTotalForMe = oppAvg * totalQ;
+    const oppPctPace = Math.min(100, Math.round((elapsed / estTotalForMe) * 100));
+    const estQ = Math.min(totalQ, Math.floor(elapsed / oppAvg) + 1);
+    if (gFill) gFill.style.width = `${oppPctPace}%`;
+    if (gLbl) gLbl.textContent = oppPctPace >= 100 ? `Đã về đích (~${Math.round(estTotalForMe)}s)` : `Ước tính câu ${estQ}/${totalQ}`;
+    if (dPill) {
+      const doneCnt = Math.max(1, ch.currentIndex);
+      const expectedAtDone = oppAvg * doneCnt;
+      const diff = expectedAtDone - elapsed; // > 0 => ahead (faster)
+      if (ch.currentIndex === 0 && elapsed < 3) {
+        dPill.className = 'ch-delta-pill even';
+        dPill.textContent = `Mục tiêu: ${oppAvg.toFixed(1)}s/câu`;
+      } else if (diff >= 1) {
+        dPill.className = 'ch-delta-pill ahead';
+        dPill.textContent = `⚡ Nhanh hơn +${diff.toFixed(1)}s`;
+      } else if (diff <= -1) {
+        dPill.className = 'ch-delta-pill behind';
+        dPill.textContent = `⚠️ Chậm hơn ${diff.toFixed(1)}s`;
+      } else {
+        dPill.className = 'ch-delta-pill even';
+        dPill.textContent = '⚖️ Ngang nhịp';
+      }
+    }
   }
 
   function startChallengeQuestionTimer() {
@@ -70422,22 +70867,6 @@ window.APP_SHELL = (function () {
     const q = ch.questions[ch.currentIndex];
     if (!q) return;
     ch.timeLeft = q.timeLimit || 45;
-    const updateGhostPace = () => {
-      if (!ch.duel) return;
-      const gFill = $('ch-ghost-opp-fill');
-      const gLbl = $('ch-ghost-opp-lbl');
-      if (!gFill || !gLbl) return;
-      const totalQ = Math.max(1, ch.questions.length || 6);
-      const elapsed = Math.max(0, (Date.now() - (ch.startedAt || Date.now())) / 1000);
-      const oppTotal = Math.max(1, Number(ch.duel.creatorTotal) || totalQ);
-      const oppSec = Number(ch.duel.creatorSec) || (oppTotal * 9);
-      const oppAvg = Math.max(2, oppSec / oppTotal);
-      const estTotalForMe = oppAvg * totalQ;
-      const oppPctPace = Math.min(100, Math.round((elapsed / estTotalForMe) * 100));
-      const estQ = Math.min(totalQ, Math.floor(elapsed / oppAvg) + 1);
-      gFill.style.width = `${oppPctPace}%`;
-      gLbl.textContent = oppPctPace >= 100 ? `Đã về đích (~${Math.round(estTotalForMe)}s)` : `Ước tính câu ${estQ}/${totalQ}`;
-    };
     ch.timerId = setInterval(() => {
       ch.timeLeft -= 1;
       const clockEl = $('ch-timer-pill');
@@ -70452,7 +70881,7 @@ window.APP_SHELL = (function () {
         fillEl.style.width = `${pct}%`;
         fillEl.classList.toggle('danger', ch.timeLeft <= 8);
       }
-      updateGhostPace();
+      updateChallengeGhostPaceNow();
       if (ch.timeLeft <= 0) {
         advanceChallengeQuestion();
       }
@@ -70462,10 +70891,12 @@ window.APP_SHELL = (function () {
   function advanceChallengeQuestion() {
     stopChallengeTimer();
     const ch = state.challenge;
+    if (ch.autoAdvanceTimer) { clearTimeout(ch.autoAdvanceTimer); ch.autoAdvanceTimer = null; }
     if (ch.currentIndex < ch.questions.length - 1) {
       ch.currentIndex += 1;
       startChallengeQuestionTimer();
       renderChallengeView();
+      updateChallengeGhostPaceNow();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       finishChallengeRun();
@@ -70558,11 +70989,38 @@ window.APP_SHELL = (function () {
       }
     }
 
-    const xpGain = correctCount * 12 + (pct >= 80 ? 25 : 0) + duelBonus;
+    // Remember stems for anti-repeat on Rematch
+    ch.lastDuelStems = new Set(ch.questions.map(q => String(q.qId || q.prompt || '').slice(0, 60)));
+
+    const baseXp = correctCount * 12;
+    const highAccBonus = pct >= 80 ? 25 : 0;
+    const doubleBonus = (typeof ch.doubleQIdx === 'number' && ch.doubleQIdx >= 0 && ch.results[ch.doubleQIdx] && ch.results[ch.doubleQIdx].isCorrect) ? 12 : 0;
+    let bountyEarned = 0;
+    if (duelOutcome && duelOutcome.won && ch.duel && ch.duel.type === 'top10' && ch.duel.rankIdx >= 0 && window.APP_DUEL_ARENA && typeof window.APP_DUEL_ARENA.claimBounty === 'function') {
+      bountyEarned = window.APP_DUEL_ARENA.claimBounty(ch.duel.targetName, ch.duel.rankIdx) || 0;
+    }
+    const xpGain = baseXp + highAccBonus + duelBonus + doubleBonus + bountyEarned;
     ch.xpEarned = xpGain;
+    ch.xpBreakdown = [
+      `Đúng ${correctCount} câu: +${baseXp} XP`,
+      ...(highAccBonus ? [`≥80%: +${highAccBonus} XP`] : []),
+      ...(duelBonus ? [`${duelOutcome && duelOutcome.won ? 'Thắng kèo' : 'Hòa kèo'}: +${duelBonus} XP`] : []),
+      ...(bountyEarned ? [`💰 Bounty Top ${ch.duel.rankIdx + 1}: +${bountyEarned} XP`] : []),
+      ...(doubleBonus ? [`⚡ x2 câu ${ch.doubleQIdx + 1}: +${doubleBonus} XP`] : [])
+    ];
     ch.duelOutcome = duelOutcome;
 
+    const didWinDuel = Boolean(duelOutcome && duelOutcome.won);
+    if (ch.duel && window.APP_DUEL_ARENA && typeof window.APP_DUEL_ARENA.recordDuelOutcome === 'function') {
+      window.APP_DUEL_ARENA.recordDuelOutcome(didWinDuel);
+    }
     playAnswerEffect(pct >= 50, $('challenge-container'));
+    if (window.APP_DUEL_AUDIO && window.APP_DUEL_AUDIO.sfx) {
+      try { window.APP_DUEL_AUDIO.sfx(didWinDuel || pct >= 80 ? 'win' : 'lose'); } catch (e) {}
+    }
+    if ((didWinDuel || pct >= 90) && window.APP_FUN_FX && typeof window.APP_FUN_FX.burstConfetti === 'function') {
+      try { window.APP_FUN_FX.burstConfetti(52); } catch (e) {}
+    }
     if (ANALYTICS) ANALYTICS.trackChallengeResult(correctCount, total, ch.topicId, ch.scopeId);
     if (window.APP_QSTATS && Array.isArray(ch.questions)) {
       const byTopic = {};
@@ -70635,6 +71093,7 @@ window.APP_SHELL = (function () {
       }
     }
     renderChallengeView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function renderChallengeView() {
@@ -70797,12 +71256,25 @@ window.APP_SHELL = (function () {
       const isLast = ch.currentIndex === ch.questions.length - 1;
       const visualHtml = CHALLENGE.renderVisualHtml(q);
 
+      const autoAdvOn = (() => {
+        try { return localStorage.getItem('sh12_ch_auto_adv_v1') !== '0'; } catch (e) { return true; }
+      })();
+      const elimArr = (ch.eliminatedMap && Array.isArray(ch.eliminatedMap[ch.currentIndex])) ? ch.eliminatedMap[ch.currentIndex] : [];
+      const pw = ch.powerUps || { fifty: true, freeze: true, double: true };
+      const isDoubleHere = ch.doubleQIdx === ch.currentIndex;
+      const canFifty = Boolean(pw.fifty && q.inputType !== 'prob' && q.inputType !== 'short_answer' && Array.isArray(q.options) && q.options.length >= 4);
+      const showTopicPill = Boolean(q.topicTitle && !String(q.kindLabel || '').includes(q.topicTitle));
+      const lettersCh = ['A', 'B', 'C', 'D', 'E', 'F'];
+
       container.innerHTML = `
         ${ch.duel ? `
           <div class="duel-banner" style="margin-bottom:10px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <strong>⚔️ Đang thách đấu: ${escapeHtml(ch.duel.targetName)}</strong>
-              <span class="pill">Mã đề #${escapeHtml(ch.seed)}</span>
+              <strong>⚔️ Đang thách đấu: ${escapeHtml(ch.duel.targetName)}${ch.duel.bountyReward > 0 && !ch.duel.bountyClaimed ? ` <span class="da-bounty-badge">💰 +${ch.duel.bountyReward} XP</span>` : ''}</strong>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span id="ch-ghost-delta-pill" class="ch-delta-pill even">Đang so tốc độ...</span>
+                <span class="pill">Mã #${escapeHtml(ch.seed)}</span>
+              </div>
             </div>
             <div class="ch-ghost-bar">
               <div class="ch-ghost-row">
@@ -70822,7 +71294,7 @@ window.APP_SHELL = (function () {
             <div class="title-row">
               <span class="badge purple">Câu ${ch.currentIndex + 1}/${ch.questions.length}</span>
               <span class="pill">${escapeHtml(q.kindLabel)}</span>
-              ${q.topicTitle ? `<span class="badge blue">${escapeHtml(q.topicTitle)}</span>` : ''}
+              ${showTopicPill ? `<span class="badge blue">${escapeHtml(q.topicTitle)}</span>` : ''}
             </div>
             <div style="display:flex;align-items:center;gap:6px">
               <button type="button" id="btn-ch-sound-toggle" class="small-btn" title="Bật/tắt âm thanh" style="min-height:32px;padding:3px 9px">${state.soundEnabled ? '🔊' : '🔇'}</button>
@@ -70833,6 +71305,12 @@ window.APP_SHELL = (function () {
           </div>
           <div class="ch-timer-track">
             <div id="ch-timer-fill" class="ch-timer-fill ${ch.timeLeft <= 8 ? 'danger' : ''}" style="width:${pct}%"></div>
+          </div>
+          <div class="da-powerups-row" style="margin:6px 0 0">
+            <button type="button" class="da-pw-btn" id="btn-ch-pw-fifty" ${canFifty ? '' : 'disabled'}>✂️ 50/50</button>
+            <button type="button" class="da-pw-btn" id="btn-ch-pw-freeze" ${pw.freeze ? '' : 'disabled'}>🧊 +10s</button>
+            <button type="button" class="da-pw-btn ${isDoubleHere ? 'armed' : ''}" id="btn-ch-pw-double" ${(pw.double || isDoubleHere) ? '' : 'disabled'}>${isDoubleHere ? '⚡ x2 Đang bật!' : '⚡ x2 XP câu này'}</button>
+            ${(ch.duel && q.inputType !== 'prob' && q.inputType !== 'short_answer') ? `<label class="ch-auto-toggle" style="margin-left:auto"><input type="checkbox" id="chk-ch-auto-adv" ${autoAdvOn ? 'checked' : ''} /><span>⚡ Tự chuyển câu</span></label>` : ''}
           </div>
         </div>
 
@@ -70848,11 +71326,13 @@ window.APP_SHELL = (function () {
               <p class="helper-text">Đáp án của bạn được lưu tự động và sẽ chấm điểm khi nộp bài.</p>
             ` : `
               <div>
-                ${(q.options || []).map(opt => `
-                  <button type="button" class="ch-option-btn ${String(curAns) === String(opt.value) ? 'selected-pending' : ''}" data-ch-opt="${escapeHtml(opt.value)}">
-                    ${escapeHtml(opt.label)}
-                  </button>
-                `).join('')}
+                ${(q.options || []).map((opt, oi) => {
+                  const stripped = String(opt.label || '').replace(/^\s*[A-Ha-h]\s*[.):]\s+/, '').trim();
+                  const showPrefix = Array.isArray(q.options) && q.options.length >= 3;
+                  const lbl = showPrefix ? `${lettersCh[oi] || oi + 1}. ${stripped}` : stripped;
+                  const isElim = elimArr.includes(oi);
+                  return `<button type="button" class="ch-option-btn ${String(curAns) === String(opt.value) ? 'selected-pending' : ''} ${isElim ? 'eliminated' : ''}" data-ch-opt="${escapeHtml(opt.value)}" ${isElim ? 'disabled' : ''}>${escapeHtml(lbl)}</button>`;
+                }).join('')}
               </div>
             `}
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
@@ -70864,6 +71344,49 @@ window.APP_SHELL = (function () {
           </div>
         </div>
       `;
+
+      updateChallengeGhostPaceNow();
+
+      if ($('btn-ch-pw-fifty')) {
+        $('btn-ch-pw-fifty').onclick = () => {
+          if (!ch.powerUps || !ch.powerUps.fifty || !Array.isArray(q.options) || q.options.length < 4) return;
+          const wrongs = [];
+          q.options.forEach((opt, i) => {
+            if (String(opt.value) !== String(q.correctValue)) wrongs.push(i);
+          });
+          wrongs.sort(() => Math.random() - 0.5);
+          ch.eliminatedMap = ch.eliminatedMap || {};
+          ch.eliminatedMap[ch.currentIndex] = wrongs.slice(0, 2);
+          ch.powerUps.fifty = false;
+          if (window.APP_DUEL_AUDIO && window.APP_DUEL_AUDIO.sfx) window.APP_DUEL_AUDIO.sfx('tick');
+          renderChallengeView();
+        };
+      }
+      if ($('btn-ch-pw-freeze')) {
+        $('btn-ch-pw-freeze').onclick = () => {
+          if (!ch.powerUps || !ch.powerUps.freeze) return;
+          ch.timeLeft = (ch.timeLeft || 0) + 10;
+          ch.powerUps.freeze = false;
+          if (window.APP_DUEL_AUDIO && window.APP_DUEL_AUDIO.sfx) window.APP_DUEL_AUDIO.sfx('join');
+          const clockEl = $('ch-timer-pill');
+          if (clockEl) clockEl.textContent = `⏱️ ${formatClock(ch.timeLeft)}`;
+          $('btn-ch-pw-freeze').disabled = true;
+        };
+      }
+      if ($('btn-ch-pw-double')) {
+        $('btn-ch-pw-double').onclick = () => {
+          if (!ch.powerUps || !ch.powerUps.double) return;
+          ch.doubleQIdx = ch.currentIndex;
+          ch.powerUps.double = false;
+          if (window.APP_DUEL_AUDIO && window.APP_DUEL_AUDIO.sfx) window.APP_DUEL_AUDIO.sfx('go');
+          renderChallengeView();
+        };
+      }
+      if ($('chk-ch-auto-adv')) {
+        $('chk-ch-auto-adv').onchange = e => {
+          try { localStorage.setItem('sh12_ch_auto_adv_v1', e.target.checked ? '1' : '0'); } catch (err) {}
+        };
+      }
 
       if (q.inputType === 'prob' || q.inputType === 'short_answer') {
         const inp = $('ch-prob-input');
@@ -70880,6 +71403,12 @@ window.APP_SHELL = (function () {
           btn.onclick = () => {
             ch.answers[ch.currentIndex] = btn.dataset.chOpt;
             container.querySelectorAll('[data-ch-opt]').forEach(b => b.classList.toggle('selected-pending', b === btn));
+            if (window.APP_DUEL_AUDIO && window.APP_DUEL_AUDIO.sfx) window.APP_DUEL_AUDIO.sfx('tick');
+            const wantAuto = ch.duel && ($('chk-ch-auto-adv') ? $('chk-ch-auto-adv').checked : autoAdvOn);
+            if (wantAuto) {
+              if (ch.autoAdvanceTimer) clearTimeout(ch.autoAdvanceTimer);
+              ch.autoAdvanceTimer = setTimeout(() => { advanceChallengeQuestion(); }, 600);
+            }
           };
         });
       }
@@ -70917,7 +71446,8 @@ window.APP_SHELL = (function () {
           <div class="student-hero-top">
             <div>
               <div style="font-size:1.25rem;font-weight:800">🏁 Kết quả Thử thách: ${correctCount}/${total} câu đúng (${pct}%)</div>
-              <div style="font-size:0.88rem;color:#bae6fd;margin-top:4px">Thời gian làm bài: ${formatClock(secsUsed)} • Thưởng: <strong>+${ch.xpEarned} XP</strong></div>
+              <div style="font-size:0.88rem;color:#bae6fd;margin-top:4px">Thời gian làm bài: ${formatClock(secsUsed)} • Tổng thưởng: <strong>+${ch.xpEarned} XP</strong></div>
+              ${Array.isArray(ch.xpBreakdown) && ch.xpBreakdown.length ? `<div class="ch-xp-breakdown">${ch.xpBreakdown.map(t => `<span class="ch-xp-chip">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               ${ch.duel && ch.duel.targetObj ? `<button type="button" id="btn-ch-rematch-duel" class="ctrl-btn" style="background:linear-gradient(135deg,#0f766e,#0284c7)">⚔️ Tái đấu ngay</button>` : ''}
@@ -71028,7 +71558,7 @@ window.APP_SHELL = (function () {
       };
     }
     if ($('btn-ch-rematch-duel') && ch.duel && ch.duel.targetObj) {
-      $('btn-ch-rematch-duel').onclick = () => startTop10Duel(ch.duel.targetObj);
+      $('btn-ch-rematch-duel').onclick = () => startTop10Duel(ch.duel.targetObj, { rankIdx: ch.duel.rankIdx });
     }
     $('btn-ch-retry').onclick = () => {
       ch.phase = 'setup';
