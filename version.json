@@ -1,7 +1,7 @@
 {
-  "version": "20261229-be8c3972",
-  "hash": "be8c3972",
-  "builtAt": "2026-12-29T14:39:39+07:00",
+  "version": "20261229-33c80fdb",
+  "hash": "33c80fdb",
+  "builtAt": "2026-12-29T14:55:32+07:00",
   "assetCount": 75,
   "assets": {
     "css/core.css": "4ffca6d697",
@@ -56,7 +56,7 @@
     "js/modules/review-hk1/hk1-extra.js": "0302270915",
     "js/modules/review-hk1/hk1-parser.js": "c81f470625",
     "js/modules/review-hk1/hk1-curated-exams.js": "f36ff8cee2",
-    "js/modules/review-hk1/review-hk1-module.js": "7af1a2347f",
+    "js/modules/review-hk1/review-hk1-module.js": "8b5cd0b19e",
     "js/core/fun-fx.js": "dea8447369",
     "js/core/classroom-tools.js": "d39e1ffe7b",
     "js/core/classroom-games.js": "ae94b263f4",

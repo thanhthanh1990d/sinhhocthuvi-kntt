@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261229-be8c3972` *(Đang đẩy `origin/main`; gồm **Đấu trường 3.0** + sửa **7 lỗi giao bài & nguồn câu hỏi Khối 11** + nâng cấp **3 chế độ giao bài `Thi thử & Luyện tập` & sửa triệt để lỗi rơi về Ngân hàng chung ở Tab Luyện tập**)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261229-33c80fdb` *(Đã đẩy `origin/main`; sửa dứt điểm lỗi **hiển thị `28 câu` nhưng vào thi lại hiện `116 câu` (`173:55`)**, rút câu nghiêm ngặt 100% từ nguồn GV)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -274,6 +274,9 @@
   - `cloud.js`: mở rộng `assignType` thành **`both` (`⚡ Thi thử & Luyện tập`, mặc định) | `exam` (`⏱️ Chỉ Thi thử`) | `practice` (`📘 Chỉ Luyện tập`)** và lưu/đọc kèm **`matrixParam`** trên `hub_review_sets` để Ma trận động đồng nhất trên Trang chủ lẫn Link/QR.
   - `app-shell.js`: `#tp-assign-type` có đủ 3 lựa chọn (`both` mặc định) + tự cập nhật Link/QR kèm `&mode=`; thẻ đề Trang chủ HS cho phép hiện đủ cả 2 nút **`⏱️ Thi thử`** và **`📘 Luyện tập`** với đề `both`.
   - `review-hk1-module.js`: `#inp-pub-type` và `openShareForSet()` hỗ trợ đủ 3 chế độ; lưu đề cương gốc riêng vào `activeOutlineSet`; hỗ trợ **luyện tập trực tiếp từ Ma trận động** (`ensureMatrixPracticePool`, cố định trong phiên, nút **`🔁 Đổi mã đề luyện khác`**); hiện banner rõ **`📌 Đang luyện đề thầy/cô giao`** (vẫn chia `30 câu/lượt`); **khóa cứng Tab theo lựa chọn GV** (với HS); sửa thứ tự `switchGrade(..., { skipRender: true })` trong `mount()`, đồng bộ `activeSetId` ở `data-set-exam`, bổ sung `loadAssignedFromContext` trong `onShellStateChange()`, và **báo lỗi đỏ kèm nút thử lại** thay vì âm thầm đổ Ngân hàng chung khi tải Cloud lỗi.
+- **Đã sửa & QA PASS lỗi `28 câu` vs `116 câu` (`173:55`) khi thi thử đề GV giao (`20261229-33c80fdb`, `0` Console errors):**
+  - `review-hk1-module.js`: bỏ gán cứng `custom_set` trong `loadAssignedFromContext()` (luôn rút theo `examConfig` GV đã lưu hoặc chuẩn `28 câu • 45 phút` của khối; chỉ khi tự chọn `📄 Thi toàn bộ Bộ đề GV` mới thi hết `116` câu); thêm `extraPoolId: 'none'` trong `buildExamQuestions()` & `buildExamByMatrixSpec()` để **không tự bù câu từ Ngân hàng chung** khi bộ đề GV thiếu dạng nào; `#hk1-cfg-summary-pill` hiển thị đúng `avail` / tổng câu & thời gian `X × 1.5 phút` + ghi chú vàng nếu thiếu câu + badge `Nguồn: X câu`.
+  - Đã kiểm thử trực tiếp trên **`SH10 Đề cương Ôn tập HK1 — 2026 2027` (`116 câu`)**: mặc định **`44:59` • `0/28`**, chuyển sang `Thi toàn bộ` hiện đúng **`116 câu • 174 phút • 32 đ`**.
 - **Trạng thái phiên hiện tại (29/12/2026 — máy chủ `localhost:8828` đang bật):**
-  - Bản mới nhất: **`20261229-be8c3972`** *(đã commit & push `origin/main` để user kiểm tra trực tiếp trên web — nhớ **Publish lại Firestore Rules mới** cho `hub_review_sets` `allow get` trên `sinhhoc12ab`!)*.
+  - Bản mới nhất: **`20261229-33c80fdb`** *(đã commit & push `origin/main` — nhớ **Publish lại Firestore Rules mới** cho `hub_review_sets` `allow get` trên `sinhhoc12ab`!)*.
   - **Tiến độ kế tiếp:** User nghiệm thu live trên GitHub Pages → bắt đầu **lên khung mở rộng Sinh học 10 & Sinh học 11** theo chuẩn **mục `5.1–5.5`**.

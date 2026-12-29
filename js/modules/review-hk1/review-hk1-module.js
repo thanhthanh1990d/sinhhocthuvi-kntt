@@ -1513,7 +1513,9 @@
     const outlineSet = spec && spec.outlineSetId ? findSetById(spec.outlineSetId) : null;
     const outlineList = outlineSet && Array.isArray(outlineSet.questions) ? outlineSet.questions : [];
     const outlinePct = outlineList.length ? clampInt(spec.outlinePct, 0, 100, 0) : 0;
-    const extraList = getExamSourcePoolByKey((spec && spec.extraPoolId) || 'builtin', g);
+    const extraList = (spec && spec.extraPoolId === 'none')
+      ? []
+      : getExamSourcePoolByKey((spec && spec.extraPoolId) || 'builtin', g);
 
     const bankMeta = getBankForGrade(g);
     const chKeys = (bankMeta.CHAPTERS || [{ id: 1 }, { id: 2 }, { id: 3 }]).map(c => Number(c.id));
@@ -1843,7 +1845,7 @@
       config: cfg,
       outlineSetId: customSet ? customSet.id : '',
       outlinePct: customSet ? 100 : 0,
-      extraPoolId: 'builtin',
+      extraPoolId: customSet ? 'none' : 'builtin',
       chapterWeights: getDefaultChapterWeights(g),
       cogWeights: (cfg && cfg.cogWeights) || { nb: 40, th: 30, vd: 30 }
     }, useRng);
@@ -2950,11 +2952,28 @@
       const avail = {
         mcq: srcPool.filter(q => q.type === 'mcq').length,
         tf: srcPool.filter(q => q.type === 'tf').length,
-        short: srcPool.filter(q => q.type === 'short').length
+        short: srcPool.filter(q => q.type === 'short').length,
+        essay: srcPool.filter(q => q.type === 'essay').length
       };
       const cfg = ex.config || getDefaultConfigForGrade(state.activeGrade);
-      const summary = getExamConfigSummary(cfg, ex.preset === 'custom_set' ? null : avail);
-      const isCustomSetMode = ex.preset === 'custom_set';
+      const isCustomSetMode = ex.preset === 'custom_set' && Boolean(customSet);
+      const summary = isCustomSetMode
+        ? {
+            totalQ: srcPool.length,
+            mcqActual: avail.mcq,
+            tfActual: avail.tf,
+            shortActual: avail.short,
+            objMax: Math.round((avail.mcq * cfg.mcqPts + avail.tf * cfg.tfPts + avail.short * cfg.shortPts) * 100) / 100,
+            essayNotePts: Number(cfg.essayNotePts) || 0,
+            durationMin: Math.max(5, Math.round((srcPool.length * 90) / 60))
+          }
+        : getExamConfigSummary(cfg, avail);
+      const shortageParts = [];
+      if (!isCustomSetMode && customSet && !ex.pendingMatrixSpec) {
+        if (avail.mcq < cfg.mcqCount) shortageParts.push(`P.I: ${avail.mcq}/${cfg.mcqCount}`);
+        if (avail.tf < cfg.tfCount) shortageParts.push(`P.II: ${avail.tf}/${cfg.tfCount}`);
+        if (avail.short < cfg.shortCount) shortageParts.push(`P.III: ${avail.short}/${cfg.shortCount}`);
+      }
       const pendingM = ex.pendingMatrixSpec;
       const lockMode = getEffectiveAssignLock();
 
@@ -2967,15 +2986,20 @@
 
           ${(customSet || pendingM) ? `
             <div style="margin-bottom:10px;padding:8px 10px;border:1.5px solid #38bdf8;border-radius:10px;background:#f0f9ff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <div style="font-size:0.86rem;color:#0c4a6e"><strong>📌 Bộ đề:</strong> ${escapeHtml((customSet && customSet.title) || `Đề Ma trận Sinh học ${state.activeGrade}`)}${lockMode === 'exam' ? ' <span class="badge purple">Chỉ Thi thử</span>' : ''}</div>
+              <div style="font-size:0.86rem;color:#0c4a6e"><strong>📌 Bộ đề:</strong> ${escapeHtml((customSet && customSet.title) || `Đề Ma trận Sinh học ${state.activeGrade}`)}${customSet ? ` <span class="badge blue">Nguồn: ${srcPool.length} câu</span>` : ''}${lockMode === 'exam' ? ' <span class="badge purple">Chỉ Thi thử</span>' : ''}</div>
               <button type="button" id="btn-hk1-ex-exit-set" class="small-btn">↩️ Về Ngân hàng chung</button>
             </div>
           ` : ''}
 
-          <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill" style="margin-bottom:10px">
-            <span>📊 Đề chuẩn: <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • Thời gian: <strong>${summary.durationMin} phút</strong></span>
+          <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill" style="margin-bottom:${shortageParts.length ? '6px' : '10px'}">
+            <span>📊 ${isCustomSetMode ? 'Thi toàn bộ đề' : 'Đề chuẩn'}: <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • Thời gian: <strong>${summary.durationMin} phút</strong></span>
             <span>🎯 Tổng điểm: <strong>${formatPts(summary.objMax)} đ</strong>${summary.essayNotePts > 0 ? ` (+ ${formatPts(summary.essayNotePts)}đ Tự luận)` : ''}</span>
           </div>
+          ${shortageParts.length ? `
+            <div class="helper-text" style="margin:0 0 10px;padding:6px 10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;color:#92400e;font-size:0.82rem">
+              ℹ️ Bộ đề GV hiện chưa đủ số câu chuẩn ở: <strong>${shortageParts.join(' • ')}</strong> — hệ thống chỉ rút đúng từ bộ của GV (không tự bù Ngân hàng chung).
+            </div>
+          ` : ''}
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
             <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
@@ -2994,7 +3018,7 @@
                 <span>Mẫu cấu trúc đề thi (${escapeHtml(gm.short)}):</span>
                 <select id="hk1-ex-preset" class="compact-select">
                   ${Object.values(EXAM_PRESETS).map(p => `<option value="${p.id}" ${ex.preset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
-                  ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn</option>` : ''}
+                  ${displaySets.length ? `<option value="custom_set" ${ex.preset === 'custom_set' ? 'selected' : ''}>📄 Thi toàn bộ Bộ đề Giáo viên đã chọn${customSet ? ` (${srcPool.length} câu)` : ''}</option>` : ''}
                 </select>
               </label>
               ${(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') ? `
@@ -6213,13 +6237,16 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         state.exam.sourceSetId = res.set.id;
         state.matrixPracticePool = null;
         state.matrixPracticeKey = '';
+        const defGradeCfg = getDefaultConfigForGrade(setGrade);
         if (res.set.examConfig && typeof res.set.examConfig === 'object') {
           state.exam.config = { ...res.set.examConfig };
+          state.exam.preset = res.set.examConfig.preset || defGradeCfg.preset || 'custom';
           state.exam.pendingShuffleFlag = Boolean(spShuffle || res.set.examConfig.shufflePerStudent);
         } else {
+          state.exam.config = { ...defGradeCfg };
+          state.exam.preset = defGradeCfg.preset;
           state.exam.pendingShuffleFlag = Boolean(spShuffle);
         }
-        state.exam.preset = 'custom_set';
 
         // Nếu đề có kèm ma trận động (từ URL hoặc đã lưu kèm trong Cloud), giải mã & nạp đề cương gốc riêng
         const mxRaw = spMatrix || res.set.matrixParam || '';
