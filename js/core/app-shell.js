@@ -3756,6 +3756,36 @@ window.APP_SHELL = (function () {
             ? new Date(`${due}T23:59:59`).getTime()
             : (Date.now() + 7 * 86400000);
           const dueDisplay = due || new Date(dueAtMs).toLocaleDateString('vi-VN');
+          let effectiveSetId = (prefill && prefill.setId) || '';
+          let effectiveMatrix = (prefill && prefill.matrixParam) || '';
+          let effectiveShuffle = Boolean(prefill && prefill.setId && prefill.shuffle);
+          const btn = $('btn-tp-save-assign');
+          if (!effectiveSetId && prefill && typeof prefill.onBeforePublish === 'function') {
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang lưu đề & phát hành...'; }
+            try {
+              const savedMeta = await prefill.onBeforePublish({ title, grade: chosenGrade, assignType });
+              if (savedMeta && savedMeta.setId) {
+                effectiveSetId = savedMeta.setId;
+                prefill.setId = savedMeta.setId;
+                effectiveShuffle = Boolean(savedMeta.shuffle);
+                prefill.shuffle = effectiveShuffle;
+              }
+              if (savedMeta && savedMeta.matrixParam) {
+                effectiveMatrix = savedMeta.matrixParam;
+                prefill.matrixParam = effectiveMatrix;
+              }
+            } catch (err) {
+              if (btn) { btn.disabled = false; btn.textContent = '📌 Lưu & Phát hành lên giao diện HS'; }
+              const fbErr = $('tp-assign-save-fb');
+              if (fbErr) {
+                fbErr.className = 'feedback-box error';
+                fbErr.textContent = `❌ Chưa lưu được bộ đề lên Cloud: ${(err && err.message) || 'lỗi kết nối'}`;
+                fbErr.classList.remove('hidden');
+              }
+              return;
+            }
+          }
+          const finalUrl = effectiveSetId ? buildCurrentAssignUrl(false) : (activeAssignUrl || buildCurrentAssignUrl(false));
           const newItem = {
             id: `asg_${Date.now()}`,
             title,
@@ -3765,11 +3795,11 @@ window.APP_SHELL = (function () {
             assignType,
             publishScope,
             topicId: tpc,
-            url,
+            url: finalUrl,
             grade: chosenGrade,
-            setId: (prefill && prefill.setId) || '',
-            shuffle: Boolean(prefill && prefill.setId && prefill.shuffle),
-            matrixParam: (prefill && prefill.matrixParam) || '',
+            setId: effectiveSetId,
+            shuffle: effectiveShuffle,
+            matrixParam: effectiveMatrix,
             createdAt: Date.now()
           };
           const arr = loadAssignList();
@@ -3777,15 +3807,14 @@ window.APP_SHELL = (function () {
           localStorage.setItem(assignStorageKey, JSON.stringify(arr.slice(0, 20)));
           let cloudPubNote = '';
           let cloudWarn = false;
-          if (prefill && prefill.setId && CLOUD && CLOUD.updateReviewSetPublishMeta) {
-            const btn = $('btn-tp-save-assign');
+          if (effectiveSetId && CLOUD && CLOUD.updateReviewSetPublishMeta) {
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang phát hành...'; }
-            const pubRes = await CLOUD.updateReviewSetPublishMeta(prefill.setId, {
+            const pubRes = await CLOUD.updateReviewSetPublishMeta(effectiveSetId, {
               publishToStudents: true,
               publishScope,
               assignType,
               grade: chosenGrade,
-              matrixParam: (prefill && prefill.matrixParam) || '',
+              matrixParam: effectiveMatrix,
               dueAtMs
             });
             if (btn) { btn.disabled = false; btn.textContent = '📌 Lưu & Phát hành lên giao diện HS'; }
@@ -3799,7 +3828,7 @@ window.APP_SHELL = (function () {
             cloudWarn = true;
             cloudPubNote = ' Lưu ý: đợt này chưa gắn bộ đề Cloud (setId) nên chỉ giao bằng Link/QR — để hiện lên trang chủ HS, hãy mở đề trong "5. Kho đề" rồi bấm "📢 Mở cho HS".';
           }
-          showActiveAssignHero(url, title, newItem.id);
+          showActiveAssignHero(finalUrl, title, newItem.id);
           renderAssignList();
           const fb = $('tp-assign-save-fb');
           if (fb) {
@@ -5682,6 +5711,11 @@ window.APP_SHELL = (function () {
               setUserRole('teacher', { autoActivateTeacherMode: true });
               const em = $('entry-modal');
               if (em && !em.classList.contains('hidden')) em.classList.add('hidden');
+              if (state.pendingTopicId && TOPICS && TOPICS.isReady(state.pendingTopicId)) {
+                const targetTopic = state.pendingTopicId;
+                state.pendingTopicId = '';
+                openTopic(targetTopic);
+              }
             } else {
               document.body.classList.toggle('teacher-preview-active', state.userRole === 'student' && manualPreview);
             }

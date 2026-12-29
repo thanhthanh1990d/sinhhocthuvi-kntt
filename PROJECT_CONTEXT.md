@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261229-50a88677` *(Đã đẩy `origin/main`; gồm **Đấu trường & Thách đấu 3.1**: sửa `Lv.`, tràn ngang Mobile `390px`, luật phá hòa `giây/câu`, Ghost Bar, `Tái đấu ngay`, Top 10 Offline Ghost & gom `Lịch sử`)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261229-f2bb8adc` *(Đã đẩy `origin/main`; sửa trọn gói **5 lỗi Tạo & Giao đề Khối 12 nguồn `121 câu`**: không đẻ đề rác trước khi phát hành, chọn `Thi thử/Luyện tập/Cả hai` ngay Bước 3, đếm chuẩn `100% Đề cương`, hết chớp màn hình & auto-hydrate `Bộ đề riêng`)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -281,6 +281,8 @@
   - `duel-arena.js` + `duel-arena.css`: sửa đúng cấp bậc `Lv.` thực (`resolveTrueLevel` via `APP_STUDENT.getRankForXp`); thêm mục **`🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost)`** ngay trong tab `Online`; sửa tràn ngang Mobile `390×844` (`+259px → 0px`, `✕ Đóng` gọn trong `390px`); gom & chuẩn hóa **`📜 Lịch sử`** (lưu cả `Thách đấu` từ BXH, sửa nhãn Bot cũ `PvP → Bot` + `0đ`).
   - `app-shell.js` + `challenge-engine.js` + `app-shell-v2.css`: luật phá hòa công bằng **`%` đúng → tốc độ trung bình (`giây/câu`)**, hòa khi chênh `≤ 1s/câu` (`+15 XP`, **không cộng `duelWins`**); tự cuộn lên đầu câu khi mở kèo & chuyển câu; thêm **thanh tiến độ Ghost trực tiếp** + nút âm thanh `🔊/🔇`; thêm nút **`⚔️ Tái đấu ngay`** (tách với `📤 Gửi kèo mời bạn`); đồng bộ mã đề theo khối (`#SH10-`/`#SH11-`/`#SH12-`); căn giữa `#leaderboard-modal`, tự đóng ngăn `☰`, đẩy nút `▲` khỏi đáp án cuối trên màn hẹp.
   - Kiểm thử trực tiếp với **`Đoàn Hoàng Phúc`** (`Lv.10 • 5/5 • 00:27 • 1750 XP`): pass `6/6 (52s)` vs `5/5 (27s)` (`5.4s vs 8.7s/câu`), rematch `#SH10-K9NF64SUT`, `📜 Lịch sử (4)` đồng bộ, Mobile `390px` `0px` overflow.
-- **Trạng thái phiên hiện tại (29/12/2026 — máy chủ cục bộ `localhost:8828` ĐÃ TẮT):**
-  - Bản mới nhất trên GitHub Pages: **`20261229-50a88677`** *(đã commit & push `origin/main` — nhớ **Publish lại Firestore Rules mới** cho `hub_review_sets` `allow get` trên `sinhhoc12ab` nếu chưa làm!)*.
-  - **Tiến độ kế tiếp:** Phiên sau bắt đầu **lên khung mở rộng Sinh học 10 & Sinh học 11** theo chuẩn **mục `5.1–5.5`**.
+- **Đã hoàn tất & QA PASS 5 bản vá Tạo & Giao đề Khối 12 (`20261229-f2bb8adc`, `0` Console errors):**
+  - `review-hk1-module.js` + `app-shell.js`: (1) bỏ lưu sớm `saveLockedDraftSet()` khi bấm `📤 Giao bài cho lớp` — chuyển thành callback `onBeforePublish` idempotent chỉ lưu Cloud khi GV bấm **`📌 Lưu & Phát hành lên giao diện HS`**; (2) thêm chọn **`🎯 Hình thức HS làm:`** (`both` / `exam` / `practice`) ngay ở Bước 3 truyền thẳng vào `#tp-assign-type`; (3) khi chọn `100% Đề cương`, Bước 1 & 2 đếm đúng riêng bộ đề cương (`89+11+21 = 121`, `NB 62+TH 47+VD 12 = 121`, `Ch.I 60+II–III 38+DT Người/QT 23 = 121`); (4) thêm khung chờ `⏳ Đang tải...` tránh chớp trắng + tự route `?grade=12&tpc=review-hk1` khi cold-load GV đã đăng nhập; (5) theo dõi `cloudLoadedUid` để tự nạp `Bộ đề riêng` ngay lần đầu mở Tab 5.
+- **Trạng thái phiên hiện tại (29/12/2026 — máy chủ cục bộ `localhost:8828` đang bật):**
+  - Bản mới nhất trên GitHub Pages: **`20261229-f2bb8adc`** *(đã commit & push `origin/main` — nhớ **Publish lại Firestore Rules mới** cho `hub_review_sets` `allow get` trên `sinhhoc12ab` nếu chưa làm!)*.
+  - **Tiến độ kế tiếp:** Đánh giá kịch tính Đấu trường Online & Ghost Top 10 → chọn hướng nâng cấp Gamification hoặc bắt đầu **lên khung mở rộng Sinh học 10 & Sinh học 11** theo chuẩn **mục `5.1–5.5`**.

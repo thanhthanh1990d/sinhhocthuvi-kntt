@@ -1,7 +1,7 @@
 {
-  "version": "20261229-50a88677",
-  "hash": "50a88677",
-  "builtAt": "2026-12-29T15:11:28+07:00",
+  "version": "20261229-f2bb8adc",
+  "hash": "f2bb8adc",
+  "builtAt": "2026-12-29T20:05:50+07:00",
   "assetCount": 75,
   "assets": {
     "css/core.css": "4ffca6d697",
@@ -56,7 +56,7 @@
     "js/modules/review-hk1/hk1-extra.js": "0302270915",
     "js/modules/review-hk1/hk1-parser.js": "c81f470625",
     "js/modules/review-hk1/hk1-curated-exams.js": "f36ff8cee2",
-    "js/modules/review-hk1/review-hk1-module.js": "8b5cd0b19e",
+    "js/modules/review-hk1/review-hk1-module.js": "54120dfc9b",
     "js/core/fun-fx.js": "dea8447369",
     "js/core/classroom-tools.js": "d39e1ffe7b",
     "js/core/classroom-games.js": "ae94b263f4",
@@ -78,6 +78,6 @@
     "js/core/pocket-book-quizzes.js": "6b6424b0dc",
     "js/core/pocket-book.js": "a0b82b1545",
     "js/core/pocket-book-bridge.js": "b65ef29bda",
-    "js/core/app-shell.js": "0399ed5cf6"
+    "js/core/app-shell.js": "ffc7c366ec"
   }
 }
