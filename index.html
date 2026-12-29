@@ -11,7 +11,7 @@
   <meta property="og:description" content="Bấm vào liên kết để mở đúng bộ câu hỏi tương tác hoặc vào ngay kèo thách đấu cùng mã đề để so điểm và thời gian!" />
   <script id="app-version-boot">
     (function () {
-      window.__APP_BUILD_VERSION__ = "20261227-ba2e08e0";
+      window.__APP_BUILD_VERSION__ = "20261229-be8c3972";
       // Dọn tham số _cb tạm trên thanh địa chỉ ngay lập tức để mọi link chia sẻ/copy luôn sạch
       try {
         var curUrl = new URL(window.location.href);
@@ -63,10 +63,10 @@
   <link rel="stylesheet" href="css/core.css?v=4ffca6d697" />
   <link rel="stylesheet" href="css/classroom-tools.css?v=92e3b14ab1" />
   <link rel="stylesheet" href="css/lesson-planner.css?v=6f19934c78" />
-  <link rel="stylesheet" href="css/duel-arena.css?v=881724f6bd" />
+  <link rel="stylesheet" href="css/duel-arena.css?v=2cfeba7638" />
   <link rel="stylesheet" href="css/themes.css?v=901d57fb7a" />
   <link rel="stylesheet" href="css/pocket-book.css?v=f12983da94" />
-  <link rel="stylesheet" href="css/app-shell-v2.css?v=1f5c34dcb6" />
+  <link rel="stylesheet" href="css/app-shell-v2.css?v=5c4a17b957" />
   <link rel="stylesheet" href="css/modules/pedigree.css?v=7d4d6b00be" />
   <link rel="stylesheet" href="css/modules/molecular.css?v=67f425364f" />
   <link rel="stylesheet" href="css/modules/inheritance.css?v=d779db40f0" />
@@ -764,7 +764,7 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
     match /hub_review_sets/{setId} {
-      allow get: if (resource.data.poolTier != 'vip' &amp;&amp; (resource.data.isPublicShare == true || resource.data.poolTier == 'basic' || resource.data.isCuratedPool == true))
+      allow get: if (resource.data.poolTier != 'vip' &amp;&amp; (resource.data.isPublicShare == true || resource.data.publishToStudents == true || resource.data.poolTier == 'basic' || resource.data.isCuratedPool == true))
         || (resource.data.poolTier == 'vip' &amp;&amp; request.auth != null &amp;&amp; (isVipTeacher(request.auth.uid) || isAdmin()))
         || (request.auth != null &amp;&amp; (request.auth.uid == resource.data.ownerUid || isAdmin()));
       allow list: if resource.data.poolTier == 'basic'
@@ -881,9 +881,9 @@ service cloud.firestore {
   <!-- Core Platform Scripts -->
   <script src="js/core/version-guard.js?v=fe368ccba0"></script>
   <script src="js/core/topic-registry.js?v=7fbba98779"></script>
-  <script src="js/core/student.js?v=6e662be05e"></script>
+  <script src="js/core/student.js?v=76d27c5d41"></script>
   <script src="js/core/qr.js?v=f90066046d"></script>
-  <script src="js/core/cloud.js?v=629a68120a"></script>
+  <script src="js/core/cloud.js?v=7ffc895c14"></script>
   <script src="js/core/analytics.js?v=30484040bd"></script>
   <script src="js/core/challenge-engine.js?v=76e969a095"></script>
   <script src="js/core/docx-exporter.js?v=7103ef3708"></script>
@@ -931,7 +931,7 @@ service cloud.firestore {
   <script src="js/modules/review-hk1/hk1-extra.js?v=0302270915"></script>
   <script src="js/modules/review-hk1/hk1-parser.js?v=c81f470625"></script>
   <script src="js/modules/review-hk1/hk1-curated-exams.js?v=f36ff8cee2"></script>
-  <script src="js/modules/review-hk1/review-hk1-module.js?v=d54ac9b6c6"></script>
+  <script src="js/modules/review-hk1/review-hk1-module.js?v=7af1a2347f"></script>
 
   <!-- App Shell Bootstrap -->
   <script src="js/core/fun-fx.js?v=dea8447369"></script>
@@ -942,7 +942,9 @@ service cloud.firestore {
   <script src="js/core/lesson-curriculum.js?v=577e16cba5"></script>
   <script src="js/core/lesson-kit.js?v=69cc6ca595"></script>
   <script src="js/core/lesson-planner.js?v=f18133bca9"></script>
-  <script src="js/core/duel-arena.js?v=ea13018209"></script>
+  <script src="js/core/duel-audio.js?v=23e92b6a69"></script>
+  <script src="js/core/duel-avatars.js?v=c7e5595afb"></script>
+  <script src="js/core/duel-arena.js?v=2ec4953ea7"></script>
   <script src="js/core/theme-manager.js?v=e42341d442"></script>
   <script src="js/core/pocket-book-toc.js?v=88a8cf0e42"></script>
   <script src="js/core/pocket-book-sprites.js?v=c6566629cf"></script>
@@ -953,6 +955,6 @@ service cloud.firestore {
   <script src="js/core/pocket-book-quizzes.js?v=6b6424b0dc"></script>
   <script src="js/core/pocket-book.js?v=a0b82b1545"></script>
   <script src="js/core/pocket-book-bridge.js?v=b65ef29bda"></script>
-  <script src="js/core/app-shell.js?v=da583ad8ce"></script>
+  <script src="js/core/app-shell.js?v=0fb1b7c211"></script>
 </body>
 </html>

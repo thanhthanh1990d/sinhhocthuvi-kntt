@@ -479,6 +479,21 @@ window.APP_STUDENT = (function () {
     return getActiveProfile();
   }
 
+  function adjustXp(delta, reason, meta = {}) {
+    const p = ensureActiveProfile();
+    const d = Number(delta) || 0;
+    const oldRank = getRankForXp(p.xp);
+    if (d >= 0) {
+      addXpToProfile(p, d);
+    } else {
+      p.xp = Math.max(0, (Number(p.xp) || 0) + d);
+    }
+    if (meta.duelWon) p.duelWins = (p.duelWins || 0) + 1;
+    p.updatedAt = new Date().toISOString();
+    saveStore();
+    return { xpDelta: d, newXp: p.xp, leveledUp: getRankForXp(p.xp).level > oldRank.level, profile: getActiveProfile(), reason: reason || '' };
+  }
+
   return {
     RANKS,
     todayDateKey,
@@ -495,6 +510,7 @@ window.APP_STUDENT = (function () {
     clearAllProfiles,
     recordProgress,
     recordChallengeBonus,
+    adjustXp,
     getAllProfiles,
     getCompletedByTopic,
     exportCloudSnapshot,

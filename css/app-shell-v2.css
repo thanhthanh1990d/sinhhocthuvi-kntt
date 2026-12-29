@@ -645,6 +645,37 @@ body.sidebar-collapsed .app-sidebar .sb-item {
 
 .app-main-col > .topic-mount {
   padding: 14px 18px 28px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.app-main-col > #challenge-workspace,
+.app-main-col > .challenge-workspace,
+#challenge-container {
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+
+.app-main-col > #challenge-workspace {
+  padding: 14px 18px 28px !important;
+}
+
+#challenge-container .card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#challenge-container .ch-setup-grid {
+  max-width: 100%;
+}
+
+#challenge-container .compact-select {
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Fullscreen laptop vẫn thoáng */
@@ -1220,6 +1251,11 @@ body[data-app-theme="nebula"] .v2-panel strong {
   display: none;
 }
 
+#teacher-portal-modal,
+.modal-overlay {
+  z-index: 12000 !important;
+}
+
 @media (max-width: 1080px) {
   .v2-tier2-grid {
     grid-template-columns: 1fr;
@@ -1348,8 +1384,20 @@ body[data-app-theme="nebula"] .v2-panel strong {
   .app-main-col > .hub-dashboard {
     padding: 12px 12px calc(var(--v2-bottom-nav-h) + 22px);
   }
+  .app-main-col > .topic-mount,
+  .app-main-col > #challenge-workspace,
+  .app-main-col > .challenge-workspace,
+  #challenge-container {
+    padding-bottom: calc(var(--v2-bottom-nav-h) + 34px) !important;
+  }
+  .app-main-col > #challenge-workspace {
+    padding: 10px 10px calc(var(--v2-bottom-nav-h) + 34px) !important;
+  }
   .app-main-col > .topic-mount {
-    padding: 10px 10px calc(var(--v2-bottom-nav-h) + 24px);
+    padding: 10px 10px calc(var(--v2-bottom-nav-h) + 34px) !important;
+  }
+  #challenge-container .ch-setup-grid {
+    grid-template-columns: 1fr !important;
   }
   .app-footer {
     padding-bottom: calc(var(--v2-bottom-nav-h) + 12px) !important;
@@ -1427,7 +1475,9 @@ body[data-app-theme="nebula"] .v2-panel strong {
   }
 
   #btn-scroll-top {
-    bottom: calc(var(--v2-bottom-nav-h) + 12px) !important;
+    bottom: calc(var(--v2-bottom-nav-h) + 18px) !important;
+    right: 12px !important;
+    opacity: 0.9;
   }
 }
 

@@ -1187,7 +1187,7 @@ window.APP_SHELL = (function () {
         return;
       }
       const curG = STUDENT && STUDENT.getGrade ? STUDENT.getGrade() : 12;
-      const refGv = CLOUD.getActiveRefTeacherCode ? CLOUD.getActiveRefTeacherCode() : '';
+      const refGv = CLOUD.getActiveTeacherRef ? ((CLOUD.getActiveTeacherRef() || {}).teacherCode || '') : '';
       const res = await CLOUD.fetchPublishedStudentSets({ grade: curG, teacherCode: refGv });
       const curFeedBody = $('hub-teacher-feed-body');
       if (!curFeedBody) return;
@@ -1202,15 +1202,32 @@ window.APP_SHELL = (function () {
       const renderFeedCard = (item, isMine) => {
         const dueDate = item.dueAtMs ? new Date(item.dueAtMs).toLocaleDateString('vi-VN') : '';
         const daysLeft = item.dueAtMs ? Math.max(0, Math.ceil((item.dueAtMs - Date.now()) / 86400000)) : 0;
-        const typeBadge = item.assignType === 'practice'
-          ? '<span class="badge blue">📘 Luyện tập</span>'
-          : '<span class="badge purple">⏱️ Thi thử</span>';
+        const atype = (item.assignType === 'practice' || item.assignType === 'exam') ? item.assignType : 'both';
+        const typeBadge = atype === 'both'
+          ? '<span class="badge green">⚡ Thi thử &amp; Luyện tập</span>'
+          : (atype === 'practice'
+            ? '<span class="badge blue">📘 Chỉ Luyện tập</span>'
+            : '<span class="badge purple">⏱️ Chỉ Thi thử</span>');
+        const mxAttr = item.matrixParam ? `data-feed-open-matrix="${escapeHtml(item.matrixParam)}"` : '';
+        const actionBtns = atype === 'both'
+          ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="ctrl-btn export-primary" data-feed-open-set="${escapeHtml(item.id)}" data-feed-open-mode="exam" data-feed-open-grade="${item.grade}" ${mxAttr} style="min-height:34px;padding:4px 10px;font-size:0.82rem;white-space:nowrap">⏱️ Thi thử</button>
+              <button type="button" class="small-btn primary-outline" data-feed-open-set="${escapeHtml(item.id)}" data-feed-open-mode="practice" data-feed-open-grade="${item.grade}" ${mxAttr} style="min-height:34px;padding:4px 10px;font-size:0.82rem;white-space:nowrap">📘 Luyện tập</button>
+            </div>
+          `
+          : `
+            <button type="button" class="ctrl-btn export-primary" data-feed-open-set="${escapeHtml(item.id)}" data-feed-open-mode="${atype}" data-feed-open-grade="${item.grade}" ${mxAttr} style="min-height:34px;padding:4px 12px;font-size:0.84rem;white-space:nowrap">
+              ${atype === 'practice' ? '📘 Luyện ngay' : '⏱️ Làm đề'}
+            </button>
+          `;
         return `
           <div style="background:#fff;border:1.5px solid ${isMine ? '#38bdf8' : 'var(--border)'};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div style="min-width:0;flex:1">
               <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px">
                 ${typeBadge}
                 <span class="badge green">${item.questionCount} câu</span>
+                ${item.matrixParam ? '<span class="badge amber">🎲 Ma trận động</span>' : ''}
                 ${isMine ? '<span class="badge amber">🏫 Lớp mình</span>' : ''}
               </div>
               <strong style="display:block;font-size:0.93rem;color:#0f172a;word-break:break-word">${escapeHtml(item.title)}</strong>
@@ -1218,9 +1235,7 @@ window.APP_SHELL = (function () {
                 👩‍🏫 GV: <strong>${escapeHtml(item.ownerName || 'Giáo viên')}</strong>${item.ownerSchool ? ` • 🏫 ${escapeHtml(item.ownerSchool)}` : ''}${dueDate ? ` • ⏰ Hạn: <strong>${dueDate}</strong>${daysLeft <= 2 ? ` (còn ${daysLeft} ngày)` : ''}` : ''}
               </div>
             </div>
-            <button type="button" class="ctrl-btn export-primary" data-feed-open-set="${escapeHtml(item.id)}" data-feed-open-type="${escapeHtml(item.assignType)}" data-feed-open-grade="${item.grade}" style="min-height:34px;padding:4px 12px;font-size:0.84rem;white-space:nowrap">
-              ${item.assignType === 'practice' ? '📘 Luyện ngay' : '⏱️ Làm đề'}
-            </button>
+            ${actionBtns}
           </div>
         `;
       };
@@ -1248,16 +1263,19 @@ window.APP_SHELL = (function () {
         btn.onclick = () => {
           const sid = btn.dataset.feedOpenSet;
           const g = Number(btn.dataset.feedOpenGrade) || 12;
-          const atype = btn.dataset.feedOpenType || 'exam';
+          const openMode = btn.dataset.feedOpenMode === 'practice' ? 'practice' : 'exam';
+          const mx = btn.dataset.feedOpenMatrix || '';
           state.pendingSetId = sid;
-          state.pendingAssignType = atype;
+          state.pendingAssignType = openMode;
           tryEnterFullscreen();
           try {
             const url = new URL(window.location.href);
             url.searchParams.set('tpc', 'review-hk1');
             url.searchParams.set('grade', String(g));
             url.searchParams.set('set', sid);
-            url.searchParams.set('mode', atype);
+            url.searchParams.set('mode', openMode);
+            if (mx) url.searchParams.set('matrix', mx);
+            else url.searchParams.delete('matrix');
             window.history.replaceState({}, '', url.toString());
           } catch (e) {}
           openTopic('review-hk1');
@@ -1932,7 +1950,7 @@ window.APP_SHELL = (function () {
             <label class="export-field">
               <span>Chuyên đề thi:</span>
               <select id="ch-topic-sel" class="compact-select" ${activeDuel && activeDuel.type === 'link' ? 'disabled' : ''}>
-                <option value="all" ${ch.topicId === 'all' ? 'selected' : ''}>🎲 Tổng hợp các chuyên đề đã mở (${readyTopics.length})</option>
+                <option value="all" ${ch.topicId === 'all' ? 'selected' : ''}>🎲 Tổng hợp (${readyTopics.length} chuyên đề)</option>
                 ${readyTopics.map(t => `<option value="${escapeHtml(t.id)}" ${ch.topicId === t.id ? 'selected' : ''}>${t.icon} ${escapeHtml(t.title)}</option>`).join('')}
               </select>
             </label>
@@ -3339,20 +3357,27 @@ window.APP_SHELL = (function () {
                 </label>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
                   <label class="export-field">
-                    <span>Loại bài giao:</span>
-                    <select id="tp-assign-type" class="compact-select" style="width:100%">
-                      <option value="exam">⏱️ Đề Thi thử</option>
-                      <option value="practice">📘 Đề Luyện tập</option>
+                    <span>Khối nhận đề:</span>
+                    <select id="tp-assign-grade" class="compact-select" style="width:100%">
+                      ${[10, 11, 12].map(gv => `<option value="${gv}" ${Number((prefill && prefill.grade) || getActiveGrade()) === gv ? 'selected' : ''}>Khối ${gv}</option>`).join('')}
                     </select>
                   </label>
                   <label class="export-field">
-                    <span>Hiển thị trên HS:</span>
-                    <select id="tp-assign-scope" class="compact-select" style="width:100%">
-                      <option value="public">🌐 Công khai cùng khối</option>
-                      <option value="class">🏫 Chỉ lớp mình (?gv=)</option>
+                    <span>Loại bài giao:</span>
+                    <select id="tp-assign-type" class="compact-select" style="width:100%">
+                      <option value="both" ${(!prefill || !prefill.assignType || prefill.assignType === 'both') ? 'selected' : ''}>⚡ Thi thử &amp; Luyện tập</option>
+                      <option value="exam" ${(prefill && prefill.assignType === 'exam') ? 'selected' : ''}>⏱️ Chỉ Thi thử</option>
+                      <option value="practice" ${(prefill && prefill.assignType === 'practice') ? 'selected' : ''}>📘 Chỉ Luyện tập</option>
                     </select>
                   </label>
                 </div>
+                <label class="export-field" style="margin-bottom:6px">
+                  <span>Hiển thị trên giao diện HS:</span>
+                  <select id="tp-assign-scope" class="compact-select" style="width:100%">
+                    <option value="public">🌐 Công khai cùng khối</option>
+                    <option value="class">🏫 Chỉ lớp mình (?gv=)</option>
+                  </select>
+                </label>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
                   <label class="export-field">
                     <span>Hạn kết thúc (trống = 7 ngày):</span>
@@ -3507,17 +3532,21 @@ window.APP_SHELL = (function () {
         const s = (it && it.setId) ? `&set=${encodeURIComponent(it.setId)}` : '';
         const sh = (it && it.setId && it.shuffle) ? '&shuffle=1' : '';
         const mx = (it && it.matrixParam) ? `&matrix=${encodeURIComponent(it.matrixParam)}` : '';
-        return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${g}${s}${sh}${mx}`;
+        const mode = (it && (it.assignType === 'practice' || it.assignType === 'exam')) ? `&mode=${encodeURIComponent(it.assignType)}` : '';
+        return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${g}${s}${sh}${mx}${mode}`;
       };
       const buildCurrentAssignUrl = (forceTopicOnly = false) => {
         const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
+        const chosenG = Number(($('tp-assign-grade') && $('tp-assign-grade').value) || (prefill && prefill.grade) || getActiveGrade()) || 12;
+        const chosenType = ($('tp-assign-type') && $('tp-assign-type').value) || 'both';
+        const modeParam = (chosenType === 'practice' || chosenType === 'exam') ? `&mode=${encodeURIComponent(chosenType)}` : '';
         const sep = classUrl.includes('?') ? '&' : '?';
-        if (forceTopicOnly) return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}`;
-        const gradeParam = (prefill && prefill.grade) ? `&grade=${encodeURIComponent(prefill.grade)}` : '';
+        if (forceTopicOnly) return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}&grade=${chosenG}${modeParam}`;
+        const gradeParam = `&grade=${encodeURIComponent(chosenG)}`;
         const setParam = (prefill && prefill.setId) ? `&set=${encodeURIComponent(prefill.setId)}` : '';
         const shuffleParam = (prefill && prefill.setId && prefill.shuffle) ? '&shuffle=1' : '';
         const matrixParam = (prefill && prefill.matrixParam) ? `&matrix=${encodeURIComponent(prefill.matrixParam)}` : '';
-        return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${gradeParam}${setParam}${shuffleParam}${matrixParam}`;
+        return `${classUrl}${sep}tpc=${encodeURIComponent(tpc)}${gradeParam}${setParam}${shuffleParam}${matrixParam}${modeParam}`;
       };
       const showActiveAssignHero = (url, label, batchId = '') => {
         activeAssignUrl = url;
@@ -3612,12 +3641,26 @@ window.APP_SHELL = (function () {
           }
         };
       }
+      if ($('tp-assign-grade')) {
+        $('tp-assign-grade').onchange = () => {
+          const u = buildCurrentAssignUrl(!(prefill && (prefill.setId || prefill.matrixParam)));
+          showActiveAssignHero(u, ($('tp-assign-title') && $('tp-assign-title').value.trim()) || initAssignLabel, '');
+        };
+      }
+      if ($('tp-assign-type')) {
+        $('tp-assign-type').onchange = () => {
+          const u = buildCurrentAssignUrl(!(prefill && (prefill.setId || prefill.matrixParam)));
+          showActiveAssignHero(u, ($('tp-assign-title') && $('tp-assign-title').value.trim()) || initAssignLabel, '');
+        };
+      }
       if ($('btn-tp-save-assign')) {
         $('btn-tp-save-assign').onclick = async () => {
           const title = ($('tp-assign-title') && $('tp-assign-title').value.trim()) || 'Bài tập ôn luyện';
           const due = ($('tp-assign-due') && $('tp-assign-due').value) || '';
           const req = ($('tp-assign-req') && $('tp-assign-req').value.trim()) || '';
-          const assignType = ($('tp-assign-type') && $('tp-assign-type').value) === 'practice' ? 'practice' : 'exam';
+          const chosenGrade = Number(($('tp-assign-grade') && $('tp-assign-grade').value) || (prefill && prefill.grade) || getActiveGrade()) || 12;
+          const rawType = ($('tp-assign-type') && $('tp-assign-type').value) || 'both';
+          const assignType = (rawType === 'practice' || rawType === 'exam') ? rawType : 'both';
           const publishScope = ($('tp-assign-scope') && $('tp-assign-scope').value) === 'class' ? 'class' : 'public';
           const tpc = ($('tp-assign-topic') && $('tp-assign-topic').value) || 'review-hk1';
           const url = activeAssignUrl || buildCurrentAssignUrl(false);
@@ -3635,7 +3678,7 @@ window.APP_SHELL = (function () {
             publishScope,
             topicId: tpc,
             url,
-            grade: (prefill && prefill.grade) || '',
+            grade: chosenGrade,
             setId: (prefill && prefill.setId) || '',
             shuffle: Boolean(prefill && prefill.setId && prefill.shuffle),
             matrixParam: (prefill && prefill.matrixParam) || '',
@@ -3645,6 +3688,7 @@ window.APP_SHELL = (function () {
           arr.unshift(newItem);
           localStorage.setItem(assignStorageKey, JSON.stringify(arr.slice(0, 20)));
           let cloudPubNote = '';
+          let cloudWarn = false;
           if (prefill && prefill.setId && CLOUD && CLOUD.updateReviewSetPublishMeta) {
             const btn = $('btn-tp-save-assign');
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang phát hành...'; }
@@ -3652,18 +3696,27 @@ window.APP_SHELL = (function () {
               publishToStudents: true,
               publishScope,
               assignType,
+              grade: chosenGrade,
+              matrixParam: (prefill && prefill.matrixParam) || '',
               dueAtMs
             });
             if (btn) { btn.disabled = false; btn.textContent = '📌 Lưu & Phát hành lên giao diện HS'; }
-            cloudPubNote = pubRes.ok
-              ? ` Đã tự động đăng lên giao diện Học sinh Khối ${prefill.grade || 12} (tự ẩn sau ${dueDisplay}).`
-              : ` (Chưa đồng bộ Cloud: ${pubRes.error || 'lỗi quyền'})`;
+            if (pubRes.ok) {
+              cloudPubNote = ` Đã đăng lên giao diện Học sinh Khối ${chosenGrade} (${publishScope === 'public' ? 'Công khai cả khối' : 'Chỉ lớp mình'}, tự ẩn sau ${dueDisplay}).`;
+            } else {
+              cloudWarn = true;
+              cloudPubNote = ` Chưa đồng bộ Cloud: ${pubRes.error || 'lỗi quyền'}.`;
+            }
+          } else {
+            cloudWarn = true;
+            cloudPubNote = ' Lưu ý: đợt này chưa gắn bộ đề Cloud (setId) nên chỉ giao bằng Link/QR — để hiện lên trang chủ HS, hãy mở đề trong "5. Kho đề" rồi bấm "📢 Mở cho HS".';
           }
           showActiveAssignHero(url, title, newItem.id);
           renderAssignList();
           const fb = $('tp-assign-save-fb');
           if (fb) {
-            fb.textContent = `✅ Đã lưu & phát hành!${cloudPubNote} Thầy/cô cũng có thể Copy Link / QR ngay trên cùng.`;
+            fb.className = `feedback-box ${cloudWarn ? 'error' : 'success'}`;
+            fb.textContent = `${cloudWarn ? '⚠️ Đã lưu link cục bộ.' : '✅ Đã lưu & phát hành!'}${cloudPubNote}`;
             fb.classList.remove('hidden');
           }
         };
@@ -5943,7 +5996,8 @@ window.APP_SHELL = (function () {
     openLeaderboardModal,
     applyPlatformLabels,
     getUiLabel,
-    toggleLabelEditMode
+    toggleLabelEditMode,
+    renderStudentPill
   };
 
   return window.APP_SHELL;

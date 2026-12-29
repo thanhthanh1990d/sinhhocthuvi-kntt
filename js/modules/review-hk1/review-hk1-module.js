@@ -223,6 +223,11 @@
     filterChapter: 'all',
     filterType: 'all',
     activeSetId: 'builtin',
+    sharedSetLoadError: null,
+    matrixPracticePool: null,
+    matrixPracticeKey: '',
+    matrixPracticeNonce: 0,
+    lockedAssignMode: 'both',
     practiceAnswers: {},
 
     // Tab 2 Exam Simulator + Teacher 3-Step Exam Designer
@@ -290,6 +295,7 @@
       curatedTitle: 'Bộ Nguồn Chung Cuối Kỳ I — Sinhhocthuvi-KNTT',
       curatedTier: 'basic',
       activeSharedSet: null,
+      activeOutlineSet: null,
       cloudLoaded: false,
       teacherMergeOpen: false,
       teacherMergeGrade: 12,
@@ -431,6 +437,9 @@
     if (state.library.activeSharedSet && state.library.activeSharedSet.id === setId) {
       return state.library.activeSharedSet;
     }
+    if (state.library.activeOutlineSet && state.library.activeOutlineSet.id === setId) {
+      return state.library.activeOutlineSet;
+    }
     return (
       state.library.localSets.find(s => s.id === setId) ||
       state.library.cloudMySets.find(s => s.id === setId) ||
@@ -443,6 +452,7 @@
   function getAllAvailableCustomSets(gradeFilter = null) {
     const map = new Map();
     if (state.library.activeSharedSet) map.set(state.library.activeSharedSet.id, state.library.activeSharedSet);
+    if (state.library.activeOutlineSet) map.set(state.library.activeOutlineSet.id, state.library.activeOutlineSet);
     state.library.localSets.forEach(s => map.set(s.id, s));
     state.library.cloudMySets.forEach(s => map.set(s.id, s));
     state.library.cloudPoolSets.forEach(s => map.set(s.id, s));
@@ -451,16 +461,92 @@
     return list.filter(s => (Number(s.grade) || 12) === Number(gradeFilter));
   }
 
-  function getActiveQuestionPool() {
-    const customSet = findSetById(state.activeSetId);
-    if (customSet && Array.isArray(customSet.questions)) {
-      return customSet.questions.map((q, idx) => ({
-        ...q,
-        id: q.id || `${customSet.id}_q_${idx}`,
-        type: q.type || 'mcq'
-      }));
+  function isStudentViewRole() {
+    return !(shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher');
+  }
+
+  function getEffectiveAssignLock() {
+    if (!isStudentViewRole()) return 'both';
+    return (state.lockedAssignMode === 'exam' || state.lockedAssignMode === 'practice')
+      ? state.lockedAssignMode
+      : 'both';
+  }
+
+  function applyModeLockUI() {
+    if (!mountContainer) return;
+    const lock = getEffectiveAssignLock();
+    const examBtn = mountContainer.querySelector('.subtab[data-tab="exam"]');
+    const pracBtn = mountContainer.querySelector('.subtab[data-tab="practice"]');
+    if (examBtn) examBtn.classList.toggle('hidden', lock === 'practice');
+    if (pracBtn) pracBtn.classList.toggle('hidden', lock === 'exam');
+  }
+
+  function ensureMatrixPracticePool(forceRegen = false) {
+    const mSpec = state.exam.pendingMatrixSpec;
+    if (!mSpec) return null;
+    const key = `${encodeMatrixSpec(mSpec)}#${state.matrixPracticeNonce || 0}`;
+    if (!forceRegen && state.matrixPracticeKey === key && Array.isArray(state.matrixPracticePool) && state.matrixPracticePool.length) {
+      return state.matrixPracticePool;
     }
-    return getBuiltinUnifiedList(state.activeGrade);
+    const built = buildExamByMatrixSpec(mSpec, Math.random) || [];
+    const normalized = built.map((q, idx) => ({
+      ...q,
+      id: q.id || `mx_${state.matrixPracticeNonce || 0}_q_${idx}`,
+      type: q.type || 'mcq'
+    }));
+    state.matrixPracticePool = normalized;
+    state.matrixPracticeKey = key;
+    return normalized;
+  }
+
+  function getPracticeSourceInfo() {
+    if (state.sharedSetLoadError) {
+      return {
+        kind: 'error',
+        error: state.sharedSetLoadError,
+        pool: [],
+        label: 'Không tải được bộ đề',
+        setObj: null
+      };
+    }
+    if (state.exam.pendingMatrixSpec) {
+      const mQs = ensureMatrixPracticePool(false) || [];
+      const shared = state.library.activeSharedSet;
+      const outline = state.library.activeOutlineSet;
+      const lbl = (shared && shared.title)
+        || (outline && `Đề Ma trận theo "${outline.title}"`)
+        || `Đề Ma trận Sinh học ${state.activeGrade}`;
+      return {
+        kind: 'matrix',
+        pool: mQs,
+        label: lbl,
+        setObj: shared || outline || null,
+        outlinePct: Number(state.exam.pendingMatrixSpec.outlinePct) || 0
+      };
+    }
+    const customSet = findSetById(state.activeSetId);
+    if (customSet && Array.isArray(customSet.questions) && customSet.questions.length) {
+      return {
+        kind: 'set',
+        pool: customSet.questions.map((q, idx) => ({
+          ...q,
+          id: q.id || `${customSet.id}_q_${idx}`,
+          type: q.type || 'mcq'
+        })),
+        label: customSet.title || 'Bộ đề Giáo viên giao',
+        setObj: customSet
+      };
+    }
+    return {
+      kind: 'builtin',
+      pool: getBuiltinUnifiedList(state.activeGrade),
+      label: `Ngân hàng chuẩn ${(GRADE_META[state.activeGrade] || GRADE_META[12]).label}`,
+      setObj: null
+    };
+  }
+
+  function getActiveQuestionPool() {
+    return getPracticeSourceInfo().pool;
   }
 
   function pickSeeded(arr, count, rng) {
@@ -506,7 +592,7 @@
       state.studio.draftTitle = `Bộ đề cương Ôn tập Cuối kỳ I — Sinh học ${g}`;
     }
 
-    if (mountContainer) {
+    if (mountContainer && !opts.skipRender) {
       updateHeaderForGrade();
       let urlMode = '';
       try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
@@ -696,7 +782,38 @@
     const allSets = getAllAvailableCustomSets(state.activeGrade);
     const allSetsAllGrades = getAllAvailableCustomSets();
     const activeSet = findSetById(state.activeSetId);
-    const pool = getActiveQuestionPool();
+    const srcInfo = getPracticeSourceInfo();
+    const lockMode = getEffectiveAssignLock();
+
+    if (srcInfo.kind === 'error') {
+      box.innerHTML = `
+        <div class="section-box" style="border-color:#fca5a5;background:#fef2f2">
+          <strong style="color:#991b1b;display:block;margin-bottom:6px">⚠️ Không tải được bộ đề thầy/cô giao</strong>
+          <p class="helper-text" style="margin:0 0 10px;color:#7f1d1d">${escapeHtml((srcInfo.error && srcInfo.error.message) || 'Kiểm tra kết nối mạng hoặc thử tải lại sau.')}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btn-hk1-prac-retry" class="ctrl-btn export-primary">🔄 Thử tải lại</button>
+            <button type="button" id="btn-hk1-prac-fallback-builtin" class="small-btn">↩️ Tự luyện Ngân hàng chung</button>
+          </div>
+        </div>
+      `;
+      if ($('btn-hk1-prac-retry')) {
+        $('btn-hk1-prac-retry').onclick = () => {
+          loadAssignedFromContext({ allowUrlFallback: true }).then(() => {
+            updateHeaderForGrade();
+            switchSubtab(state.activeSubtab || 'practice');
+          });
+        };
+      }
+      if ($('btn-hk1-prac-fallback-builtin')) {
+        $('btn-hk1-prac-fallback-builtin').onclick = () => {
+          resetToBuiltinSource();
+          renderPracticeTab();
+        };
+      }
+      return;
+    }
+
+    const pool = srcInfo.pool;
 
     const filtered = pool.filter(q => {
       const chOk = state.filterChapter === 'all' || String(q.chapter || 1) === String(state.filterChapter);
@@ -704,7 +821,9 @@
       return chOk && tpOk;
     });
 
-    const scopeKey = `g${state.activeGrade}_${state.activeSetId}_c${state.filterChapter}_t${state.filterType}`;
+    const scopeKey = srcInfo.kind === 'matrix'
+      ? `g${state.activeGrade}_mx_${state.matrixPracticeNonce || 0}_c${state.filterChapter}_t${state.filterType}`
+      : `g${state.activeGrade}_${state.activeSetId}_c${state.filterChapter}_t${state.filterType}`;
     const sessInfo = PRAC
       ? PRAC.buildSessionList('review-hk1', scopeKey, filtered)
       : { items: filtered, totalPool: filtered.length, seenCount: 0, unseenCount: filtered.length, wrongCount: 0, session: { limit: 0, finished: false } };
@@ -721,8 +840,29 @@
 
     const displaySets = allSets.length ? allSets : allSetsAllGrades;
     const knowledgeCards = (window.HK1_KNOWLEDGE_BY_GRADE && window.HK1_KNOWLEDGE_BY_GRADE[state.activeGrade]) || [];
+    const isTeacherAssigned = srcInfo.kind === 'set' || srcInfo.kind === 'matrix';
 
     box.innerHTML = `
+      ${isTeacherAssigned ? `
+        <div class="section-box" style="margin-bottom:10px;border-color:#38bdf8;background:#f0f9ff;padding:10px 12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:3px">
+                <span class="badge blue">📌 Đề thầy/cô giao</span>
+                ${srcInfo.kind === 'matrix' ? `<span class="badge amber">🎲 Theo Ma trận GV${srcInfo.outlinePct ? ` (${srcInfo.outlinePct}% Đề cương)` : ''}</span>` : ''}
+                <span class="badge green">${pool.length} câu</span>
+              </div>
+              <strong style="display:block;font-size:0.95rem;color:#0c4a6e;word-break:break-word">${escapeHtml(srcInfo.label)}</strong>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              ${srcInfo.kind === 'matrix' ? `<button type="button" id="btn-hk1-prac-regen-mx" class="small-btn accent-outline">🔁 Đổi mã đề luyện khác</button>` : ''}
+              ${lockMode !== 'practice' ? `<button type="button" id="btn-hk1-prac-banner-exam" class="small-btn primary-outline">⏱️ Thi thử đề này</button>` : ''}
+              <button type="button" id="btn-hk1-prac-exit-set" class="small-btn">↩️ Về Ngân hàng chung</button>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+
       ${knowledgeCards.length ? `
         <details class="section-box" style="margin-bottom:10px;background:#f8fafc">
           <summary style="cursor:pointer;font-weight:700;color:#0f172a;display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -739,7 +879,7 @@
             <strong>🎯 Luyện tập Cuối kỳ I — ${escapeHtml(gm.label)}</strong>
             <span class="pill sync-pill" style="margin-left:6px">Đúng: ${solvedCount}/${displayList.length}</span>
           </div>
-          <button type="button" id="btn-hk1-to-exam" class="small-btn primary-outline">⏱️ Thi thử →</button>
+          ${lockMode !== 'practice' ? `<button type="button" id="btn-hk1-to-exam" class="small-btn primary-outline">⏱️ Thi thử →</button>` : `<span class="badge blue">Chế độ GV giao: Chỉ Luyện tập</span>`}
         </div>
 
         <details class="prac-cfg-details" style="margin-bottom:0">
@@ -825,6 +965,28 @@
     if ($('hk1-prac-source')) {
       $('hk1-prac-source').onchange = e => {
         state.activeSetId = e.target.value || 'builtin';
+        state.exam.pendingMatrixSpec = null;
+        state.matrixPracticePool = null;
+        state.matrixPracticeKey = '';
+        state.sharedSetLoadError = null;
+        renderPracticeTab();
+      };
+    }
+    if ($('btn-hk1-prac-regen-mx')) {
+      $('btn-hk1-prac-regen-mx').onclick = () => {
+        state.matrixPracticeNonce = (state.matrixPracticeNonce || 0) + 1;
+        state.matrixPracticePool = null;
+        state.matrixPracticeKey = '';
+        ensureMatrixPracticePool(true);
+        renderPracticeTab();
+      };
+    }
+    if ($('btn-hk1-prac-banner-exam')) {
+      $('btn-hk1-prac-banner-exam').onclick = () => switchSubtab('exam');
+    }
+    if ($('btn-hk1-prac-exit-set')) {
+      $('btn-hk1-prac-exit-set').onclick = () => {
+        resetToBuiltinSource();
         renderPracticeTab();
       };
     }
@@ -917,18 +1079,29 @@
         btn.disabled = true;
         try {
           const saved = await saveQuestionsAsTeacherSet(displayList, defTitle);
-          const base = `${window.location.origin}${window.location.pathname}`;
-          const assignUrl = saved.isCloud
-            ? `${base}?tpc=review-hk1&grade=${saved.set.grade}&set=${saved.set.id}`
-            : `${base}?tpc=review-hk1&grade=${saved.set.grade}`;
-          if (shellCtx && shellCtx.openShareCustom) {
-            shellCtx.openShareCustom({
-              customTitle: `📤 Giao bộ lọc cho lớp — ${saved.set.title}`,
-              customUrl: assignUrl,
-              customInviteText: `📝 Thầy/cô giao các em luyện tập bộ "${saved.set.title}" (${displayList.length} câu):\n${assignUrl}`
+          if (saved.isCloud && shellCtx && typeof shellCtx.openTeacherPortal === 'function') {
+            shellCtx.openTeacherPortal('assign', {
+              topicId: 'review-hk1',
+              grade: Number(saved.set.grade) || state.activeGrade || 12,
+              title: saved.set.title,
+              setId: saved.set.id,
+              assignType: 'practice'
             });
+            showPracMsg(`✅ Đã lưu "${saved.set.title}" — chọn phạm vi & hạn nộp để phát hành lên giao diện HS Khối ${saved.set.grade}!`);
+          } else {
+            const base = `${window.location.origin}${window.location.pathname}`;
+            const assignUrl = saved.isCloud
+              ? `${base}?tpc=review-hk1&grade=${saved.set.grade}&set=${saved.set.id}`
+              : `${base}?tpc=review-hk1&grade=${saved.set.grade}`;
+            if (shellCtx && shellCtx.openShareCustom) {
+              shellCtx.openShareCustom({
+                customTitle: `📤 Giao bộ lọc cho lớp — ${saved.set.title}`,
+                customUrl: assignUrl,
+                customInviteText: `📝 Thầy/cô giao các em luyện tập bộ "${saved.set.title}" (${displayList.length} câu):\n${assignUrl}`
+              });
+            }
+            showPracMsg(`✅ Đã tạo & mở Link/QR giao lớp cho "${saved.set.title}"!`);
           }
-          showPracMsg(`✅ Đã tạo & mở Link/QR giao lớp cho "${saved.set.title}"!`);
         } catch (err) {
           showPracMsg(`❌ ${err.message || 'Không thể giao bộ lọc.'}`, true);
         } finally {
@@ -936,7 +1109,7 @@
         }
       };
     }
-    $('btn-hk1-to-exam').onclick = () => switchSubtab('exam');
+    if ($('btn-hk1-to-exam')) $('btn-hk1-to-exam').onclick = () => switchSubtab('exam');
 
     if (PRAC) {
       PRAC.bindSessionBar({
@@ -1836,7 +2009,8 @@
     const bankMeta = getBankForGrade(g);
     const chapters = bankMeta.CHAPTERS || [{ id: 1, short: 'Ch.1' }, { id: 2, short: 'Ch.2' }, { id: 3, short: 'Ch.3' }];
     const gradeSets = displaySets.filter(s => (Number(s.grade) || 12) === g);
-    const setChoices = gradeSets.length ? gradeSets : displaySets;
+    // Tuyệt đối không fallback sang bộ đề của Khối khác (tránh chọn nhầm đề Khối 12 khi tạo đề Khối 11)
+    const setChoices = gradeSets;
     if (ex.outlineSetId && !setChoices.some(s => s.id === ex.outlineSetId)) {
       ex.outlineSetId = '';
       ex.outlinePct = 0;
@@ -2583,7 +2757,7 @@
       };
     });
 
-    const saveLockedDraftSet = async () => {
+    const saveLockedDraftSet = async (extraMeta = {}) => {
       const cleanQs = (ex.draftExamQuestions || []).map(q => {
         const c = { ...q };
         delete c._srcTag;
@@ -2596,6 +2770,7 @@
         title: `Đề chuẩn Bộ ${gm.short} (${summary.totalQ} câu • ${spec.outlinePct}% Đề cương)`,
         grade: g,
         examConfig: { ...ex.config, shufflePerStudent: ex.assignShuffle !== false },
+        matrixParam: String((extraMeta && extraMeta.matrixParam) || ''),
         questions: cleanList,
         isCuratedPool: false,
         updatedMs: Date.now()
@@ -2637,15 +2812,18 @@
           if (ex.outlineSetId && CLOUD && CLOUD.isReady() && CLOUD.saveReviewSet && !(state.library.cloudMySets || []).some(s => s.id === ex.outlineSetId)) {
             const locOutline = findSetById(ex.outlineSetId);
             if (locOutline) {
-              const up = await CLOUD.saveReviewSet(locOutline);
+              const up = await CLOUD.saveReviewSet({ ...locOutline, grade: g });
               if (up.ok && up.set) ex.outlineSetId = up.set.id;
             }
           }
           const mParam = encodeMatrixSpec(getTeacherDesignerSpec(ex, g));
+          // Chốt luôn 1 bản đề đại diện kèm matrixParam trên Cloud để cả Khối đều thấy ngay trên Trang chủ HS (cả Thi thử lẫn Luyện tập đều đúng Ma trận!)
+          const savedSnap = await saveLockedDraftSet({ matrixParam: mParam });
           shellCtx.openTeacherPortal('assign', {
             topicId: 'review-hk1',
             grade: g,
             title: `Đề Ma trận ${gm.short} (${spec.outlinePct}% Đề cương)`,
+            setId: savedSnap && savedSnap.id ? savedSnap.id : '',
             matrixParam: mParam
           });
         } else {
@@ -2738,6 +2916,33 @@
         renderTeacherExamDesigner(box, { ex, gm, displaySets });
         return;
       }
+      if (state.sharedSetLoadError) {
+        box.innerHTML = `
+          <div class="section-box" style="border-color:#fca5a5;background:#fef2f2">
+            <strong style="color:#991b1b;display:block;margin-bottom:6px">⚠️ Không tải được bộ đề thầy/cô giao</strong>
+            <p class="helper-text" style="margin:0 0 10px;color:#7f1d1d">${escapeHtml(state.sharedSetLoadError.message || 'Kiểm tra kết nối mạng hoặc thử tải lại sau.')}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" id="btn-hk1-ex-retry" class="ctrl-btn export-primary">🔄 Thử tải lại</button>
+              <button type="button" id="btn-hk1-ex-fallback-builtin" class="small-btn">↩️ Tự làm đề Ngân hàng chung</button>
+            </div>
+          </div>
+        `;
+        if ($('btn-hk1-ex-retry')) {
+          $('btn-hk1-ex-retry').onclick = () => {
+            loadAssignedFromContext({ allowUrlFallback: true }).then(() => {
+              updateHeaderForGrade();
+              switchSubtab(state.activeSubtab || 'exam');
+            });
+          };
+        }
+        if ($('btn-hk1-ex-fallback-builtin')) {
+          $('btn-hk1-ex-fallback-builtin').onclick = () => {
+            resetToBuiltinSource();
+            renderExamTab();
+          };
+        }
+        return;
+      }
       const customSet = findSetById(ex.sourceSetId);
       const srcPool = (customSet && Array.isArray(customSet.questions) && customSet.questions.length)
         ? customSet.questions
@@ -2751,13 +2956,21 @@
       const summary = getExamConfigSummary(cfg, ex.preset === 'custom_set' ? null : avail);
       const isCustomSetMode = ex.preset === 'custom_set';
       const pendingM = ex.pendingMatrixSpec;
+      const lockMode = getEffectiveAssignLock();
 
       box.innerHTML = `
         <div class="section-box">
           <div class="title-row" style="margin-bottom:8px">
             <h3 style="margin:0">📝 Đề thi thử Cuối kỳ I — ${escapeHtml(gm.label)}</h3>
-            <span class="badge green">${pendingM ? '🎲 Đề Ma trận GV giao' : 'Chuẩn Bộ GD&ĐT'}</span>
+            <span class="badge green">${pendingM ? '🎲 Đề Ma trận GV giao' : (customSet ? '📌 Đề GV giao' : 'Chuẩn Bộ GD&ĐT')}</span>
           </div>
+
+          ${(customSet || pendingM) ? `
+            <div style="margin-bottom:10px;padding:8px 10px;border:1.5px solid #38bdf8;border-radius:10px;background:#f0f9ff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div style="font-size:0.86rem;color:#0c4a6e"><strong>📌 Bộ đề:</strong> ${escapeHtml((customSet && customSet.title) || `Đề Ma trận Sinh học ${state.activeGrade}`)}${lockMode === 'exam' ? ' <span class="badge purple">Chỉ Thi thử</span>' : ''}</div>
+              <button type="button" id="btn-hk1-ex-exit-set" class="small-btn">↩️ Về Ngân hàng chung</button>
+            </div>
+          ` : ''}
 
           <div class="hk1-cfg-summary-pill" id="hk1-cfg-summary-pill" style="margin-bottom:10px">
             <span>📊 Đề chuẩn: <strong>${summary.totalQ} câu</strong> (${summary.mcqActual} TN + ${summary.tfActual} Đ/S + ${summary.shortActual} Số) • Thời gian: <strong>${summary.durationMin} phút</strong></span>
@@ -2766,6 +2979,7 @@
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
             <button type="button" id="btn-hk1-ex-start" class="ctrl-btn export-primary">🚀 Bắt đầu làm bài thi thử</button>
+            ${lockMode !== 'exam' ? `<button type="button" id="btn-hk1-ex-to-practice" class="small-btn primary-outline">📘 Luyện theo dạng đề này</button>` : ''}
             <button type="button" id="btn-hk1-ex-duel" class="small-btn accent-outline">⚔️ Thách đấu bạn bè cùng mã đề</button>
           </div>
 
@@ -2945,6 +3159,15 @@
         };
       }
 
+      if ($('btn-hk1-ex-to-practice')) {
+        $('btn-hk1-ex-to-practice').onclick = () => switchSubtab('practice');
+      }
+      if ($('btn-hk1-ex-exit-set')) {
+        $('btn-hk1-ex-exit-set').onclick = () => {
+          resetToBuiltinSource();
+          renderExamTab();
+        };
+      }
       if ($('btn-hk1-ex-start')) {
         $('btn-hk1-ex-start').onclick = startExamRun;
         if (window.location.search.includes('gv=') && window.location.search.includes('tpc=')) {
@@ -2962,6 +3185,7 @@
           if (shellCtx && typeof shellCtx.openTeacherPortal === 'function') {
             shellCtx.openTeacherPortal('assign', {
               topicId: 'review-hk1',
+              grade: g,
               title: `Đề thi thử Cuối kỳ I — ${gm.label}`,
               setId: ex.sourceSetId && ex.sourceSetId !== 'builtin' ? ex.sourceSetId : ''
             });
@@ -4770,7 +4994,10 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     if (!shellCtx || !shellCtx.openShareCustom) return;
     const base = shellCtx.getShareBaseUrl ? shellCtx.getShareBaseUrl() : window.location.href.split('?')[0];
     const g = Number(setObj.grade) || state.activeGrade || 12;
-    const rawUrl = `${base}?tpc=review-hk1&grade=${g}&set=${encodeURIComponent(setObj.id)}`;
+    const atype = (setObj.assignType === 'practice' || setObj.assignType === 'exam') ? setObj.assignType : 'both';
+    const modePart = atype !== 'both' ? `&mode=${encodeURIComponent(atype)}` : '';
+    const mxPart = setObj.matrixParam ? `&matrix=${encodeURIComponent(setObj.matrixParam)}` : '';
+    const rawUrl = `${base}?tpc=review-hk1&grade=${g}&set=${encodeURIComponent(setObj.id)}${mxPart}${modePart}`;
     const url = (CLOUD && CLOUD.appendTeacherParam) ? CLOUD.appendTeacherParam(rawUrl) : rawUrl;
     shellCtx.openShareCustom({
       customUrl: url,
@@ -5172,6 +5399,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const setObj = findSetById(btn.dataset.setUse);
         if (setObj) switchGrade(Number(setObj.grade) || 12, { keepExamState: true });
         state.activeSetId = btn.dataset.setUse;
+        state.exam.sourceSetId = btn.dataset.setUse;
+        state.exam.pendingMatrixSpec = null;
+        state.matrixPracticePool = null;
+        state.matrixPracticeKey = '';
+        state.sharedSetLoadError = null;
+        state.lockedAssignMode = 'both';
         // Khi bấm "Luyện tập" trên bộ tài liệu, mặc định ẩn đáp án để tự làm trước
         // (GV vẫn có thể bấm nút "👁️ Hiện/Ẩn đáp án" trên thanh công cụ nếu muốn xem nhanh).
         if (shellCtx && typeof shellCtx.setTeacherMode === 'function') {
@@ -5227,6 +5460,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         if (setObj) switchGrade(Number(setObj.grade) || 12);
         const sid = btn.dataset.setExam;
         state.exam.sourceSetId = sid;
+        state.activeSetId = sid;
+        state.exam.pendingMatrixSpec = null;
+        state.matrixPracticePool = null;
+        state.matrixPracticeKey = '';
+        state.sharedSetLoadError = null;
+        state.lockedAssignMode = 'both';
         if (setObj && setObj.examConfig) {
           state.exam.config = { ...setObj.examConfig };
           state.exam.preset = setObj.examConfig.preset || 'custom';
@@ -5273,13 +5512,20 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
         const mBody = document.getElementById('hk1-set-pub-body');
         mBody.innerHTML = `
           <div style="display:grid;gap:10px">
-            <div style="font-size:0.9rem"><strong>${escapeHtml(setObj.title)}</strong> <span class="badge purple">Khối ${Number(setObj.grade) || 12}</span></div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="font-size:0.9rem"><strong>${escapeHtml(setObj.title)}</strong></div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">
+              <label class="export-field">
+                <span>Khối nhận đề:</span>
+                <select id="inp-pub-grade" class="compact-select" style="width:100%">
+                  ${[10, 11, 12].map(gv => `<option value="${gv}" ${(Number(setObj.grade) || state.activeGrade || 12) === gv ? 'selected' : ''}>Khối ${gv}</option>`).join('')}
+                </select>
+              </label>
               <label class="export-field">
                 <span>Loại bài giao:</span>
                 <select id="inp-pub-type" class="compact-select" style="width:100%">
-                  <option value="exam" ${setObj.assignType !== 'practice' ? 'selected' : ''}>⏱️ Đề Thi thử</option>
-                  <option value="practice" ${setObj.assignType === 'practice' ? 'selected' : ''}>📘 Đề Luyện tập</option>
+                  <option value="both" ${(!setObj.assignType || setObj.assignType === 'both') ? 'selected' : ''}>⚡ Thi thử &amp; Luyện tập</option>
+                  <option value="exam" ${setObj.assignType === 'exam' ? 'selected' : ''}>⏱️ Chỉ Thi thử</option>
+                  <option value="practice" ${setObj.assignType === 'practice' ? 'selected' : ''}>📘 Chỉ Luyện tập</option>
                 </select>
               </label>
               <label class="export-field">
@@ -5317,6 +5563,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           try {
             const res = await CLOUD.updateReviewSetPublishMeta(sid, {
               publishToStudents: isPub,
+              grade: Number(document.getElementById('inp-pub-grade').value) || 12,
               assignType: document.getElementById('inp-pub-type').value,
               publishScope: document.getElementById('inp-pub-scope').value,
               dueAtMs
@@ -5708,7 +5955,7 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
           ${isVip ? `<button type="button" class="small-btn accent-outline" data-set-assign-vip="${escapeHtml(s.id)}">📲 Link / QR</button>` : (isCloud ? `<button type="button" class="small-btn accent-outline" data-set-share="${escapeHtml(s.id)}">📲 Link / QR</button>` : '')}
           ${(CLOUD && CLOUD.isSuperAdmin() && isCloud) ? `<button type="button" class="small-btn accent-outline" data-set-inspect="${escapeHtml(s.id)}">${s.isCuratedPool ? '✏️ Chỉnh sửa &amp; Điều chuyển' : '🔍 Xem &amp; Duyệt từng câu'}</button>` : ''}
           ${kind === 'admin_all' ? `<button type="button" class="small-btn" data-set-add-pool="${escapeHtml(s.id)}">➕ Gộp vào Giỏ</button>` : ''}
-          ${kind === 'cloud_mine' && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn primary-outline" data-set-publish="${escapeHtml(s.id)}" title="Phát hành, gia hạn hoặc ẩn khỏi giao diện học sinh">${s.publishToStudents ? '⏰ Gia hạn / Ẩn' : '📢 Mở cho HS'}</button>` : ''}
+          ${kind === 'cloud_mine' && shellCtx && shellCtx.getRole && (shellCtx.getRole() === 'teacher' || shellCtx.getRole() === 'admin') ? `<button type="button" class="small-btn primary-outline" data-set-publish="${escapeHtml(s.id)}" title="Phát hành, gia hạn hoặc ẩn khỏi giao diện học sinh">${s.publishToStudents ? '⏰ Gia hạn / Ẩn' : '📢 Mở cho HS'}</button>` : ''}
           ${(((kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher') || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn" data-set-rename="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Chỉnh sửa tiêu đề &amp; mô tả bộ tài liệu này">✏️ Đổi tên</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine') && shellCtx && shellCtx.getRole && shellCtx.getRole() === 'teacher' ? `<button type="button" class="small-btn" data-set-to-studio="${escapeHtml(s.id)}" title="Mở lại bộ đề này vào Tab 4 Studio để sửa câu hoặc nạp thêm">📥 Studio</button>` : ''}
           ${(kind === 'local' || kind === 'cloud_mine' || kind === 'admin_all' || (CLOUD && CLOUD.isSuperAdmin() && (kind === 'pool' || kind === 'vip_pool'))) ? `<button type="button" class="small-btn danger-outline" data-set-del="${escapeHtml(s.id)}" data-set-kind="${kind}" title="Xóa bộ đề này">🗑️</button>` : ''}
@@ -5912,10 +6159,173 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
     });
   }
 
+  function resetToBuiltinSource() {
+    state.activeSetId = 'builtin';
+    state.exam.sourceSetId = 'builtin';
+    state.exam.pendingMatrixSpec = null;
+    state.exam.preset = getDefaultConfigForGrade(state.activeGrade).preset;
+    state.matrixPracticePool = null;
+    state.matrixPracticeKey = '';
+    state.sharedSetLoadError = null;
+    state.lockedAssignMode = 'both';
+    state.library.activeSharedSet = null;
+    state.library.activeOutlineSet = null;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('set');
+      url.searchParams.delete('matrix');
+      url.searchParams.delete('mode');
+      url.searchParams.delete('shuffle');
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+    applyModeLockUI();
+  }
+
+  async function loadAssignedFromContext({ allowUrlFallback = true } = {}) {
+    const ctx = shellCtx;
+    let spShuffle = false;
+    let spMatrix = '';
+    let spMode = '';
+    let spSet = '';
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      spShuffle = sp.get('shuffle') === '1';
+      spMatrix = sp.get('matrix') || '';
+      spMode = sp.get('mode') || '';
+      spSet = sp.get('set') || '';
+    } catch (e) {}
+
+    const pendingSetId = (ctx && ctx.getPendingSetId ? ctx.getPendingSetId() : '') || (allowUrlFallback ? spSet : '');
+    if (pendingSetId && CLOUD) {
+      if (!CLOUD.isReady()) {
+        const cfg = ctx && ctx.getAdminConfig ? ctx.getAdminConfig() : {};
+        await CLOUD.init(cfg.firebaseConfigJson);
+      }
+      const res = await CLOUD.fetchReviewSetById(pendingSetId);
+      if (ctx && ctx.clearPendingSetId) ctx.clearPendingSetId();
+      if (res.ok && res.set) {
+        state.sharedSetLoadError = null;
+        const setGrade = [10, 11, 12].includes(Number(res.set.grade)) ? Number(res.set.grade) : 12;
+        switchGrade(setGrade, { keepExamState: false, skipRender: true });
+        state.library.activeSharedSet = res.set;
+        state.library.activeOutlineSet = null;
+        state.activeSetId = res.set.id;
+        state.exam.sourceSetId = res.set.id;
+        state.matrixPracticePool = null;
+        state.matrixPracticeKey = '';
+        if (res.set.examConfig && typeof res.set.examConfig === 'object') {
+          state.exam.config = { ...res.set.examConfig };
+          state.exam.pendingShuffleFlag = Boolean(spShuffle || res.set.examConfig.shufflePerStudent);
+        } else {
+          state.exam.pendingShuffleFlag = Boolean(spShuffle);
+        }
+        state.exam.preset = 'custom_set';
+
+        // Nếu đề có kèm ma trận động (từ URL hoặc đã lưu kèm trong Cloud), giải mã & nạp đề cương gốc riêng
+        const mxRaw = spMatrix || res.set.matrixParam || '';
+        if (mxRaw) {
+          const mSpec = decodeMatrixSpec(mxRaw);
+          if (mSpec) {
+            state.exam.pendingMatrixSpec = mSpec;
+            if (mSpec.config) {
+              state.exam.config = { ...getDefaultConfigForGrade(mSpec.grade), ...mSpec.config };
+              state.exam.preset = mSpec.config.preset || 'custom';
+            }
+            if (mSpec.outlineSetId && mSpec.outlineSetId !== res.set.id) {
+              const oRes = await CLOUD.fetchReviewSetById(mSpec.outlineSetId);
+              if (oRes.ok && oRes.set) state.library.activeOutlineSet = oRes.set;
+            }
+            if (mSpec.extraPoolId && mSpec.extraPoolId !== 'builtin') {
+              await refreshCloudSets();
+            }
+          }
+        }
+
+        const setAssignType = (res.set.assignType === 'practice' || res.set.assignType === 'exam') ? res.set.assignType : 'both';
+        state.lockedAssignMode = setAssignType;
+        if (setAssignType === 'practice') {
+          state.activeSubtab = 'practice';
+          if (ctx && typeof ctx.setTeacherMode === 'function') ctx.setTeacherMode(false);
+        } else if (setAssignType === 'exam') {
+          state.activeSubtab = 'exam';
+        } else if (spMode === 'practice') {
+          state.activeSubtab = 'practice';
+          if (ctx && typeof ctx.setTeacherMode === 'function') ctx.setTeacherMode(false);
+        } else if (spMode === 'exam') {
+          state.activeSubtab = 'exam';
+        }
+        return true;
+      }
+      state.sharedSetLoadError = {
+        setId: pendingSetId,
+        message: res.isPermissionError
+          ? 'Chưa có quyền đọc bộ đề này (Admin cần Publish lại Firestore Rules mới hoặc đề đã bị đặt riêng tư).'
+          : (res.error || 'Không tìm thấy bộ đề thầy/cô giao trên Cloud.')
+      };
+      state.lockedAssignMode = (spMode === 'practice' || spMode === 'exam') ? spMode : 'both';
+      if (spMode === 'practice') state.activeSubtab = 'practice';
+      return true;
+    }
+
+    if (allowUrlFallback && spMatrix) {
+      const mSpec = decodeMatrixSpec(spMatrix);
+      if (mSpec) {
+        state.sharedSetLoadError = null;
+        switchGrade(mSpec.grade, { keepExamState: false, skipRender: true });
+        state.library.activeSharedSet = null;
+        state.library.activeOutlineSet = null;
+        state.matrixPracticePool = null;
+        state.matrixPracticeKey = '';
+        if (mSpec.config) {
+          state.exam.config = { ...getDefaultConfigForGrade(mSpec.grade), ...mSpec.config };
+          state.exam.preset = mSpec.config.preset || 'custom';
+        }
+        state.exam.pendingMatrixSpec = mSpec;
+        if (CLOUD) {
+          if (!CLOUD.isReady()) {
+            const cfg = ctx && ctx.getAdminConfig ? ctx.getAdminConfig() : {};
+            await CLOUD.init(cfg.firebaseConfigJson);
+          }
+          if (mSpec.outlineSetId) {
+            const oRes = await CLOUD.fetchReviewSetById(mSpec.outlineSetId);
+            if (oRes.ok && oRes.set) {
+              state.library.activeOutlineSet = oRes.set;
+            } else {
+              state.sharedSetLoadError = {
+                setId: mSpec.outlineSetId,
+                message: oRes.isPermissionError
+                  ? 'Chưa có quyền đọc Đề cương đi kèm Ma trận (Admin cần Publish lại Firestore Rules mới).'
+                  : (oRes.error || 'Không tải được Đề cương đi kèm Ma trận.')
+              };
+            }
+          }
+          if (mSpec.extraPoolId && mSpec.extraPoolId !== 'builtin') {
+            await refreshCloudSets();
+          }
+        }
+        state.lockedAssignMode = (spMode === 'practice' || spMode === 'exam') ? spMode : 'both';
+        if (spMode === 'practice') {
+          state.activeSubtab = 'practice';
+          if (ctx && typeof ctx.setTeacherMode === 'function') ctx.setTeacherMode(false);
+        } else if (spMode === 'exam') {
+          state.activeSubtab = 'exam';
+        }
+        return true;
+      }
+    }
+
+    if (spShuffle) state.exam.pendingShuffleFlag = true;
+    return false;
+  }
+
   /* ================= SHELL INTEGRATION & EXPORT ================= */
   function switchSubtab(tabName) {
+    const lock = getEffectiveAssignLock();
+    if (lock === 'exam' && tabName === 'practice') tabName = 'exam';
+    if (lock === 'practice' && tabName === 'exam') tabName = 'practice';
     state.activeSubtab = tabName;
     if (!mountContainer) return;
+    applyModeLockUI();
     mountContainer.querySelectorAll('.subtab').forEach(b => {
       const ok = b.dataset.tab === tabName;
       b.classList.toggle('active', ok);
@@ -6033,16 +6443,12 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       mountContainer = containerEl;
       shellCtx = ctx;
 
-      let spShuffle = false;
-      let spMatrix = '';
       try {
         const sp = new URLSearchParams(window.location.search);
         const urlGrade = Number(sp.get('grade'));
         if ([10, 11, 12].includes(urlGrade)) {
-          switchGrade(urlGrade, { keepExamState: false, updateDraftTitle: true });
+          switchGrade(urlGrade, { keepExamState: false, updateDraftTitle: true, skipRender: true });
         }
-        spShuffle = sp.get('shuffle') === '1';
-        spMatrix = sp.get('matrix') || '';
       } catch (e) {}
 
       containerEl.innerHTML = buildTemplateHtml();
@@ -6063,55 +6469,8 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
       if (ctx && ctx.trackView) ctx.trackView('review-hk1', 'home', 0, `Ôn tập HK1 (Khối ${state.activeGrade})`);
 
-      // Kiểm tra nếu mở từ link/QR bộ đề riêng (?set=...)
-      const pendingSetId = ctx && ctx.getPendingSetId ? ctx.getPendingSetId() : '';
-      if (pendingSetId && CLOUD) {
-        if (!CLOUD.isReady()) {
-          const cfg = ctx.getAdminConfig ? ctx.getAdminConfig() : {};
-          await CLOUD.init(cfg.firebaseConfigJson);
-        }
-        const res = await CLOUD.fetchReviewSetById(pendingSetId);
-        if (res.ok && res.set) {
-          const setGrade = [10, 11, 12].includes(Number(res.set.grade)) ? Number(res.set.grade) : 12;
-          switchGrade(setGrade, { keepExamState: false });
-          state.library.activeSharedSet = res.set;
-          state.activeSetId = res.set.id;
-          state.exam.sourceSetId = res.set.id;
-          if (res.set.examConfig && typeof res.set.examConfig === 'object') {
-            state.exam.config = { ...res.set.examConfig };
-            state.exam.pendingShuffleFlag = Boolean(spShuffle || res.set.examConfig.shufflePerStudent);
-          } else {
-            state.exam.pendingShuffleFlag = Boolean(spShuffle);
-          }
-          state.exam.preset = 'custom_set';
-          if (ctx.clearPendingSetId) ctx.clearPendingSetId();
-        }
-      } else if (spMatrix) {
-        const mSpec = decodeMatrixSpec(spMatrix);
-        if (mSpec) {
-          switchGrade(mSpec.grade, { keepExamState: false });
-          if (mSpec.config) {
-            state.exam.config = { ...getDefaultConfigForGrade(mSpec.grade), ...mSpec.config };
-            state.exam.preset = mSpec.config.preset || 'custom';
-          }
-          state.exam.pendingMatrixSpec = mSpec;
-          if (CLOUD) {
-            if (!CLOUD.isReady()) {
-              const cfg = ctx.getAdminConfig ? ctx.getAdminConfig() : {};
-              await CLOUD.init(cfg.firebaseConfigJson);
-            }
-            if (mSpec.outlineSetId) {
-              const oRes = await CLOUD.fetchReviewSetById(mSpec.outlineSetId);
-              if (oRes.ok && oRes.set) state.library.activeSharedSet = oRes.set;
-            }
-            if (mSpec.extraPoolId && mSpec.extraPoolId !== 'builtin') {
-              await refreshCloudSets();
-            }
-          }
-        }
-      } else if (spShuffle) {
-        state.exam.pendingShuffleFlag = true;
-      }
+      // Kiểm tra nếu mở từ link/QR bộ đề riêng (?set=...) hoặc Ma trận động (?matrix=...)
+      const loadedAssigned = await loadAssignedFromContext({ allowUrlFallback: true });
 
       if (CLOUD && CLOUD.isReady() && !state.library.cloudLoaded) {
         refreshCloudSets().then(() => {
@@ -6120,14 +6479,18 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
       }
 
       updateHeaderForGrade();
-      let urlMode = '';
-      try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
-      if (urlMode === 'practice') {
-        state.activeSubtab = 'practice';
-        if (shellCtx && typeof shellCtx.setTeacherMode === 'function') shellCtx.setTeacherMode(false);
-      } else if (urlMode === 'exam') {
-        state.activeSubtab = 'exam';
+      if (!loadedAssigned) {
+        let urlMode = '';
+        try { urlMode = new URLSearchParams(window.location.search).get('mode') || ''; } catch (e) {}
+        state.lockedAssignMode = 'both';
+        if (urlMode === 'practice') {
+          state.activeSubtab = 'practice';
+          if (shellCtx && typeof shellCtx.setTeacherMode === 'function') shellCtx.setTeacherMode(false);
+        } else if (urlMode === 'exam') {
+          state.activeSubtab = 'exam';
+        }
       }
+      applyModeLockUI();
       switchSubtab(state.activeSubtab || 'exam');
     },
 
@@ -6138,7 +6501,18 @@ d) Hoán vị gene làm tăng biến dị tổ hợp trong sinh sản hữu tín
 
     onShellStateChange(ctx) {
       shellCtx = ctx;
-      if (mountContainer) switchSubtab(state.activeSubtab || 'exam');
+      if (!mountContainer) return;
+      const newPending = ctx && ctx.getPendingSetId ? ctx.getPendingSetId() : '';
+      if (newPending) {
+        loadAssignedFromContext({ allowUrlFallback: false }).then(() => {
+          updateHeaderForGrade();
+          applyModeLockUI();
+          switchSubtab(state.activeSubtab || 'exam');
+        });
+        return;
+      }
+      applyModeLockUI();
+      switchSubtab(state.activeSubtab || 'exam');
     },
 
     getProgressSummary(STUDENT) {

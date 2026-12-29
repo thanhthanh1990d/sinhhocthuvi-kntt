@@ -1987,7 +1987,8 @@ window.APP_CLOUD = (function () {
       teacherCode: tCode,
       publishToStudents: Boolean(setData.publishToStudents),
       publishScope: setData.publishScope === 'class' ? 'class' : 'public',
-      assignType: setData.assignType === 'practice' ? 'practice' : 'exam',
+      assignType: (setData.assignType === 'practice' || setData.assignType === 'exam') ? setData.assignType : 'both',
+      matrixParam: String(setData.matrixParam || '').slice(0, 1200),
       dueAtMs: Number(setData.dueAtMs) || 0,
       poolTier: isSuperAdmin() && setData.isCuratedPool
         ? (setData.poolTier === 'vip' ? 'vip' : 'basic')
@@ -2044,7 +2045,7 @@ window.APP_CLOUD = (function () {
     const patch = sanitizeForFirestore({
       publishToStudents: Boolean(meta.publishToStudents),
       publishScope: meta.publishScope === 'class' ? 'class' : 'public',
-      assignType: meta.assignType === 'practice' ? 'practice' : 'exam',
+      assignType: (meta.assignType === 'practice' || meta.assignType === 'exam') ? meta.assignType : 'both',
       dueAtMs: meta.publishToStudents
         ? (Number(meta.dueAtMs) || (Date.now() + 7 * 86400000))
         : 0,
@@ -2055,6 +2056,12 @@ window.APP_CLOUD = (function () {
       updatedMs: Date.now(),
       updatedIso: new Date().toISOString()
     });
+    if ([10, 11, 12].includes(Number(meta.grade))) {
+      patch.grade = Number(meta.grade);
+    }
+    if (typeof meta.matrixParam === 'string') {
+      patch.matrixParam = meta.matrixParam.slice(0, 1200);
+    }
     try {
       await fbDb.collection(COLLECTIONS.reviewSets).doc(cleanId).set(patch, { merge: true });
       return { ok: true, id: cleanId, patch };
@@ -2096,7 +2103,8 @@ window.APP_CLOUD = (function () {
           ownerSchool: d.ownerSchool || '',
           teacherCode: d.teacherCode || '',
           publishScope: d.publishScope === 'class' ? 'class' : 'public',
-          assignType: d.assignType === 'practice' ? 'practice' : 'exam',
+          assignType: (d.assignType === 'practice' || d.assignType === 'exam') ? d.assignType : 'both',
+          matrixParam: String(d.matrixParam || ''),
           dueAtMs: due,
           updatedMs: Number(d.updatedMs) || 0
         };
