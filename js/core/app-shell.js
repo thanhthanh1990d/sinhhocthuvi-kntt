@@ -1639,6 +1639,7 @@ window.APP_SHELL = (function () {
   }
 
   async function openLeaderboardModal() {
+    closeMobileMenus();
     const modal = $('leaderboard-modal');
     const body = $('leaderboard-modal-body');
     const closeBtn = $('btn-close-leaderboard');
@@ -1698,7 +1699,8 @@ window.APP_SHELL = (function () {
 
   function startTop10Duel(target) {
     const ch = state.challenge;
-    const seed = CHALLENGE ? CHALLENGE.makeDuelSeed() : `SH12-${Date.now().toString(36)}`;
+    const activeG = getActiveGrade();
+    const seed = CHALLENGE ? CHALLENGE.makeDuelSeed(activeG) : `SH${activeG}-${Date.now().toString(36)}`;
     const count = ch.count || 6;
     const targetPct = target.bestChallengeScore !== null && target.bestChallengeTotal
       ? Math.round((target.bestChallengeScore / target.bestChallengeTotal) * 100)
@@ -1711,6 +1713,7 @@ window.APP_SHELL = (function () {
       topicId: ch.topicId || 'all',
       count,
       scopeId: ch.scopeId || 'all',
+      targetObj: target,
       targetName: target.nickname,
       targetXp: target.xp,
       targetLevel: target.level,
@@ -1729,7 +1732,7 @@ window.APP_SHELL = (function () {
     if (!CHALLENGE) return;
     const ch = state.challenge;
     if (!ch.seed) {
-      ch.seed = CHALLENGE.makeDuelSeed();
+      ch.seed = CHALLENGE.makeDuelSeed(getActiveGrade());
     }
     ch.duelOutcome = null;
     ch.questions = CHALLENGE.generateChallengeSet({
@@ -1746,6 +1749,7 @@ window.APP_SHELL = (function () {
     ch.startedAt = Date.now();
     startChallengeQuestionTimer();
     renderChallengeView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function startChallengeQuestionTimer() {
@@ -1754,6 +1758,22 @@ window.APP_SHELL = (function () {
     const q = ch.questions[ch.currentIndex];
     if (!q) return;
     ch.timeLeft = q.timeLimit || 45;
+    const updateGhostPace = () => {
+      if (!ch.duel) return;
+      const gFill = $('ch-ghost-opp-fill');
+      const gLbl = $('ch-ghost-opp-lbl');
+      if (!gFill || !gLbl) return;
+      const totalQ = Math.max(1, ch.questions.length || 6);
+      const elapsed = Math.max(0, (Date.now() - (ch.startedAt || Date.now())) / 1000);
+      const oppTotal = Math.max(1, Number(ch.duel.creatorTotal) || totalQ);
+      const oppSec = Number(ch.duel.creatorSec) || (oppTotal * 9);
+      const oppAvg = Math.max(2, oppSec / oppTotal);
+      const estTotalForMe = oppAvg * totalQ;
+      const oppPctPace = Math.min(100, Math.round((elapsed / estTotalForMe) * 100));
+      const estQ = Math.min(totalQ, Math.floor(elapsed / oppAvg) + 1);
+      gFill.style.width = `${oppPctPace}%`;
+      gLbl.textContent = oppPctPace >= 100 ? `Đã về đích (~${Math.round(estTotalForMe)}s)` : `Ước tính câu ${estQ}/${totalQ}`;
+    };
     ch.timerId = setInterval(() => {
       ch.timeLeft -= 1;
       const clockEl = $('ch-timer-pill');
@@ -1768,6 +1788,7 @@ window.APP_SHELL = (function () {
         fillEl.style.width = `${pct}%`;
         fillEl.classList.toggle('danger', ch.timeLeft <= 8);
       }
+      updateGhostPace();
       if (ch.timeLeft <= 0) {
         advanceChallengeQuestion();
       }
@@ -1781,6 +1802,7 @@ window.APP_SHELL = (function () {
       ch.currentIndex += 1;
       startChallengeQuestionTimer();
       renderChallengeView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       finishChallengeRun();
     }
@@ -1807,24 +1829,50 @@ window.APP_SHELL = (function () {
     if (ch.duel) {
       if (ch.duel.type === 'top10') {
         const targetPct = ch.duel.targetPct || 70;
-        const won = pct > targetPct || (pct === targetPct && (!ch.duel.creatorSec || secsUsed <= ch.duel.creatorSec));
-        const tied = !won && pct === targetPct;
+        const oppTotal = Math.max(1, Number(ch.duel.creatorTotal) || total);
+        const oppSec = Number(ch.duel.creatorSec) || 0;
+        const myAvg = secsUsed / total;
+        const oppAvg = oppSec > 0 ? (oppSec / oppTotal) : 0;
+        let won = false;
+        let tied = false;
+        let tieNote = '';
+        if (pct > targetPct) {
+          won = true;
+        } else if (pct === targetPct) {
+          if (oppAvg > 0) {
+            if (myAvg + 1 < oppAvg) {
+              won = true;
+              tieNote = ` (nhanh hơn: ${myAvg.toFixed(1)}s vs ${oppAvg.toFixed(1)}s/câu)`;
+            } else if (oppAvg + 1 < myAvg) {
+              won = false;
+              tied = false;
+              tieNote = ` (cùng ${pct}%, đối thủ nhanh hơn: ${oppAvg.toFixed(1)}s vs ${myAvg.toFixed(1)}s/câu)`;
+            } else {
+              tied = true;
+              tieNote = ` (${myAvg.toFixed(1)}s ≈ ${oppAvg.toFixed(1)}s/câu)`;
+            }
+          } else {
+            tied = true;
+          }
+        }
         duelBonus = won ? 30 : (tied ? 15 : 0);
         duelOutcome = {
           won,
           tied,
           targetPct,
           label: won
-            ? `🏆 CHIẾN THẮNG! Bạn vượt qua kèo của ${ch.duel.targetName} (+30 XP)`
-            : (tied ? `🤝 HÒA KÈO với ${ch.duel.targetName} (+15 XP)` : `💪 Chưa vượt mốc ${targetPct}% của ${ch.duel.targetName} — hãy thử lại!`)
+            ? `🏆 CHIẾN THẮNG! Bạn vượt qua kèo của ${ch.duel.targetName}${tieNote} (+30 XP)`
+            : (tied ? `🤝 HÒA KÈO với ${ch.duel.targetName}${tieNote} (+15 XP)` : `💪 ${ch.duel.targetName} dẫn trước${tieNote || ` (mốc ${targetPct}%)`} — thử lại nhé!`)
         };
       } else if (ch.duel.type === 'link') {
         if (typeof ch.duel.creatorScore === 'number') {
-          const oppTotal = ch.duel.creatorTotal || total;
+          const oppTotal = Math.max(1, ch.duel.creatorTotal || total);
           const oppPct = Math.round((ch.duel.creatorScore / oppTotal) * 100);
           const oppSec = ch.duel.creatorSec || 9999;
-          const won = pct > oppPct || (pct === oppPct && secsUsed < oppSec);
-          const tied = pct === oppPct && secsUsed === oppSec;
+          const myAvg = secsUsed / total;
+          const oppAvg = oppSec / oppTotal;
+          const won = pct > oppPct || (pct === oppPct && myAvg + 1 < oppAvg);
+          const tied = pct === oppPct && Math.abs(myAvg - oppAvg) <= 1;
           duelBonus = won ? 30 : (tied ? 15 : 0);
           duelOutcome = {
             won,
@@ -1832,7 +1880,7 @@ window.APP_SHELL = (function () {
             targetPct: oppPct,
             label: won
               ? `🏆 CHIẾN THẮNG! Bạn đánh bại ${ch.duel.targetName} (${correctCount}/${total} vs ${ch.duel.creatorScore}/${oppTotal}) (+30 XP)`
-              : (tied ? `🤝 HÒA CHÍNH XÁC với ${ch.duel.targetName} (+15 XP)` : `💪 ${ch.duel.targetName} đang dẫn trước (${ch.duel.creatorScore}/${oppTotal} • ${formatClock(oppSec)}) — thử lại nhé!`)
+              : (tied ? `🤝 HÒA KÈO với ${ch.duel.targetName} (+15 XP)` : `💪 ${ch.duel.targetName} đang dẫn trước (${ch.duel.creatorScore}/${oppTotal} • ${formatClock(oppSec)}) — thử lại nhé!`)
           };
         } else {
           duelBonus = 10;
@@ -1882,6 +1930,20 @@ window.APP_SHELL = (function () {
       updatedProfile = res.profile;
       renderStudentPill();
       if (res.awarded) showXpToast(res);
+    }
+
+    if (ch.duel && window.APP_DUEL_ARENA && typeof window.APP_DUEL_ARENA.pushHistory === 'function') {
+      const outcomeTxt = duelOutcome ? (duelOutcome.won ? 'Thắng' : (duelOutcome.tied ? 'Hòa' : 'Thua')) : 'Hoàn thành';
+      window.APP_DUEL_ARENA.pushHistory({
+        at: new Date().toLocaleString('vi-VN'),
+        mode: 'Thách đấu',
+        oppName: ch.duel.targetName || 'Đối thủ',
+        myScore: correctCount,
+        total,
+        elapsedSec: secsUsed,
+        outcome: outcomeTxt,
+        xpDelta: xpGain
+      });
     }
 
     if (CLOUD && CLOUD.isReady()) {
@@ -1944,7 +2006,7 @@ window.APP_SHELL = (function () {
             <h2 style="margin:0">⏱️ Chế độ Thử thách — Kiểm tra & Thách đấu</h2>
             <span class="badge purple">Không hiện đáp án trước khi nộp bài</span>
           </div>
-          <p class="helper-text">Mỗi câu hỏi có giới hạn thời gian riêng (<strong>45–75 giây</strong>). Chọn thi theo <strong>từng chuyên đề</strong> hoặc <strong>đề tổng hợp Sinh học 12</strong>, hoàn thành để nhận XP và so tài Top 10!</p>
+          <p class="helper-text">Mỗi câu hỏi có giới hạn thời gian riêng (<strong>45–75 giây</strong>). Chọn thi theo <strong>từng chuyên đề</strong> hoặc <strong>đề tổng hợp Sinh học ${getActiveGrade()}</strong>, hoàn thành để nhận XP và so tài Top 10!</p>
 
           <div class="ch-setup-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
             <label class="export-field">
@@ -1975,7 +2037,8 @@ window.APP_SHELL = (function () {
             <strong>📋 Quy tắc Thử thách & Thách đấu:</strong>
             <ul style="margin:6px 0 0;padding-left:20px;font-size:0.88rem;color:#334155">
               <li>Khi chọn đáp án, hệ thống chỉ ghi nhận lựa chọn (chưa báo Đúng/Sai ngay).</li>
-              <li><strong>+12 XP</strong> mỗi câu đúng (+<strong>25 XP</strong> thưởng khi đạt ≥80% • +<strong>30 XP</strong> khi thắng kèo ⚔️ Thách đấu!).</li>
+              <li><strong>+12 XP</strong> mỗi câu đúng (+<strong>25 XP</strong> thưởng khi đạt ≥80% • +<strong>30 XP</strong> thắng kèo • +<strong>15 XP</strong> hòa kèo).</li>
+              <li>Luật so kèo: so <strong>% đúng</strong> trước; nếu bằng % sẽ phá hòa bằng <strong>tốc độ trung bình (giây/câu)</strong> — chỉ tính Hòa khi chênh ≤ 1 giây/câu (Hòa không cộng lượt thắng).</li>
               <li>Bấm <strong>⚔️ Tạo kèo gửi bạn</strong> để tạo link/QR cùng bộ câu hỏi giống hệt nhau và so tài với bạn bè.</li>
             </ul>
           </div>
@@ -2037,7 +2100,7 @@ window.APP_SHELL = (function () {
           const previewSeed = ch.seed || CHALLENGE.makeDuelSeed();
           const qs = CHALLENGE.generateChallengeSet({ topicId: ch.topicId, scopeId: ch.scopeId, count: ch.count, seed: previewSeed });
           EXPORT.openDirectSheet({
-            title: `ĐỀ THỬ THÁCH SINH HỌC 12 (MÃ #${previewSeed})`,
+            title: `ĐỀ THỬ THÁCH SINH HỌC ${getActiveGrade()} (MÃ #${previewSeed})`,
             subtitle: `Chuyên đề: ${ch.topicId === 'all' ? 'Tổng hợp đa chuyên đề' : (TOPICS && TOPICS.get(ch.topicId) ? TOPICS.get(ch.topicId).title : ch.topicId)} • ${qs.length} câu`,
             fileBaseName: `de-thu-thach-${previewSeed}`,
             renderBody: isTeacherKey => {
@@ -2077,6 +2140,17 @@ window.APP_SHELL = (function () {
               <strong>⚔️ Đang thách đấu: ${escapeHtml(ch.duel.targetName)}</strong>
               <span class="pill">Mã đề #${escapeHtml(ch.seed)}</span>
             </div>
+            <div class="ch-ghost-bar">
+              <div class="ch-ghost-row">
+                <span class="ch-ghost-row-lbl">🧑 Bạn (Câu ${ch.currentIndex + 1}/${ch.questions.length})</span>
+                <div class="ch-ghost-track"><div class="ch-ghost-fill me" style="width:${Math.round(((ch.currentIndex + 1) / ch.questions.length) * 100)}%"></div></div>
+              </div>
+              <div class="ch-ghost-row">
+                <span class="ch-ghost-row-lbl" title="${escapeHtml(ch.duel.targetName)}">👻 ${escapeHtml(ch.duel.targetName)}</span>
+                <div class="ch-ghost-track"><div id="ch-ghost-opp-fill" class="ch-ghost-fill opp" style="width:0%"></div></div>
+                <span id="ch-ghost-opp-lbl" style="font-size:0.72rem;color:#7c2d12;white-space:nowrap">Đang chạy...</span>
+              </div>
+            </div>
           </div>
         ` : ''}
         <div class="ch-header-bar">
@@ -2086,8 +2160,11 @@ window.APP_SHELL = (function () {
               <span class="pill">${escapeHtml(q.kindLabel)}</span>
               ${q.topicTitle ? `<span class="badge blue">${escapeHtml(q.topicTitle)}</span>` : ''}
             </div>
-            <div id="ch-timer-pill" class="ch-timer-pill ${ch.timeLeft <= 8 ? 'danger' : (ch.timeLeft <= 15 ? 'warning' : '')}">
-              ⏱️ ${formatClock(ch.timeLeft)}
+            <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" id="btn-ch-sound-toggle" class="small-btn" title="Bật/tắt âm thanh" style="min-height:32px;padding:3px 9px">${state.soundEnabled ? '🔊' : '🔇'}</button>
+              <div id="ch-timer-pill" class="ch-timer-pill ${ch.timeLeft <= 8 ? 'danger' : (ch.timeLeft <= 15 ? 'warning' : '')}">
+                ⏱️ ${formatClock(ch.timeLeft)}
+              </div>
             </div>
           </div>
           <div class="ch-timer-track">
@@ -2143,6 +2220,13 @@ window.APP_SHELL = (function () {
         });
       }
 
+      if ($('btn-ch-sound-toggle')) {
+        $('btn-ch-sound-toggle').onclick = () => {
+          state.soundEnabled = !state.soundEnabled;
+          updateSoundUI();
+          $('btn-ch-sound-toggle').textContent = state.soundEnabled ? '🔊' : '🔇';
+        };
+      }
       $('btn-ch-next').onclick = advanceChallengeQuestion;
       $('btn-ch-quit').onclick = () => {
         stopChallengeTimer();
@@ -2172,8 +2256,9 @@ window.APP_SHELL = (function () {
               <div style="font-size:0.88rem;color:#bae6fd;margin-top:4px">Thời gian làm bài: ${formatClock(secsUsed)} • Thưởng: <strong>+${ch.xpEarned} XP</strong></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" id="btn-ch-export-finish" class="ctrl-btn primary-outline" style="background:#fff;color:#0369a1">🖨️ Tải đề này (Word/PDF)</button>
-              <button type="button" id="btn-ch-share-duel" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">⚔️ Thách bạn thi lại đề này</button>
+              ${ch.duel && ch.duel.targetObj ? `<button type="button" id="btn-ch-rematch-duel" class="ctrl-btn" style="background:linear-gradient(135deg,#0f766e,#0284c7)">⚔️ Tái đấu ngay</button>` : ''}
+              <button type="button" id="btn-ch-share-duel" class="ctrl-btn" style="background:linear-gradient(135deg,#f97316,#dc2626)">📤 Gửi kèo mời bạn</button>
+              <button type="button" id="btn-ch-export-finish" class="ctrl-btn primary-outline" style="background:#fff;color:#0369a1">🖨️ Tải đề (Word/PDF)</button>
               <button type="button" id="btn-ch-retry" class="ctrl-btn export-primary">🔄 Thử thách mới</button>
               <button type="button" id="btn-ch-to-practice" class="ctrl-btn" style="background:rgba(255,255,255,0.2)">📘 Về Luyện tập</button>
             </div>
@@ -2263,7 +2348,7 @@ window.APP_SHELL = (function () {
       $('btn-ch-export-finish').onclick = () => {
         const qs = ch.results.map(r => r.q);
         EXPORT.openDirectSheet({
-          title: `ĐỀ THỬ THÁCH SINH HỌC 12 (MÃ #${ch.seed || 'CHALLENGE'})`,
+          title: `ĐỀ THỬ THÁCH SINH HỌC ${getActiveGrade()} (MÃ #${ch.seed || 'CHALLENGE'})`,
           subtitle: `${qs.length} câu hỏi chuẩn bị in / ôn tập`,
           fileBaseName: `de-thu-thach-${ch.seed || 'on-tap'}`,
           renderBody: isTeacherKey => {
@@ -2277,6 +2362,9 @@ window.APP_SHELL = (function () {
           }
         });
       };
+    }
+    if ($('btn-ch-rematch-duel') && ch.duel && ch.duel.targetObj) {
+      $('btn-ch-rematch-duel').onclick = () => startTop10Duel(ch.duel.targetObj);
     }
     $('btn-ch-retry').onclick = () => {
       ch.phase = 'setup';
@@ -5994,6 +6082,8 @@ window.APP_SHELL = (function () {
     setAppMode,
     openShareModal,
     openLeaderboardModal,
+    fetchMergedTop10,
+    startTop10Duel,
     applyPlatformLabels,
     getUiLabel,
     toggleLabelEditMode,

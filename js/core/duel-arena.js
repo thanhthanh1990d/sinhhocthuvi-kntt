@@ -38,6 +38,7 @@
 
   let onlineList = [];
   let publicRooms = [];
+  let offlineTop10 = [];
   let pollIv = null;
   let heartbeatIv = null;
   let roomUnsub = null;
@@ -81,16 +82,26 @@
     return window.APP_DUEL_AUDIO || { unlock() {}, setMood() {}, stop() {}, sfx() {}, toggleBgm() { return false; }, setVolume() {}, getPrefs() { return { bgmOn: false, volume: 0.45 }; } };
   }
 
+  function resolveTrueLevel(xp, fallbackLevel) {
+    if (window.APP_STUDENT && typeof window.APP_STUDENT.getRankForXp === 'function') {
+      const r = window.APP_STUDENT.getRankForXp(Number(xp) || 0);
+      if (r && r.level) return Number(r.level);
+    }
+    return Number(fallbackLevel) || 1;
+  }
+
   function getMe() {
     const stu = window.APP_STUDENT ? window.APP_STUDENT.getActiveProfile() : null;
     if (!stu || !stu.nickname) return null;
     const rawKey = String(stu.id || stu.nickname).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'player';
     const lim = getLimits();
+    const xpVal = Number(stu.xp) || 0;
+    const lvlVal = Number((stu.rank && stu.rank.level) || resolveTrueLevel(xpVal, stu.level)) || 1;
     return {
       key: rawKey,
       name: String(stu.nickname).slice(0, 28),
-      xp: Number(stu.xp) || 0,
-      level: Number(stu.level) || 1,
+      xp: xpVal,
+      level: lvlVal,
       avatar: getAvatarId(),
       streak: Number(lim.winStreak) || 0
     };
@@ -200,6 +211,24 @@
     } catch (e) {}
   }
 
+  async function fetchOfflineTop10() {
+    if (!window.APP_SHELL || typeof window.APP_SHELL.fetchMergedTop10 !== 'function') return;
+    try {
+      const res = await window.APP_SHELL.fetchMergedTop10('total');
+      const items = (res && Array.isArray(res.items)) ? res.items : [];
+      const me = getMe();
+      const onlineNames = new Set((onlineList || []).map(x => String(x.nickname || '').trim().toLowerCase()));
+      offlineTop10 = items.filter(it => {
+        const nm = String(it.nickname || '').trim().toLowerCase();
+        if (!nm) return false;
+        if (me && nm === String(me.name || '').trim().toLowerCase()) return false;
+        if (onlineNames.has(nm)) return false;
+        return true;
+      }).slice(0, 8);
+      if (isOpen() && !match && activeTab === 'online') render();
+    } catch (e) {}
+  }
+
   async function fetchOnlineAndEvents() {
     const me = getMe();
     if (!canCloud()) return;
@@ -230,6 +259,7 @@
       });
       onlineList = players;
       publicRooms = rooms;
+      fetchOfflineTop10();
       if (isOpen() && !match && (activeTab === 'online' || activeTab === 'rooms')) render();
     } catch (e) {}
   }
@@ -928,6 +958,7 @@
     }
     sendPresenceHeartbeat();
     fetchOnlineAndEvents();
+    fetchOfflineTop10();
     render();
     if (opts.roomCode) joinRoomByCode(opts.roomCode);
   }
@@ -1307,11 +1338,30 @@
                   ${renderAvatar(p.avatar || 'dna', { size: 44, xp: p.xp || 0, streak: p.streak || 0 })}
                   <div>
                     <div><span class="da-online-dot"></span><b>${esc(p.nickname)}</b></div>
-                    <div style="font-size:.76rem;color:#475569">Lv.${p.level || 1} • ${p.xp || 0} XP • Lớp ${p.grade || 12}</div>
+                    <div style="font-size:.76rem;color:#475569">Lv.${resolveTrueLevel(p.xp, p.level)} • ${p.xp || 0} XP • Lớp ${p.grade || 12}</div>
                   </div>
                 </div>
                 <button type="button" class="cls-btn amber" data-da-inv="${esc(p.playerKey)}">⚔️ Mời đấu</button>
-              </div>`).join('') : `<div style="padding:16px;background:#f1f5f9;border-radius:12px;text-align:center;color:#475569;font-size:.86rem">Chưa có bạn nào khác online cùng lúc.<br/><button type="button" class="cls-btn primary" id="da-go-bot" style="margin-top:8px">🤖 Đấu luyện tập với Bot ngay</button></div>`}
+              </div>`).join('') : `<div style="padding:14px;background:#f1f5f9;border-radius:12px;text-align:center;color:#475569;font-size:.85rem">Chưa có bạn nào khác online cùng lúc.<br/><button type="button" class="cls-btn primary" id="da-go-bot" style="margin-top:8px">🤖 Đấu luyện tập với Bot ngay</button></div>`}
+            ${offlineTop10.length ? `
+              <div class="da-ghost-strip">
+                <div style="font-size:.82rem;font-weight:800;color:#9a3412;margin-bottom:4px">🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost):</div>
+                ${offlineTop10.map((p, idx) => {
+                  const hasRec = typeof p.bestChallengeScore === 'number' && p.bestChallengeTotal;
+                  const recTxt = hasRec ? `Kỷ lục ${p.bestChallengeScore}/${p.bestChallengeTotal}${p.bestChallengeSec ? ` • ${p.bestChallengeSec}s` : ''}` : `${p.xp || 0} XP`;
+                  return `<div class="da-ghost-card">
+                    <div class="da-player-left">
+                      ${renderAvatar('dna', { size: 40, xp: p.xp || 0 })}
+                      <div style="min-width:0">
+                        <div><b>${esc(p.nickname)}</b> <span style="font-size:.72rem;color:#64748b">• Offline</span></div>
+                        <div style="font-size:.75rem;color:#475569">Lv.${resolveTrueLevel(p.xp, p.level)} • ${esc(recTxt)}</div>
+                      </div>
+                    </div>
+                    <button type="button" class="cls-btn primary" data-da-ghost="${idx}" style="font-size:.78rem;padding:6px 10px">👻 Thách đấu kỷ lục</button>
+                  </div>`;
+                }).join('')}
+              </div>
+            ` : ''}
           ` : activeTab === 'bot' ? `
             <div style="font-size:.82rem;font-weight:800;color:#0f766e">Đấu luyện với AI — KHÔNG trừ lượt PvP ngày, KHÔNG mất XP!</div>
             <div class="da-bot-grid">
@@ -1327,14 +1377,20 @@
               <button type="button" class="cls-btn emerald" id="da-start-bot" style="font-size:1rem;padding:11px 28px">🚀 Bắt đầu đấu với ${esc(selectedBot.label)}</button>
             </div>
           ` : `
-            ${hist.length ? hist.map(h => `
+            ${hist.length ? hist.map(h => {
+              const modeLabel = (String(h.oppName || '').includes('Bot') && (!h.mode || h.mode === 'PvP' || h.mode === 'Online')) ? 'Bot' : (h.mode || 'PvP');
+              const ptsTxt = (h.mode === 'Thách đấu')
+                ? ''
+                : `${Number(h.myPts) || 0}đ • `;
+              return `
               <div class="da-player-card">
-                <div>
-                  <b>${esc(h.outcome)}</b> vs <b>${esc(h.oppName)}</b> (${h.myPts ? `${h.myPts}đ • ` : ''}${h.myScore}/${h.total} • ${h.elapsedSec}s)
-                  <div style="font-size:.74rem;color:#64748b">${esc(h.mode || 'PvP')} • ${esc(h.at)}</div>
+                <div style="min-width:0;flex:1 1 180px">
+                  <b>${esc(h.outcome)}</b> vs <b>${esc(h.oppName)}</b> (${ptsTxt}${h.myScore}/${h.total} • ${h.elapsedSec}s)
+                  <div style="font-size:.74rem;color:#64748b">${esc(modeLabel)} • ${esc(h.at)}</div>
                 </div>
                 <span style="font-weight:900;color:${h.xpDelta >= 0 ? '#059669' : '#dc2626'}">${h.xpDelta >= 0 ? `+${h.xpDelta}` : h.xpDelta} XP</span>
-              </div>`).join('') : '<div style="color:#64748b;padding:16px;text-align:center">Chưa có trận đấu nào.</div>'}
+              </div>`;
+            }).join('') : '<div style="color:#64748b;padding:16px;text-align:center">Chưa có trận đấu nào.</div>'}
           `}
         </div>
       </div>`;
@@ -1372,6 +1428,15 @@
     overlayEl.querySelectorAll('[data-da-inv]').forEach(b => {
       b.onclick = () => { const t = onlineList.find(x => x.playerKey === b.dataset.daInv); if (t) inviteOnlinePlayer(t); };
     });
+    overlayEl.querySelectorAll('[data-da-ghost]').forEach(b => {
+      b.onclick = () => {
+        const target = offlineTop10[Number(b.dataset.daGhost)];
+        if (target && window.APP_SHELL && typeof window.APP_SHELL.startTop10Duel === 'function') {
+          close();
+          window.APP_SHELL.startTop10Duel(target);
+        }
+      };
+    });
     const gb = overlayEl.querySelector('#da-go-bot'); if (gb) gb.onclick = () => { activeTab = 'bot'; render(); };
     overlayEl.querySelectorAll('[data-da-bot]').forEach(b => {
       b.onclick = () => { selectedBot = BOT_LEVELS.find(x => x.id === b.dataset.daBot) || BOT_LEVELS[1]; render(); };
@@ -1401,6 +1466,7 @@
     close,
     refresh: fetchOnlineAndEvents,
     createRoom: createOnlineRoom,
-    joinRoom: joinRoomByCode
+    joinRoom: joinRoomByCode,
+    pushHistory
   };
 })();

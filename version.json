@@ -1,16 +1,16 @@
 {
-  "version": "20261229-33c80fdb",
-  "hash": "33c80fdb",
-  "builtAt": "2026-12-29T14:55:32+07:00",
+  "version": "20261229-50a88677",
+  "hash": "50a88677",
+  "builtAt": "2026-12-29T15:11:28+07:00",
   "assetCount": 75,
   "assets": {
     "css/core.css": "4ffca6d697",
     "css/classroom-tools.css": "92e3b14ab1",
     "css/lesson-planner.css": "6f19934c78",
-    "css/duel-arena.css": "2cfeba7638",
+    "css/duel-arena.css": "267dcdffbb",
     "css/themes.css": "901d57fb7a",
     "css/pocket-book.css": "f12983da94",
-    "css/app-shell-v2.css": "5c4a17b957",
+    "css/app-shell-v2.css": "39de062472",
     "css/modules/pedigree.css": "7d4d6b00be",
     "css/modules/molecular.css": "67f425364f",
     "css/modules/inheritance.css": "d779db40f0",
@@ -24,7 +24,7 @@
     "js/core/qr.js": "f90066046d",
     "js/core/cloud.js": "7ffc895c14",
     "js/core/analytics.js": "30484040bd",
-    "js/core/challenge-engine.js": "76e969a095",
+    "js/core/challenge-engine.js": "7e60f0744b",
     "js/core/docx-exporter.js": "7103ef3708",
     "js/core/curated-curator.js": "3f75f65d28",
     "js/core/practice-session.js": "3bd6a0a310",
@@ -67,7 +67,7 @@
     "js/core/lesson-planner.js": "f18133bca9",
     "js/core/duel-audio.js": "23e92b6a69",
     "js/core/duel-avatars.js": "c7e5595afb",
-    "js/core/duel-arena.js": "2ec4953ea7",
+    "js/core/duel-arena.js": "f63005ca51",
     "js/core/theme-manager.js": "e42341d442",
     "js/core/pocket-book-toc.js": "88a8cf0e42",
     "js/core/pocket-book-sprites.js": "c6566629cf",
@@ -78,6 +78,6 @@
     "js/core/pocket-book-quizzes.js": "6b6424b0dc",
     "js/core/pocket-book.js": "a0b82b1545",
     "js/core/pocket-book-bridge.js": "b65ef29bda",
-    "js/core/app-shell.js": "0fb1b7c211"
+    "js/core/app-shell.js": "0399ed5cf6"
   }
 }

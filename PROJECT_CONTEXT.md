@@ -12,7 +12,7 @@
 | **Firebase / GA4** | Dự án `sinhhoc12ab` • Admin: `lythanhthanh1990d@gmail.com` • GA4: `G-382LG1MS0T` |
 | **Lệnh build & cập nhật phiên bản** | `python scripts/build_dist.py` *(tự băm `?v=<sha256[:10]>` cho 52 CSS/JS, cập nhật `window.__APP_BUILD_VERSION__` trong `index.html`, sinh `version.json`, xuất bản offline `.html` + `.zip` trong `dist/`)* |
 | **Máy chủ xem trước cục bộ** | `python -m http.server 8828 --bind 127.0.0.1 --directory "C:\Users\Admin\.gemini\antigravity\scratch\sinhhocthuvi-kntt"` |
-| **Phiên bản mới nhất đã đóng gói** | `20261229-33c80fdb` *(Đã đẩy `origin/main`; sửa dứt điểm lỗi **hiển thị `28 câu` nhưng vào thi lại hiện `116 câu` (`173:55`)**, rút câu nghiêm ngặt 100% từ nguồn GV)* |
+| **Phiên bản mới nhất đã đóng gói** | `20261229-50a88677` *(Đã đẩy `origin/main`; gồm **Đấu trường & Thách đấu 3.1**: sửa `Lv.`, tràn ngang Mobile `390px`, luật phá hòa `giây/câu`, Ghost Bar, `Tái đấu ngay`, Top 10 Offline Ghost & gom `Lịch sử`)* |
 | **GitHub & GitHub Pages** | `thanhthanh1990d/sinhhocthuvi-kntt` (`main`) • https://thanhthanh1990d.github.io/sinhhocthuvi-kntt/ |
 
 ---
@@ -277,6 +277,10 @@
 - **Đã sửa & QA PASS lỗi `28 câu` vs `116 câu` (`173:55`) khi thi thử đề GV giao (`20261229-33c80fdb`, `0` Console errors):**
   - `review-hk1-module.js`: bỏ gán cứng `custom_set` trong `loadAssignedFromContext()` (luôn rút theo `examConfig` GV đã lưu hoặc chuẩn `28 câu • 45 phút` của khối; chỉ khi tự chọn `📄 Thi toàn bộ Bộ đề GV` mới thi hết `116` câu); thêm `extraPoolId: 'none'` trong `buildExamQuestions()` & `buildExamByMatrixSpec()` để **không tự bù câu từ Ngân hàng chung** khi bộ đề GV thiếu dạng nào; `#hk1-cfg-summary-pill` hiển thị đúng `avail` / tổng câu & thời gian `X × 1.5 phút` + ghi chú vàng nếu thiếu câu + badge `Nguồn: X câu`.
   - Đã kiểm thử trực tiếp trên **`SH10 Đề cương Ôn tập HK1 — 2026 2027` (`116 câu`)**: mặc định **`44:59` • `0/28`**, chuyển sang `Thi toàn bộ` hiện đúng **`116 câu • 174 phút • 32 đ`**.
-- **Trạng thái phiên hiện tại (29/12/2026 — máy chủ `localhost:8828` đang bật):**
-  - Bản mới nhất: **`20261229-33c80fdb`** *(đã commit & push `origin/main` — nhớ **Publish lại Firestore Rules mới** cho `hub_review_sets` `allow get` trên `sinhhoc12ab`!)*.
-  - **Tiến độ kế tiếp:** User nghiệm thu live trên GitHub Pages → bắt đầu **lên khung mở rộng Sinh học 10 & Sinh học 11** theo chuẩn **mục `5.1–5.5`**.
+- **Đã hoàn tất & QA PASS `Đấu trường & Thách đấu 3.1` (`20261229-50a88677`, `0` Console errors, `0` lỗi mạng):**
+  - `duel-arena.js` + `duel-arena.css`: sửa đúng cấp bậc `Lv.` thực (`resolveTrueLevel` via `APP_STUDENT.getRankForXp`); thêm mục **`🏅 Thách đấu kỷ lục — Top 10 đang offline (Ghost)`** ngay trong tab `Online`; sửa tràn ngang Mobile `390×844` (`+259px → 0px`, `✕ Đóng` gọn trong `390px`); gom & chuẩn hóa **`📜 Lịch sử`** (lưu cả `Thách đấu` từ BXH, sửa nhãn Bot cũ `PvP → Bot` + `0đ`).
+  - `app-shell.js` + `challenge-engine.js` + `app-shell-v2.css`: luật phá hòa công bằng **`%` đúng → tốc độ trung bình (`giây/câu`)**, hòa khi chênh `≤ 1s/câu` (`+15 XP`, **không cộng `duelWins`**); tự cuộn lên đầu câu khi mở kèo & chuyển câu; thêm **thanh tiến độ Ghost trực tiếp** + nút âm thanh `🔊/🔇`; thêm nút **`⚔️ Tái đấu ngay`** (tách với `📤 Gửi kèo mời bạn`); đồng bộ mã đề theo khối (`#SH10-`/`#SH11-`/`#SH12-`); căn giữa `#leaderboard-modal`, tự đóng ngăn `☰`, đẩy nút `▲` khỏi đáp án cuối trên màn hẹp.
+  - Kiểm thử trực tiếp với **`Đoàn Hoàng Phúc`** (`Lv.10 • 5/5 • 00:27 • 1750 XP`): pass `6/6 (52s)` vs `5/5 (27s)` (`5.4s vs 8.7s/câu`), rematch `#SH10-K9NF64SUT`, `📜 Lịch sử (4)` đồng bộ, Mobile `390px` `0px` overflow.
+- **Trạng thái phiên hiện tại (29/12/2026 — máy chủ cục bộ `localhost:8828` ĐÃ TẮT):**
+  - Bản mới nhất trên GitHub Pages: **`20261229-50a88677`** *(đã commit & push `origin/main` — nhớ **Publish lại Firestore Rules mới** cho `hub_review_sets` `allow get` trên `sinhhoc12ab` nếu chưa làm!)*.
+  - **Tiến độ kế tiếp:** Phiên sau bắt đầu **lên khung mở rộng Sinh học 10 & Sinh học 11** theo chuẩn **mục `5.1–5.5`**.

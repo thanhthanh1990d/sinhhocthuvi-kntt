@@ -23,10 +23,15 @@ window.APP_CHALLENGE = (function () {
     };
   }
 
-  function makeDuelSeed() {
+  function makeDuelSeed(grade) {
+    const g = [10, 11, 12].includes(Number(grade))
+      ? Number(grade)
+      : ((window.APP_STUDENT && typeof window.APP_STUDENT.getGrade === 'function' && [10, 11, 12].includes(Number(window.APP_STUDENT.getGrade())))
+        ? Number(window.APP_STUDENT.getGrade())
+        : 12);
     const num = Math.floor(Math.random() * 0xFFFFFF).toString(36).toUpperCase();
     const ts = Date.now().toString(36).slice(-4).toUpperCase();
-    return `SH12-${ts}${num}`;
+    return `SH${g}-${ts}${num}`;
   }
 
   function pickRandom(arr, rng) {
